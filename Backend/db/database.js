@@ -10,7 +10,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
  */
 export const DB_PATH = process.env.SQLITE_DB_PATH
   ? path.resolve(process.env.SQLITE_DB_PATH)
-  : path.join(__dirname, '..', 'data', 'database.sqlite');
+  : process.env.VERCEL
+    ? path.join('/tmp', 'database.sqlite')
+    : path.join(__dirname, '..', 'data', 'database.sqlite');
 
 let singleton = null;
 
