@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Créer un compte — Surfrider</title>
+  <link rel="icon" href="assets/brandak/moon.webp" type="image/webp">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/api.js" defer></script>
+  <script src="js/common.js" defer></script>
+  <script src="js/auth.js" defer></script>
+</head>
+<body>
+<main id="main">
+  <div class="card" style="max-width:34rem;margin:0 auto">
+    <h1>Créer un compte</h1>
+    <p class="hint">Pas d'e-mail, pas de nom : un pseudonyme suffit. Évitez d'y mettre votre vrai nom.</p>
+    <div id="alert"></div>
+    <form id="register-form" novalidate>
+      <div class="field">
+        <label for="pseudo">Pseudonyme</label>
+        <input type="text" id="pseudo" name="pseudo" autocomplete="username" required minlength="3" maxlength="30" aria-describedby="pseudo-hint">
+        <span class="hint" id="pseudo-hint">3 à 30 caractères : lettres, chiffres, point, tiret ou souligné.</span>
+      </div>
+      <div class="field">
+        <label for="password">Mot de passe</label>
+        <input type="password" id="password" name="password" autocomplete="new-password" required minlength="8" aria-describedby="password-hint">
+        <span class="hint" id="password-hint">8 caractères minimum.</span>
+      </div>
+      <div class="field">
+        <label for="password2">Confirmer le mot de passe</label>
+        <input type="password" id="password2" name="password2" autocomplete="new-password" required>
+      </div>
+      <div class="check">
+        <input type="checkbox" id="terms" required>
+        <label for="terms">J'ai lu la <a href="privacy.html" target="_blank">politique de confidentialité</a>.</label>
+      </div>
+      <p class="error-msg" id="terms-error"></p>
+      <button class="btn" type="submit" style="width:100%">Créer mon compte <svg class="ico ico-after" aria-hidden="true"><use href="assets/brandak/icons.svg#i-arrowRight"/></svg></button>
+    </form>
+    <p>Déjà inscrit ? <a href="login.html">Se connecter</a></p>
+  </div>
+</main>
+</body>
+</html>

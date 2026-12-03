@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mes sessions — Surfrider</title>
+  <link rel="icon" href="assets/brandak/moon.webp" type="image/webp">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/api.js" defer></script>
+  <script src="js/common.js" defer></script>
+  <script src="js/sessions.js" defer></script>
+</head>
+<body>
+<main id="main">
+  <div class="row" style="justify-content:space-between">
+    <h1>Mes sessions</h1>
+    <a class="btn btn-accent btn-arrow" href="session-new.html">Déclarer une session <span class="ico-box"><svg class="ico" aria-hidden="true"><use href="assets/brandak/icons.svg#i-plus"/></svg></span></a>
+  </div>
+  <div id="alert"></div>
+  <section class="grid" id="stats" aria-label="Mes statistiques"></section>
+  <section class="card" style="margin-top:1rem">
+    <h2 style="margin-top:0">Historique</h2>
+    <div id="list"><p>Chargement…</p></div>
+  </section>
+</main>
+</body>
+</html>
