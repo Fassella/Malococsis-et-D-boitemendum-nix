@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Déclarer une session — SurfWatch</title>
+  <link rel="icon" href="assets/brandak/moon.webp" type="image/webp">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/api.js" defer></script>
+  <script src="js/common.js" defer></script>
+  <script src="js/session-new.js" defer></script>
+</head>
+<body>
+<main id="main">
+  <h1>Déclarer une session</h1>
+  <div id="alert"></div>
+  <div id="result"></div>
+
+  <form id="session-form" class="card" novalidate>
+    <div class="grid">
+      <div class="field">
+        <label for="date">Date de la session</label>
+        <input type="date" id="date" name="date" required>
+      </div>
+      <fieldset style="margin:0">
+        <legend>Durée</legend>
+        <div class="row">
+          <label class="sr-only" for="hours">Heures</label>
+          <select id="hours" style="width:auto"></select><span>h</span>
+          <label class="sr-only" for="minutes">Minutes</label>
+          <select id="minutes" style="width:auto">
+            <option value="0">00</option><option value="15">15</option><option value="30" selected>30</option><option value="45">45</option>
+          </select><span>min</span>
+        </div>
+        <p class="error-msg" id="duration-error"></p>
+      </fieldset>
+    </div>
+
+    <h2>Où ?</h2>
+    <div class="field">
+      <label for="spot">Spot</label>
+      <select id="spot" required><option value="">Chargement…</option></select>
+    </div>
+    <div id="geo-box" class="stack" style="margin-bottom:1rem">
+      <button type="button" class="btn btn-sm btn-soft" id="geo-btn"><svg class="ico" aria-hidden="true"><use href="assets/brandak/icons.svg#i-nearMe"/></svg> Trouver le spot le plus proche de moi</button>
+    </div>
+    <div id="new-spot" class="hidden">
+      <div class="grid">
+        <div class="field">
+          <label for="spot-name">Nom du nouveau spot</label>
+          <input type="text" id="spot-name" maxlength="60">
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <label for="city">Ville</label>
+      <input type="text" id="city" maxlength="60" autocomplete="address-level2" required>
+    </div>
+
+    <h2>Qu'avez-vous observé ?</h2>
+    <fieldset>
+      <legend>Pollutions observées <span class="hint">(laissez vide si l'eau vous a paru propre)</span></legend>
+      <div class="check"><input type="checkbox" id="p-bacterio" value="bacterio"><label for="p-bacterio"><strong>Bactériologique</strong> — eau trouble, mousse, odeur d'égout, rejet</label></div>
+      <div class="field hidden" data-for="p-bacterio"><label for="d-bacterio">Précisez (facultatif)</label><input type="text" id="d-bacterio" maxlength="200"></div>
+      <div class="check"><input type="checkbox" id="p-chimique" value="chimique"><label for="p-chimique"><strong>Chimique</strong> — irisations, hydrocarbures, odeur de produit</label></div>
+      <div class="field hidden" data-for="p-chimique"><label for="d-chimique">Précisez (facultatif)</label><input type="text" id="d-chimique" maxlength="200"></div>
+      <div class="check"><input type="checkbox" id="p-dechets" value="dechets"><label for="p-dechets"><strong>Déchets</strong> — plastiques, filets, mégots…</label></div>
+      <div class="field hidden" data-for="p-dechets"><label for="d-dechets">Précisez (facultatif)</label><input type="text" id="d-dechets" maxlength="200"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Symptômes après la session <span class="hint">(facultatif)</span></legend>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.25rem 1rem">
+        <div class="check"><input type="checkbox" name="sym" id="s1" value="Otite"><label for="s1">Otite / mal d'oreille</label></div>
+        <div class="check"><input type="checkbox" name="sym" id="s2" value="Maux de ventre"><label for="s2">Maux de ventre</label></div>
+        <div class="check"><input type="checkbox" name="sym" id="s3" value="Irritation cutanée"><label for="s3">Irritation de la peau</label></div>
+        <div class="check"><input type="checkbox" name="sym" id="s4" value="Conjonctivite"><label for="s4">Yeux irrités</label></div>
+        <div class="check"><input type="checkbox" name="sym" id="s5" value="Fièvre"><label for="s5">Fièvre</label></div>
+        <div class="check"><input type="checkbox" name="sym" id="s6" value="Maux de gorge"><label for="s6">Maux de gorge</label></div>
+      </div>
+      <div class="field" style="margin-top:.5rem">
+        <label for="sym-other">Autre symptôme</label>
+        <input type="text" id="sym-other" maxlength="200">
+      </div>
+      <p class="hint">Ces informations de santé restent liées à votre pseudonyme et ne sont visibles par Surfrider que sous forme agrégée.</p>
+    </fieldset>
+
+    <div class="row">
+      <button class="btn btn-accent" type="submit">Envoyer ma déclaration (+10 jetons) <svg class="ico ico-after" aria-hidden="true"><use href="assets/brandak/icons.svg#i-send"/></svg></button>
+      <button class="btn btn-soft" type="reset" id="reset-btn">Effacer</button>
+      <span class="hint" id="draft-status" role="status"></span>
+    </div>
+  </form>
+</main>
+</body>
+</html>

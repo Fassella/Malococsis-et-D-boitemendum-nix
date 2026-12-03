@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Confidentialité et mentions légales — SurfWatch</title>
+  <link rel="icon" href="assets/brandak/moon.webp" type="image/webp">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/api.js" defer></script>
+  <script src="js/common.js" defer></script>
+</head>
+<body>
+<main id="main" class="prose">
+  <h1>Politique de confidentialité</h1>
+  <p class="hint">Dernière mise à jour : 4 décembre 2026. Projet réalisé pendant la Nuit de l'Info 2026 ; les champs entre crochets sont à compléter avant toute mise en production.</p>
+
+  <nav class="card" aria-label="Sommaire">
+    <strong>Sommaire</strong>
+    <ol>
+      <li><a href="#donnees">Quelles données, pourquoi</a></li>
+      <li><a href="#droits">Vos droits</a></li>
+      <li><a href="#cookies">Cookies et stockage local</a></li>
+      <li><a href="#registre">Registre des traitements</a></li>
+      <li><a href="#mentions">Mentions légales</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="donnees">1. Quelles données, pourquoi</h2>
+  <p><strong>Responsable du traitement :</strong> [nom de l'association ou de l'équipe], [adresse], contact : [adresse e-mail de contact].</p>
+  <p>Nous appliquons le principe de <strong>minimisation</strong> : nous ne collectons que ce qui sert à suivre la qualité de l'eau.</p>
+  <ul>
+    <li><strong>Compte :</strong> un pseudonyme et un mot de passe (stocké uniquement sous forme hachée). Pas d'e-mail, pas de nom, pas de téléphone.</li>
+    <li><strong>Sessions :</strong> date, durée, spot, ville, pollutions observées.</li>
+    <li><strong>Symptômes (donnée de santé) :</strong> facultatifs, collectés uniquement si vous les indiquez, avec votre consentement explicite (art. 9.2.a RGPD). Surfrider n'y accède que sous forme agrégée.</li>
+    <li><strong>Position :</strong> utilisée uniquement si vous l'autorisez, au moment de la déclaration, pour proposer le spot le plus proche. Elle n'est pas conservée, sauf les coordonnées d'un nouveau spot que vous créez (rattachées au spot, pas à vous).</li>
+    <li><strong>Jetons et paris :</strong> historique de vos jetons virtuels. Jeu fictif : aucun argent réel, aucune donnée bancaire.</li>
+  </ul>
+  <p><strong>Base légale :</strong> votre consentement, donné à l'inscription et retirable à tout moment.
+     <strong>Durée de conservation :</strong> jusqu'à la suppression de votre compte, ou 3 ans après votre dernière connexion.
+     <strong>Destinataires :</strong> l'équipe Surfrider habilitée, pour des statistiques. Aucune vente ni transfert hors de l'Union européenne.</p>
+
+  <h2 id="droits">2. Vos droits</h2>
+  <p>Vous pouvez à tout moment, depuis <a href="account.html">Mon compte</a> :</p>
+  <ul>
+    <li><strong>accéder à vos données et les récupérer</strong> (droit d'accès et à la portabilité) : bouton « Télécharger mes données », fichier JSON ;</li>
+    <li><strong>les effacer</strong> (droit à l'effacement) : bouton « Supprimer mon compte », qui efface aussi vos sessions, jetons et paris ;</li>
+    <li><strong>retirer votre consentement</strong> à la géolocalisation ou au stockage des brouillons.</li>
+  </ul>
+  <p>Pour toute autre demande (rectification, opposition) : [adresse e-mail de contact]. Vous pouvez aussi saisir la CNIL (<a href="https://www.cnil.fr">cnil.fr</a>).</p>
+
+  <h2 id="cookies">3. Cookies et stockage local</h2>
+  <ul>
+    <li><strong>Cookie de session</strong> : strictement nécessaire pour rester connecté, il ne demande pas d'accord.</li>
+    <li><strong>Brouillon de déclaration</strong> (stockage local) : uniquement si vous l'acceptez.</li>
+    <li><strong>Aucun</strong> traceur publicitaire, aucune mesure d'audience, aucun réseau social, aucune police ni script tiers.</li>
+  </ul>
+
+  <h2 id="registre">4. Registre des traitements</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Traitement</th><th scope="col">Finalité</th><th scope="col">Données</th><th scope="col">Base légale</th><th scope="col">Durée</th></tr></thead>
+    <tbody>
+      <tr><td>Gestion des comptes</td><td>Authentification</td><td>Pseudonyme, hash du mot de passe, rôle</td><td>Consentement</td><td>Vie du compte</td></tr>
+      <tr><td>Déclarations de sessions</td><td>Suivi de la qualité de l'eau</td><td>Date, durée, spot, ville, pollutions</td><td>Consentement</td><td>Vie du compte (3 ans max. d'inactivité)</td></tr>
+      <tr><td>Symptômes</td><td>Lien pollution / santé des usagers</td><td>Symptômes déclarés (santé)</td><td>Consentement explicite</td><td>Vie du compte</td></tr>
+      <tr><td>Géolocalisation</td><td>Proposer le spot le plus proche</td><td>Position ponctuelle</td><td>Consentement</td><td>Non conservée</td></tr>
+      <tr><td>Jeux fictifs</td><td>Encourager les déclarations</td><td>Jetons, paris</td><td>Consentement</td><td>Vie du compte</td></tr>
+      <tr><td>Statistiques Surfrider</td><td>Alerte et plaidoyer</td><td>Agrégats et export sans pseudonyme</td><td>Intérêt légitime</td><td>[à définir]</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="mentions">5. Mentions légales</h2>
+  <p><strong>Éditeur :</strong> [nom de l'équipe], dans le cadre de la Nuit de l'Info 2026. <strong>Directeur de la publication :</strong> [nom].
+     <strong>Hébergeur :</strong> [nom, adresse et téléphone de l'hébergeur].</p>
+  <p><strong>Jeux :</strong> les jeux proposés sont <strong>entièrement fictifs</strong>. Les jetons n'ont aucune valeur monétaire, ne s'achètent pas et ne s'échangent pas.</p>
+</main>
+</body>
+</html>

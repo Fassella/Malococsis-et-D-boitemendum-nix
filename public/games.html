@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Casino de la vague (jeu fictif) — SurfWatch</title>
+  <link rel="icon" href="assets/brandak/moon.webp" type="image/webp">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/api.js" defer></script>
+  <script src="js/common.js" defer></script>
+  <script src="js/games.js" defer></script>
+</head>
+<body>
+<main id="main">
+  <div class="page-head">
+    <h1>Casino de la vague</h1>
+    <p class="fictif-line"><strong>Jeu fictif, aucun argent réel.</strong> Les jetons se gagnent en déclarant vos sessions (10 par session), ne s'achètent pas et n'ont aucune valeur.</p>
+  </div>
+  <div id="alert"></div>
+
+  <div class="casino">
+    <!-- Machine à sous -->
+    <section class="machine" aria-labelledby="machine-title">
+      <header class="machine-top">
+        <img src="assets/brandak/moon-white.webp" alt="" width="44" height="44">
+        <h2 id="machine-title">Machine de la vague</h2>
+      </header>
+      <div class="reels" aria-hidden="true">
+        <div class="reel"><div class="strip"></div></div>
+        <div class="reel"><div class="strip"></div></div>
+        <div class="reel"><div class="strip"></div></div>
+        <div class="payline"></div>
+      </div>
+      <div class="lcds">
+        <div class="lcd"><span>Crédits</span><output id="lcd-credits" aria-label="Crédits"></output></div>
+        <div class="lcd"><span>Mise</span><output id="lcd-stake" aria-label="Mise"></output></div>
+        <div class="lcd"><span>Gain</span><output id="lcd-win" aria-label="Dernier gain"></output></div>
+      </div>
+      <div class="machine-controls">
+        <button type="button" class="key" id="stake-down" aria-label="Baisser la mise">−</button>
+        <button type="button" class="key" id="stake-up" aria-label="Augmenter la mise">+</button>
+        <button type="button" class="spin-btn" id="spin">Lancer</button>
+      </div>
+      <p class="machine-msg" id="slot-result" role="status" aria-live="polite">&nbsp;</p>
+      <div class="paytable">
+        <p class="paytable-title">Table des gains</p>
+        <ul id="paytable"></ul>
+      </div>
+      <p class="plate">Jeu fictif · aucun argent réel</p>
+    </section>
+
+    <!-- Paris -->
+    <section class="slip" aria-labelledby="bets-title">
+      <header class="slip-head">
+        <h2 id="bets-title">Pari sur la qualité de l'eau</h2>
+        <span class="stamp">Jeu fictif</span>
+      </header>
+      <p class="hint">Pariez sur la prochaine déclaration faite sur un spot. Bon pronostic : mise × 3.</p>
+      <form id="bet-form" novalidate>
+        <div class="field"><label for="bet-spot">Spot</label><select id="bet-spot"></select></div>
+        <fieldset class="quality">
+          <legend>L'eau sera…</legend>
+          <input type="radio" name="pred" id="pred-b" value="bonne" checked><label for="pred-b"><i class="q q-bonne"></i>Bonne<small>aucune pollution</small></label>
+          <input type="radio" name="pred" id="pred-m" value="moyenne"><label for="pred-m"><i class="q q-moyenne"></i>Moyenne<small>un type</small></label>
+          <input type="radio" name="pred" id="pred-x" value="mauvaise"><label for="pred-x"><i class="q q-mauvaise"></i>Mauvaise<small>plusieurs types</small></label>
+        </fieldset>
+        <div class="slip-stake">
+          <span>Mise</span>
+          <button type="button" class="key key-sm" id="bet-down" aria-label="Baisser la mise du pari">−</button>
+          <output id="bet-stake" aria-live="polite">5</output>
+          <button type="button" class="key key-sm" id="bet-up" aria-label="Augmenter la mise du pari">+</button>
+          <span class="hint">gain possible : <strong id="bet-gain">15</strong></span>
+        </div>
+        <button class="btn" type="submit" style="width:100%">Valider le pari <svg class="ico ico-after" aria-hidden="true"><use href="assets/brandak/icons.svg#i-arrowRight"/></svg></button>
+      </form>
+      <h3>Mes tickets</h3>
+      <ul class="tickets" id="bets"></ul>
+    </section>
+  </div>
+
+  <div class="casino-bottom">
+    <section>
+      <h2>Mouvements de jetons</h2>
+      <div id="history"></div>
+    </section>
+    <section>
+      <h2>Meilleurs contributeurs</h2>
+      <p class="hint">Classés par sessions déclarées, pas par jetons.</p>
+      <ol class="leaderboard" id="leaderboard"></ol>
+    </section>
+  </div>
+</main>
+</body>
+</html>
