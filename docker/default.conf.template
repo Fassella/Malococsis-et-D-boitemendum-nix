@@ -1,0 +1,49 @@
+# Généré au démarrage par l'image nginx (envsubst) : seules API_TARGET et API_HOST sont remplacées.
+server {
+  listen 80;
+  server_name _;
+  root /usr/share/nginx/html;
+  index index.html;
+
+  add_header X-Content-Type-Options nosniff always;
+  add_header Referrer-Policy same-origin always;
+  add_header X-Frame-Options DENY always;
+
+  # Front statique
+  location / {
+    try_files $uri $uri/ $uri.html =404;
+  }
+  location ~* \.(?:css|js)$ {
+    expires 1h;
+    add_header Cache-Control "public";
+    add_header X-Content-Type-Options nosniff always;
+  }
+  location /assets/ {
+    expires 7d;
+    add_header Cache-Control "public, immutable";
+    add_header X-Content-Type-Options nosniff always;
+  }
+
+  # Le back est relayé sur la même origine : le cookie de session (SameSite=Lax) est donc bien envoyé.
+  location /api/ {
+    proxy_pass ${API_TARGET};
+    proxy_http_version 1.1;
+    proxy_set_header Host ${API_HOST};
+    proxy_set_header Connection "";
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_ssl_server_name on;
+    proxy_ssl_name ${API_HOST};
+    # Le front est servi en http en local : on retire Secure pour que le navigateur garde le cookie.
+    proxy_cookie_flags ~ nosecure;
+    proxy_cookie_domain ${API_HOST} $host;
+    proxy_connect_timeout 10s;
+    proxy_read_timeout 30s;
+  }
+
+  location = /healthz {
+    access_log off;
+    default_type text/plain;
+    return 200 "ok\n";
+  }
+}
