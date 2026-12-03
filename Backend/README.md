@@ -54,3 +54,13 @@ closeDatabase();
 Pseudo : 3 à 30 caractères (lettres, chiffres, `.` `_` `-`). Mot de passe : 8 caractères minimum, haché avec scrypt.
 Dans une nouvelle route, `currentUser(req)` (de `auth.js`) renvoie l'utilisateur connecté ou `null`.
 Le captcha labyrinthe se branche dans `checkCaptcha` de `auth.js`.
+
+### Santé & conditions de surf (Open-Meteo)
+
+- `GET /api/health` : état du serveur et de la connexion SQLite
+- `GET /api/conditions?place=Biarritz` (ou `?lat=43.48&lon=-1.56`) : vagues, houle, température de l'eau, vent et météo (cache mémoire 15 min)
+
+## Hébergement sur Vercel
+
+- Le projet Vercel pointe sur le dossier racine `Backend` et se déploie automatiquement à chaque push sur la branche `back` (configuré via `vercel.json`).
+- Sur Vercel (`process.env.VERCEL`), SQLite bascule automatiquement sur `/tmp/database.sqlite` (stockage éphémère entre redéploiements/cold starts) sauf si `SQLITE_DB_PATH` est défini.

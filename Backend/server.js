@@ -2,15 +2,64 @@ import http from 'node:http';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { initDatabase } from './db/init.js';
-import { closeDatabase } from './db/database.js';
+import { getDatabase, closeDatabase } from './db/database.js';
 import { authRoutes, fail } from './auth.js';
+import { getSurfConditions } from './services/surfConditions.js';
 
-// Ajouter les routes des autres modules ici : { 'MÉTHODE /chemin': async ({ req, body }) => ({ status, body, headers }) }
-const routes = { ...authRoutes };
+// Ajouter les routes des autres modules ici : { 'MÉTHODE /chemin': async ({ req, body, url }) => ({ status, body, headers }) }
+const routes = {
+  ...authRoutes,
+
+  'GET /': async () => ({
+    body: {
+      name: 'Backend API',
+      status: 'running',
+      endpoints: [
+        '/api/health',
+        '/api/conditions?place=Biarritz',
+        '/api/auth/register',
+        '/api/auth/login',
+        '/api/auth/logout',
+        '/api/auth/me',
+      ],
+    },
+  }),
+
+  'GET /api/health': async () => {
+    getDatabase().prepare('SELECT 1 AS ok').get();
+    return {
+      body: {
+        status: 'ok',
+        database: 'connected',
+        uptimeSeconds: Math.floor(process.uptime()),
+      },
+    };
+  },
+
+  'GET /api/conditions': async ({ url }) => ({
+    body: await getSurfConditions({
+      place: url.searchParams.get('place'),
+      lat: url.searchParams.get('lat'),
+      lon: url.searchParams.get('lon'),
+    }),
+  }),
+};
 
 const MAX_BODY_BYTES = 10_000;
 
 async function readJson(req) {
+  if (req.body !== undefined) {
+    if (typeof req.body === 'string') {
+      if (!req.body) return {};
+      try {
+        return JSON.parse(req.body);
+      } catch {
+        fail(400, 'JSON invalide');
+      }
+    }
+    return req.body ?? {};
+  }
+
   let raw = '';
   for await (const chunk of req) {
     raw += chunk;
@@ -24,29 +73,61 @@ async function readJson(req) {
   }
 }
 
+function corsHeaders(req) {
+  const origin = req.headers?.origin;
+  return {
+    ...(origin
+      ? {
+          'Access-Control-Allow-Origin': origin,
+          Vary: 'Origin',
+          'Access-Control-Allow-Credentials': 'true',
+        }
+      : { 'Access-Control-Allow-Origin': '*' }),
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  };
+}
+
+export async function handleRequest(req, res) {
+  const cors = corsHeaders(req);
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, cors);
+    res.end();
+    return;
+  }
+
+  const send = (status, data, headers = {}) => {
+    const baseHeaders =
+      data === undefined
+        ? cors
+        : { 'Content-Type': 'application/json; charset=utf-8', ...cors };
+    res.writeHead(status, { ...baseHeaders, ...headers });
+    res.end(data === undefined ? undefined : JSON.stringify(data));
+  };
+
+  const url = new URL(req.url, 'http://localhost');
+  const handler = routes[`${req.method} ${url.pathname}`];
+  if (!handler) return send(404, { error: 'Route inconnue' });
+
+  try {
+    const body = req.method === 'GET' ? {} : await readJson(req);
+    const result = await handler({ req, body, url });
+    send(result.status ?? 200, result.body, result.headers);
+  } catch (err) {
+    if (err.status) return send(err.status, { error: err.message });
+    console.error(err);
+    send(500, { error: 'Erreur serveur' });
+  }
+}
+
 export function createServer() {
-  return http.createServer(async (req, res) => {
-    const send = (status, data, headers = {}) => {
-      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...headers });
-      res.end(data === undefined ? undefined : JSON.stringify(data));
-    };
-    const handler = routes[`${req.method} ${req.url.split('?')[0]}`];
-    if (!handler) return send(404, { error: 'Route inconnue' });
-    try {
-      const body = req.method === 'GET' ? {} : await readJson(req);
-      const result = await handler({ req, body });
-      send(result.status ?? 200, result.body, result.headers);
-    } catch (err) {
-      if (err.status) return send(err.status, { error: err.message });
-      console.error(err);
-      send(500, { error: 'Erreur serveur' });
-    }
-  });
+  return http.createServer(handleRequest);
 }
 
 const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 
-if (isMain) {
+if (isMain && !process.env.VERCEL) {
   initDatabase();
   const port = Number(process.env.PORT) || 3000;
   const server = createServer().listen(port, () => console.log(`Serveur démarré sur http://localhost:${port}`));
