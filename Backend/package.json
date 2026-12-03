@@ -1,0 +1,14 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Backend Node.js avec base de données SQLite",
+  "scripts": {
+    "db:init": "node db/init.js",
+    "db:test": "node db/test.js",
+    "test": "node db/test.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0"
+  }
+}

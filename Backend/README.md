@@ -1,0 +1,41 @@
+# Backend SQLite (Node.js)
+
+Configuration Node.js (ESM) prête à l'emploi avec SQLite via `better-sqlite3`.
+
+## Structure du dossier
+
+- `package.json` : configuration ESM et scripts npm (`db:init`, `db:test`, `test`)
+- `.gitignore` : ignore `node_modules/`, `.env` et les fichiers de base SQLite (`*.sqlite`, `*.db`, `-wal`, `-shm`)
+- `db/schema.sql` : schéma SQL initial (table `users` d'exemple)
+- `db/database.js` : module de connexion (`DB_PATH`, `openDatabase`, `getDatabase`, `closeDatabase`)
+- `db/init.js` : script d'initialisation de la base à partir de `db/schema.sql`
+- `db/test.js` : tests de vérification (base fichier WAL + tests CRUD/UNIQUE en mémoire)
+- `data/database.sqlite` : fichier SQLite généré lors de l'initialisation
+
+## Commandes
+
+Depuis le dossier `Backend/` :
+
+```bash
+npm install
+npm run db:init
+npm run db:test
+```
+
+## Utilisation dans le code Node.js
+
+```js
+import { getDatabase, closeDatabase } from './db/database.js';
+
+const db = getDatabase();
+const users = db.prepare('SELECT id, username, email, created_at FROM users').all();
+console.log(users);
+
+// À la fermeture de l'application :
+closeDatabase();
+```
+
+## Personnalisation
+
+- **Schéma SQL** : modifiez `db/schema.sql` puis relancez `npm run db:init`.
+- **Chemin de la base** : définissez la variable d'environnement `SQLITE_DB_PATH` pour pointer vers un autre emplacement de fichier SQLite.
