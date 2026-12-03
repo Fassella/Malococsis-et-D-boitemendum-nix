@@ -31,7 +31,8 @@
     { href: 'index.html', label: 'Accueil' },
     { href: 'session-new.html', label: 'Déclarer une session', auth: true },
     { href: 'sessions.html', label: 'Mes sessions', auth: true },
-    { href: 'games.html', label: 'Jeux', auth: true },
+    { href: 'labyrinthe.html', label: 'Labyrinthe', auth: true },
+    { href: 'games.html', label: 'Casino', auth: true },
     { href: 'admin.html', label: 'Espace Surfrider', admin: true },
     { href: 'account.html', label: 'Mon compte', auth: true },
   ];

@@ -70,7 +70,7 @@
   function save(db) { localStorage.setItem(KEY, JSON.stringify(db)); }
 
   function seed() {
-    const db = { v: 1, ids: 100, users: [], spots: [], sessions: [], tokens: [], bets: [], captchas: {}, me: null };
+    const db = { v: 1, ids: 100, users: [], spots: [], sessions: [], tokens: [], bets: [], captchas: {}, mazeScores: [], me: null };
     SPOTS.forEach((s, i) => db.spots.push({ id: i + 1, name: s[0], city: s[1], lat: s[2], lon: s[3] }));
     db.users.push({ id: 1, pseudo: 'surfeur', password: 'surfeur123', role: 'surfer', geolocConsent: false, createdAt: '2026-09-01' });
     db.users.push({ id: 2, pseudo: 'surfrider', password: 'admin123', role: 'admin', geolocConsent: false, createdAt: '2026-09-01' });
@@ -215,25 +215,25 @@
 
       /* --- Captcha (Back 2) --- */
       case 'GET /api/captcha': {
-        // Labyrinthe : { id, mode:'maze', seed, w, h }  |  ?mode=alt : { id, mode:'alt', question }
+        // Curseur : { id, mode:'slider', target (0-100) }  |  ?mode=alt : { id, mode:'alt', question }
         const id = 'c' + Math.random().toString(36).slice(2);
         if (q.get('mode') === 'alt') {
           const a = 2 + Math.floor(Math.random() * 7), b = 1 + Math.floor(Math.random() * 9);
           db.captchas['pending-' + id] = { answer: String(a + b), at: Date.now() };
           out = { id, mode: 'alt', question: `Combien font ${a} + ${b} ? Répondez en chiffres.` };
         } else {
-          const seedV = Math.floor(Math.random() * 1e9);
-          db.captchas['pending-' + id] = { seed: seedV, w: 6, h: 4, at: Date.now() };
-          out = { id, mode: 'maze', seed: seedV, w: 6, h: 4 };
+          const target = 25 + Math.floor(Math.random() * 66);
+          db.captchas['pending-' + id] = { target, at: Date.now() };
+          out = { id, mode: 'slider', target };
         }
         break;
       }
-      case 'POST /api/captcha/verify': { // { id, moves:"NESW..." } ou { id, answer }
+      case 'POST /api/captcha/verify': { // { id, value } ou { id, answer }
         const c = db.captchas['pending-' + body.id];
         if (!c) err(400, 'Captcha expiré, rechargez-le.');
         delete db.captchas['pending-' + body.id];
-        const ok = c.seed !== undefined
-          ? Date.now() - c.at >= 1500 && window.Maze.verifyPath(window.Maze.generate(c.seed, c.w, c.h), body.moves || '')
+        const ok = c.target !== undefined
+          ? Date.now() - c.at >= 800 && Math.abs(Number(body.value) - c.target) <= 4
           : String(body.answer || '').trim() === c.answer;
         if (!ok) { save(db); err(400, 'Captcha non réussi, réessayez.'); }
         const token = 't' + Math.random().toString(36).slice(2);
@@ -249,6 +249,7 @@
           exportedAt: new Date().toISOString(), user: pub(me),
           sessions: db.sessions.filter((s) => s.userId === me.id), tokens: db.tokens.filter((t) => t.userId === me.id),
           bets: db.bets.filter((b) => b.userId === me.id),
+          mazeScores: (db.mazeScores || []).filter((x) => x.userId === me.id),
         };
         break;
       case 'DELETE /api/me':
@@ -256,6 +257,7 @@
         db.sessions = db.sessions.filter((s) => s.userId !== me.id);
         db.tokens = db.tokens.filter((t) => t.userId !== me.id);
         db.bets = db.bets.filter((b) => b.userId !== me.id);
+        db.mazeScores = (db.mazeScores || []).filter((x) => x.userId !== me.id);
         db.users = db.users.filter((u) => u.id !== me.id);
         db.me = null; out = { ok: true };
         break;
@@ -295,6 +297,34 @@
         out = rows.map((r) => r.map(esc).join(';')).join('\n');
         break;
       }
+      /* --- Jeu du labyrinthe (Back 2) --- */
+      case 'POST /api/maze/score': {
+        // { name, score, timeMs, doors, finished } -> { tokensEarned, balance, rank }
+        // Le serveur doit plafonner : score <= 2000, doors <= 40, timeMs >= 20000 si finished.
+        needAuth();
+        const name = String(body.name || me.pseudo).trim().slice(0, 20) || me.pseudo;
+        const score = Math.max(-999, Math.min(2000, Math.round(Number(body.score) || 0)));
+        const doors = Math.max(0, Math.min(40, Math.round(Number(body.doors) || 0)));
+        const timeMs = Math.max(0, Math.round(Number(body.timeMs) || 0));
+        const finished = !!body.finished && timeMs >= 20000;
+        db.mazeScores = db.mazeScores || [];
+        db.mazeScores.push({ userId: me.id, name, score, doors, timeMs, finished, date: today() });
+        const tokensEarned = Math.max(0, Math.min(40, Math.floor(score / 25)));
+        if (tokensEarned) db.tokens.push({ userId: me.id, amount: tokensEarned, reason: 'Labyrinthe', date: today() });
+        const rank = db.mazeScores.filter((x) => x.score > score).length + 1;
+        out = { tokensEarned, balance: balance(db, me.id), rank };
+        break;
+      }
+      case 'GET /api/maze/leaderboard': {
+        // ?board=score|time|doors -> [{ name, score, doors, timeMs, date }]
+        const all = (db.mazeScores || []).slice();
+        const board = q.get('board') || 'score';
+        const list = board === 'time' ? all.filter((x) => x.finished).sort((a, b) => a.timeMs - b.timeMs)
+          : board === 'doors' ? all.sort((a, b) => b.doors - a.doors) : all.sort((a, b) => b.score - a.score);
+        out = list.slice(0, 10).map(({ name, score, doors, timeMs, date }) => ({ name, score, doors, timeMs, date }));
+        break;
+      }
+
       case 'GET /api/leaderboard': // P2 : [{ pseudo, sessions }]
         out = db.users.map((u) => ({ pseudo: u.pseudo, sessions: db.sessions.filter((s) => s.userId === u.id).length }))
           .filter((x) => x.sessions).sort((a, b) => b.sessions - a.sessions).slice(0, 10);

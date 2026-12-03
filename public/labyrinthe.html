@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Le labyrinthe des portes — SurfWatch</title>
+  <link rel="icon" href="assets/brandak/moon.webp" type="image/webp">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/api.js" defer></script>
+  <script src="js/common.js" defer></script>
+  <script src="js/maze.js" defer></script>
+  <script src="js/labyrinthe.js" defer></script>
+</head>
+<body>
+<main id="main">
+  <div class="page-head">
+    <h1>Le labyrinthe des portes</h1>
+    <p class="fictif-line"><strong>Jeu fictif, aucun argent réel.</strong> Trouvez la sortie (la lune) avant la fin du temps. Votre score rapporte des jetons : 1 jeton pour 25 points, 40 au maximum par partie.</p>
+  </div>
+
+  <div class="mz-layout">
+    <section class="mz-stage" aria-label="Plateau de jeu">
+      <canvas id="mz-canvas" width="672" height="480" tabindex="0" aria-label="Labyrinthe. Flèches ou Z Q S D pour se déplacer, Espace pour tirer." aria-describedby="mz-log"></canvas>
+
+      <!-- Écran de départ -->
+      <div class="mz-overlay" id="mz-start">
+        <img src="assets/brandak/moon.webp" alt="" width="72" height="72">
+        <h2>Prêt à plonger ?</h2>
+        <form id="mz-form" class="mz-form">
+          <label for="mz-name">Votre pseudo pour le classement</label>
+          <input type="text" id="mz-name" maxlength="20" autocomplete="nickname" required>
+          <button class="btn btn-accent" type="submit">Commencer <svg class="ico ico-after" aria-hidden="true"><use href="assets/brandak/icons.svg#i-arrowRight"/></svg></button>
+        </form>
+        <p class="hint mz-keys"><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> ou <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> pour bouger · <kbd>Espace</kbd> pour tirer · <kbd>M</kbd> pour couper le son</p>
+      </div>
+
+      <!-- Écran de fin -->
+      <div class="mz-overlay hidden" id="mz-end" role="dialog" aria-labelledby="mz-end-title">
+        <h2 id="mz-end-title"></h2>
+        <div class="mz-final" id="mz-final"></div>
+        <p id="mz-reward" role="status"></p>
+        <div class="row" style="justify-content:center">
+          <button class="btn btn-accent" type="button" id="mz-again">Rejouer</button>
+          <a class="btn btn-ghost-light" href="games.html">Aller au casino</a>
+        </div>
+      </div>
+
+      <!-- Commandes tactiles -->
+      <div class="mz-pad" aria-hidden="true">
+        <button type="button" data-d="N">▲</button>
+        <button type="button" data-d="W">◀</button>
+        <button type="button" data-d="S">▼</button>
+        <button type="button" data-d="E">▶</button>
+        <button type="button" class="mz-fire" data-fire>Tir</button>
+      </div>
+    </section>
+
+    <aside class="mz-hud" aria-label="Tableau de bord de la partie">
+      <div class="lcds mz-lcds">
+        <div class="lcd"><span>Score</span><output id="hud-score">0</output></div>
+        <div class="lcd"><span>Temps</span><output id="hud-time">150</output></div>
+        <div class="lcd"><span>Portes</span><output id="hud-doors">0</output></div>
+      </div>
+      <div class="mz-block">
+        <h3>Effets actifs</h3>
+        <ul class="mz-chips" id="hud-effects"><li class="hint">Aucun</li></ul>
+      </div>
+      <div class="mz-block">
+        <h3>Accessoires</h3>
+        <ul class="mz-chips" id="hud-acc"><li class="hint">Aucun</li></ul>
+      </div>
+      <div class="mz-block">
+        <h3>Journal</h3>
+        <ol class="mz-log" id="mz-log" aria-live="polite"></ol>
+      </div>
+      <button type="button" class="btn btn-soft btn-sm" id="mz-mute">Son : activé</button>
+    </aside>
+  </div>
+
+  <div class="mz-bottom">
+    <section>
+      <h2>Classements</h2>
+      <div class="tabs" role="tablist" aria-label="Classements">
+        <button type="button" role="tab" aria-selected="true" data-board="score">Meilleur score</button>
+        <button type="button" role="tab" aria-selected="false" data-board="time">Sortie la plus rapide</button>
+        <button type="button" role="tab" aria-selected="false" data-board="doors">Plus de portes</button>
+      </div>
+      <ol class="leaderboard mz-board" id="mz-board" role="tabpanel"></ol>
+    </section>
+    <section>
+      <h2>Les règles</h2>
+      <ul class="mz-rules">
+        <li><span class="door-swatch" style="--c:#EAC531"></span>Les portes ont une couleur… qui dit la vérité au début seulement : <strong>toutes les 25 secondes, leurs effets changent</strong>.</li>
+        <li><span class="door-swatch" style="--c:#8A94AD">?</span>Les portes grises ne révèlent rien.</li>
+        <li><span class="door-swatch" style="--c:#1F47AC"></span>Points en plus ou en moins, commandes inversées, points inversés, téléportation, tirs différents, accessoires, sons… chaque porte peut tout changer.</li>
+        <li><span class="door-swatch wall"></span>Tirez sur les murs fissurés pour créer des raccourcis. Un mur solide vous coûte 3 secondes.</li>
+        <li><span class="door-swatch oil"></span>Les nappes de pétrole se déplacent et tirent : évitez-les ou visez-les (+25).</li>
+        <li><span class="door-swatch" style="--c:#152751">★</span>Certaines suites de portes déclenchent un effet secret. Secrets trouvés : <strong id="mz-secrets">0 / 3</strong></li>
+      </ul>
+    </section>
+  </div>
+</main>
+</body>
+</html>
