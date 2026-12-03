@@ -1,5 +1,5 @@
 import { getDatabase } from './db/database.js';
-import { currentUser, fail, verifyPassword, closeUserSessions, CLEAR_COOKIE } from './auth.js';
+import { currentUser, fail, verifyPassword, closeUserSessions, clearCookie } from './auth.js';
 
 // Droits RGPD de l'utilisateur connecté : accès / portabilité (export) et effacement (suppression du compte).
 export const rgpdRoutes = {
@@ -40,6 +40,6 @@ export const rgpdRoutes = {
     if (!(await verifyPassword(body.password, password_hash))) fail(401, 'Mot de passe incorrect');
     db.prepare('DELETE FROM users WHERE id = ?').run(user.id);
     closeUserSessions(user.id);
-    return { status: 204, headers: CLEAR_COOKIE };
+    return { status: 204, headers: clearCookie(req) };
   },
 };

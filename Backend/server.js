@@ -144,8 +144,8 @@ export async function handleRequest(req, res) {
     }
     const baseHeaders =
       data === undefined
-        ? cors
-        : { 'Content-Type': 'application/json; charset=utf-8', ...cors };
+        ? { 'Cache-Control': 'no-store, private', ...cors }
+        : { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store, private', ...cors };
     res.writeHead(status, { ...baseHeaders, ...headers });
     res.end(data === undefined ? undefined : JSON.stringify(data));
   };

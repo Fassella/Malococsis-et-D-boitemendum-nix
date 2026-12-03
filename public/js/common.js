@@ -86,6 +86,7 @@
   /* ---------- En-tête et pied de page ---------- */
   const USER_KEY = 'surfwatch-user';
   let currentUser = null;
+  let authGuard = null;
   const LINKS = [
     { href: 'index.html', label: 'Accueil' },
     { href: 'session-new.html', label: 'Déclarer une session', auth: true },
@@ -98,9 +99,15 @@
   const page = location.pathname.split('/').pop() || 'index.html';
   const current = (href) => (href === page ? ' aria-current="page"' : '');
 
-  const balanceKey = () => 'surfwatch-token-balance:' + currentUser.id;
+  const balanceKey = () => (currentUser ? 'surfwatch-token-balance:' + currentUser.id : null);
+  function clearCachedBalances() {
+    for (const k of Object.keys(sessionStorage)) {
+      if (k.startsWith('surfwatch-token-balance:')) sessionStorage.removeItem(k);
+    }
+  }
   function cachedBalance() {
-    const b = currentUser && sessionStorage.getItem(balanceKey());
+    const key = balanceKey();
+    const b = key && sessionStorage.getItem(key);
     return b && /^-?\d+$/.test(b) ? b : '…';
   }
 
@@ -139,7 +146,8 @@
         } catch (_) {
           /* déjà déconnecté */
         }
-        sessionStorage.removeItem(USER_KEY);
+        rememberUser(null);
+        clearCachedBalances();
         location.href = 'index.html';
       });
   }
@@ -161,8 +169,10 @@
     const el = document.getElementById('token-count');
     if (!el) return;
     el.textContent = n;
-    sessionStorage.setItem(balanceKey(), String(n));
+    const key = balanceKey();
+    if (key) sessionStorage.setItem(key, String(n));
     const badge = document.getElementById('token-badge');
+    if (!badge) return;
     badge.classList.remove('bump');
     void badge.offsetWidth;
     badge.classList.add('bump');
@@ -173,7 +183,8 @@
     try {
       const t = await API.get('/api/tokens');
       el.textContent = t.balance;
-      sessionStorage.setItem(balanceKey(), String(t.balance));
+      const key = balanceKey();
+      if (key) sessionStorage.setItem(key, String(t.balance));
       return t;
     } catch (_) {
       el.textContent = '?';
@@ -276,10 +287,12 @@
 
   /* ---------- Connexion ---------- */
   function rememberUser(u) {
-    currentUser = u;
-    sessionStorage.setItem(USER_KEY, JSON.stringify(u));
+    currentUser = u || null;
+    if (currentUser) sessionStorage.setItem(USER_KEY, JSON.stringify(currentUser));
+    else sessionStorage.removeItem(USER_KEY);
   }
   function requireAuth(role) {
+    authGuard = { role };
     if (!currentUser) {
       location.href = 'login.html?next=' + encodeURIComponent(page);
       return false;
@@ -340,15 +353,35 @@
   }
   renderHeader();
   renderFooter();
-  const ready = (async () => {
-    const before = JSON.stringify(currentUser);
+
+  async function checkAuth() {
     let user = null;
     try {
       user = await API.get('/api/auth/me');
-    } catch (_) {
-      /* pas connecté */
+    } catch (err) {
+      if (err && err.status === 401) {
+        rememberUser(null);
+        return null;
+      }
+      // Panne passagère / réveil d'instance : on réessaie une fois avant de trancher.
+      await new Promise((r) => setTimeout(r, 400));
+      try {
+        user = await API.get('/api/auth/me');
+      } catch (err2) {
+        if (err2 && err2.status === 401) {
+          rememberUser(null);
+          return null;
+        }
+        return currentUser || null;
+      }
     }
     rememberUser(user);
+    return user;
+  }
+
+  const ready = (async () => {
+    const before = JSON.stringify(currentUser);
+    const user = await checkAuth();
     if (API.isMock())
       document
         .querySelector('.site-footer .inner')
@@ -361,6 +394,16 @@
     showConsent(false);
     return user;
   })();
+
+  // Retour arrière depuis le cache du navigateur (bfcache) : revérifier la session.
+  window.addEventListener('pageshow', async (e) => {
+    if (!e.persisted) return;
+    const before = JSON.stringify(currentUser);
+    const user = await checkAuth();
+    if (JSON.stringify(user) !== before) renderHeader();
+    if (user) refreshTokens();
+    if (authGuard) requireAuth(authGuard.role);
+  });
 
   window.App = {
     ready,
