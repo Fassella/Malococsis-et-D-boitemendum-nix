@@ -20,6 +20,7 @@
     }
   ],
   "tags": [
+    { "name": "Surfrider", "description": "Statistiques et export réservés aux administrateurs" },
     {
       "name": "Compte",
       "description": "Inscription, connexion et gestion du cookie de session (sid)"
@@ -53,6 +54,119 @@
       }
     },
     "schemas": {
+      "AdminStats": {
+        "type": "object",
+        "properties": {
+          "filters": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "nullable": true
+              },
+              "to": {
+                "type": "string",
+                "nullable": true
+              },
+              "spot_id": {
+                "type": "integer",
+                "nullable": true
+              }
+            }
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "sessions": {
+                "type": "integer"
+              },
+              "surfers": {
+                "type": "integer"
+              },
+              "total_duration_min": {
+                "type": "integer"
+              },
+              "sessions_with_pollution": {
+                "type": "integer"
+              },
+              "sessions_with_symptoms": {
+                "type": "integer"
+              },
+              "avg_water_rating": {
+                "type": "number",
+                "nullable": true,
+                "example": 2.8
+              }
+            }
+          },
+          "by_spot": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "spot_id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "city": {
+                  "type": "string"
+                },
+                "latitude": {
+                  "type": "number",
+                  "nullable": true
+                },
+                "longitude": {
+                  "type": "number",
+                  "nullable": true
+                },
+                "sessions": {
+                  "type": "integer"
+                },
+                "total_duration_min": {
+                  "type": "integer"
+                },
+                "avg_water_rating": {
+                  "type": "number",
+                  "nullable": true
+                },
+                "pollutions": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "by_pollution_type": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "symptoms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "symptom": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
         "TokenBalance": {
           "type": "object",
           "properties": {
@@ -382,6 +496,179 @@
     }
   },
   "paths": {
+    "/api/admin/stats": {
+      "get": {
+        "tags": [
+          "Surfrider"
+        ],
+        "summary": "Statistiques agrégées (admin) : totaux, par spot, par type de pollution, symptômes",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-11-01"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-31"
+          },
+          {
+            "name": "spot_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Statistiques",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStats"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtre invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Non connecté",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé aux administrateurs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/export.csv": {
+      "get": {
+        "tags": [
+          "Surfrider"
+        ],
+        "summary": "Export CSV anonymisé des sessions (admin)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-11-01"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-31"
+          },
+          {
+            "name": "spot_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fichier CSV (séparateur ;)",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "id;date;spot;ville;duree_min;note_eau;pollutions;symptomes\r\n1;2026-11-01;La Grande Plage;Biarritz;60;2;plastique|mousse;otite\r\n"
+              }
+            }
+          },
+          "400": {
+            "description": "Filtre invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Non connecté",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé aux administrateurs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
       "/api/tokens": {
         "get": {
           "tags": [

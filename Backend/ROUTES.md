@@ -80,6 +80,20 @@ Jetons virtuels uniquement, aucun argent réel. Chaque nouveau compte reçoit 10
 
 Gains : 3 symboles identiques = mise × `paytable[symbole]` (phoque ×50, dauphin ×20, planche ×10, autres ×5). 2 identiques = mise remboursée. Sinon 0. Solde insuffisant : 400.
 
+## Espace Surfrider (admin) 🔒
+
+Réservé aux comptes `admin` (403 sinon). Filtres facultatifs sur les deux routes : `?from=AAAA-MM-JJ&to=AAAA-MM-JJ&spot_id=N`.
+
+| Route | Réponse |
+|---|---|
+| `GET /api/admin/stats` | `{ filters, totals, by_spot, by_pollution_type, symptoms }` |
+| `GET /api/admin/export.csv` | fichier CSV (séparateur `;`, UTF-8 avec BOM pour Excel), une ligne par session |
+
+- `totals` : `sessions`, `surfers`, `total_duration_min`, `avg_water_rating`, `sessions_with_pollution`, `sessions_with_symptoms`.
+- `by_spot` : `[{ spot_id, name, city, latitude, longitude, sessions, total_duration_min, avg_water_rating, pollutions }]`, du plus fréquenté au moins fréquenté.
+- `by_pollution_type` : `[{ type, count }]`. `symptoms` : `[{ symptom, count }]` (texte mis en minuscules).
+- CSV : colonnes `id;date;spot;ville;duree_min;note_eau;pollutions;symptomes`, pollutions séparées par `|`. Aucun pseudo ni identifiant de surfeur (anonymisé). Pour un lien de téléchargement : `<a href="/api/admin/export.csv?from=2026-11-01">`.
+
 ## Divers
 
 | Route | Réponse |
