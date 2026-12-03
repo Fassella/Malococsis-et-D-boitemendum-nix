@@ -73,6 +73,8 @@ Une session renvoyée ressemble à :
 | Route | Réponse |
 |---|---|
 | `GET /` | nom de l'API et liste de toutes les routes |
+| `GET /api/docs` (alias `/docs`) | interface interactive Swagger UI |
+| `GET /api/openapi.json` (alias `/openapi.json`) | spécification OpenAPI 3.0.3 en JSON |
 | `GET /api/health` | `{ status, database, uptimeSeconds }` : état du serveur et de SQLite |
 | `GET /api/conditions?place=Biarritz` (ou `?lat=43.48&lon=-1.56`) | vagues, houle, température de l'eau, vent et météo via Open-Meteo (cache 15 min) |
 

@@ -7,6 +7,7 @@ import { authRoutes, fail } from './auth.js';
 import { spotRoutes } from './spots.js';
 import { sessionRoutes } from './sessions.js';
 import { getSurfConditions } from './services/surfConditions.js';
+import { swaggerRoutes } from './swagger.js';
 
 // Ajouter les routes des autres modules ici : { 'MÉTHODE /chemin': async ({ req, body, url, params }) => ({ status, body, headers }) }
 // Un identifiant numérique en fin de chemin s'écrit /:id dans la clé et arrive dans params.id. Doc : ROUTES.md
@@ -14,9 +15,10 @@ const routes = {
   ...authRoutes,
   ...spotRoutes,
   ...sessionRoutes,
+  ...swaggerRoutes,
 
   'GET /': async () => ({
-    body: { name: 'Backend API', status: 'running', endpoints: Object.keys(routes), doc: 'Backend/ROUTES.md' },
+    body: { name: 'Backend API', status: 'running', endpoints: Object.keys(routes), doc: '/api/docs' },
   }),
 
   'GET /api/health': async () => {
@@ -92,7 +94,12 @@ export async function handleRequest(req, res) {
     return;
   }
 
-  const send = (status, data, headers = {}) => {
+  const send = (status, data, headers = {}, raw = undefined) => {
+    if (raw !== undefined) {
+      res.writeHead(status, { ...cors, ...headers });
+      res.end(raw);
+      return;
+    }
     const baseHeaders =
       data === undefined
         ? cors
@@ -110,7 +117,7 @@ export async function handleRequest(req, res) {
   try {
     const body = req.method === 'GET' ? {} : await readJson(req);
     const result = await handler({ req, body, url, params: { id: id && Number(id) } });
-    send(result.status ?? 200, result.body, result.headers);
+    send(result.status ?? 200, result.body, result.headers, result.raw);
   } catch (err) {
     if (err.status) return send(err.status, { error: err.message });
     console.error(err);
