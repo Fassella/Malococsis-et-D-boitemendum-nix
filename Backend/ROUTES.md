@@ -95,6 +95,21 @@ Réservé aux comptes `admin` (403 sinon). Filtres facultatifs sur les deux rout
 - `by_pollution_type` : `[{ type, count }]`. `symptoms` : `[{ symptom, count }]` (texte mis en minuscules).
 - CSV : colonnes `id;date;spot;ville;duree_min;note_eau;pollutions;symptomes`, pollutions séparées par `|`. Aucun pseudo ni identifiant de surfeur (anonymisé). Pour un lien de téléchargement : `<a href="/api/admin/export.csv?from=2026-11-01">`.
 
+## Paris sur la qualité de l'eau
+
+Jeu fictif en jetons virtuels, aucun argent réel. On parie qu'un spot sera `propre` ou `polluee`. La mise (1 à 100) est débitée tout de suite.
+
+**Résolution automatique** : dès que **3 sessions** ont été déclarées sur le spot depuis le pari. Une session compte comme polluée si elle signale au moins une pollution ou une note d'eau de 1 ou 2. Si au moins la moitié des sessions sont polluées, le résultat est `polluee`, sinon `propre`. Pari gagné = **2 × la mise** créditée.
+
+| Route | Corps | Réponse |
+|---|---|---|
+| `POST /api/bets` 🔒 | `{ "spot_id": 1, "prediction": "polluee", "amount": 20 }` | 201, le pari + `balance` |
+| `GET /api/bets` 🔒 | | `{ bets: [...], disclaimer }`, les plus récents d'abord |
+| `POST /api/admin/resolve-bet/:id` 🔒 admin | `{ "outcome": "propre" }` (facultatif) | le pari résolu + `outcome` |
+
+Un pari : `{ id, spot_id, spot_name, city, prediction, amount, status: "en_cours" | "gagne" | "perdu", payout, sessions_counted, sessions_needed, created_at, resolved_at }`.
+La route admin sert à la démo : sans `outcome`, elle applique la règle aux sessions déjà déclarées (400 s'il n'y en a aucune). 409 si le pari est déjà résolu.
+
 ## Divers
 
 | Route | Réponse |

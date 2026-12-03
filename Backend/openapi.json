@@ -20,6 +20,7 @@
     }
   ],
   "tags": [
+    { "name": "Paris", "description": "Paris fictifs en jetons sur la qualité de l'eau" },
     { "name": "Surfrider", "description": "Statistiques et export réservés aux administrateurs" },
     {
       "name": "Compte",
@@ -54,6 +55,106 @@
       }
     },
     "schemas": {
+      "Bet": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "spot_id": {
+            "type": "integer",
+            "example": 1
+          },
+          "spot_name": {
+            "type": "string",
+            "example": "La Grande Plage"
+          },
+          "city": {
+            "type": "string",
+            "example": "Biarritz"
+          },
+          "prediction": {
+            "type": "string",
+            "enum": [
+              "propre",
+              "polluee"
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "example": 20
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "en_cours",
+              "gagne",
+              "perdu"
+            ]
+          },
+          "payout": {
+            "type": "integer",
+            "example": 40
+          },
+          "sessions_counted": {
+            "type": "integer",
+            "example": 1
+          },
+          "sessions_needed": {
+            "type": "integer",
+            "example": 3
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "resolved_at": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CreateBetRequest": {
+        "type": "object",
+        "required": [
+          "spot_id",
+          "prediction",
+          "amount"
+        ],
+        "properties": {
+          "spot_id": {
+            "type": "integer",
+            "example": 1
+          },
+          "prediction": {
+            "type": "string",
+            "enum": [
+              "propre",
+              "polluee"
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "example": 20
+          }
+        }
+      },
+      "BetList": {
+        "type": "object",
+        "properties": {
+          "bets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Bet"
+            }
+          },
+          "disclaimer": {
+            "type": "string"
+          }
+        }
+      },
       "AdminStats": {
         "type": "object",
         "properties": {
@@ -496,6 +597,200 @@
     }
   },
   "paths": {
+    "/api/bets": {
+      "post": {
+        "tags": [
+          "Paris"
+        ],
+        "summary": "Parier des jetons sur la qualité de l'eau d'un spot (jeu fictif)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pari créé, mise débitée (réponse : le pari + balance)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bet"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides ou solde insuffisant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Non connecté",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Paris"
+        ],
+        "summary": "Mes paris et leur avancement",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste de mes paris",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BetList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Non connecté",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resolve-bet/{id}": {
+      "post": {
+        "tags": [
+          "Paris"
+        ],
+        "summary": "Démo admin : résoudre un pari tout de suite",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "outcome": {
+                    "type": "string",
+                    "enum": [
+                      "propre",
+                      "polluee"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pari résolu (réponse : le pari + outcome)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bet"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "outcome invalide ou aucune session à évaluer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Non connecté",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé aux administrateurs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pari introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Pari déjà résolu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/stats": {
       "get": {
         "tags": [

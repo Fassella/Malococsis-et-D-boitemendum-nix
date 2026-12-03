@@ -1,6 +1,7 @@
 import { getDatabase } from './db/database.js';
 import { currentUser, fail } from './auth.js';
 import { addTokens, SESSION_REWARD } from './tokens.js';
+import { resolveSpotBets } from './bets.js';
 
 // Doit rester identique à la contrainte CHECK de session_pollutions dans db/schema.sql.
 export const POLLUTION_TYPES = ['plastique', 'hydrocarbures', 'eaux_usees', 'algues', 'mousse', 'odeur', 'autre'];
@@ -57,6 +58,7 @@ export const sessionRoutes = {
       const addPollution = db.prepare('INSERT INTO session_pollutions (session_id, type) VALUES (?, ?)');
       for (const type of s.pollutions) addPollution.run(id, type);
       addTokens(user.id, SESSION_REWARD, 'session', db);
+      resolveSpotBets(s.spot_id, db);
       return id;
     });
     const id = create();
