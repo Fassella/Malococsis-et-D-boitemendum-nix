@@ -6,8 +6,9 @@
   "scripts": {
     "start": "node server.js",
     "db:init": "node db/init.js",
+    "db:seed": "node db/seed.js",
     "db:test": "node db/test.js",
-    "test": "node db/test.js && node auth.test.js && node sessions.test.js"
+    "test": "node db/test.js && node auth.test.js && node sessions.test.js && node db/seed.test.js"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0"

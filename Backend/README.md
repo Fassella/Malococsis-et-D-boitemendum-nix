@@ -45,6 +45,16 @@ closeDatabase();
 
 `npm start` lance le serveur sur le port 3000 (ou `PORT`). Toutes les routes sont décrites dans [ROUTES.md](ROUTES.md).
 
+
+## Données de démo
+
+`npm run db:seed` ajoute 10 spots, 50 sessions et deux comptes. Il peut être relancé sans créer de doublons.
+
+| Rôle | Pseudo | Mot de passe |
+|---|---|---|
+| surfeur | `surfeur` | `surfeur123` |
+| admin | `admin` | `admin1234` |
+
 ## Hébergement sur Vercel
 
 - Le projet Vercel pointe sur le dossier racine `Backend` et se déploie automatiquement à chaque push sur la branche `back` (configuré via `vercel.json`).
