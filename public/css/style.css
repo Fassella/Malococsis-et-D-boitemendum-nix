@@ -368,6 +368,8 @@ td.plus { color: var(--c-ok); } td.minus { color: var(--c-bad); }
 .mz-overlay .hint { color: #c9d2ea; }
 .mz-overlay kbd { background: #1d3266; color: #fff; border-color: #3a4c7f; }
 .mz-form { display: flex; flex-direction: column; gap: .5rem; align-items: center; width: min(22rem, 100%); }
+body.konami-image { margin: 0; overflow: hidden; background: #000; }
+body.konami-image > img { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: contain; }
 .mz-form label { font-weight: 600; }
 .mz-form input { text-align: center; }
 .mz-final { display: grid; grid-template-columns: repeat(4, auto); gap: .4rem 1.6rem; margin: .4rem 0; }

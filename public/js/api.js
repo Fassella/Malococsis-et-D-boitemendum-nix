@@ -161,8 +161,10 @@
           db.spots.push(sp); spotId = sp.id;
         }
         if (!db.spots.some((p) => p.id === spotId)) err(400, 'Spot inconnu.');
-        const s = { id: ++db.ids, userId: me.id, spotId, city: body.city, date: body.date, duration: body.duration,
-          pollutions: (body.pollutions || []).filter((p) => TYPES.includes(p.type)), symptoms: body.symptoms || '' };
+        const s = {
+          id: ++db.ids, userId: me.id, spotId, city: body.city, date: body.date, duration: body.duration,
+          pollutions: (body.pollutions || []).filter((p) => TYPES.includes(p.type)), symptoms: body.symptoms || ''
+        };
         db.sessions.push(s);
         db.tokens.push({ userId: me.id, amount: 10, reason: 'Session déclarée', date: today() });
         // Résolution des paris en attente sur ce spot (Back 2)
