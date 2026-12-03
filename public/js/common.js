@@ -130,7 +130,7 @@
     header.innerHTML = `
       <a class="skip-link" href="#main">Aller au contenu</a>
       <div class="inner">
-        <a class="brand" href="index.html"><img src="assets/brandak/moon-white.webp" alt="" width="34" height="34"><span>Surfrider<small>Suivi des sessions · Nuit de l'Info 2026</small></span></a>
+        <a class="brand" href="index.html"><img src="assets/brandak/moon.webp" alt="" width="30" height="30"><span>Surfrider<small>Carnet côtier · N2I 2026</small></span></a>
         <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Ouvrir le menu">☰</button>
         <nav class="nav" id="main-nav" aria-label="Navigation principale">${links}${right}</nav>
       </div>`;

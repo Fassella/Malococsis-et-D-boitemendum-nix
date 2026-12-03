@@ -8,6 +8,7 @@
       name="description"
       content="Déclarez vos sessions de surf et les pollutions observées pour aider Surfrider à protéger l'océan."
     />
+    <meta property="og:image" content="assets/brandak/explore-card.png" />
     <link rel="icon" href="assets/brandak/moon.webp" type="image/webp" />
     <link rel="stylesheet" href="css/style.css" />
     <script src="js/api.js" defer></script>
@@ -18,41 +19,52 @@
     <main id="main">
       <section class="hero">
         <div>
-          <p class="eyebrow">Défi Surfrider · Nuit de l'Info 2026</p>
-          <h1>La fiche papier de Surfrider, en une minute sur votre téléphone.</h1>
+          <p class="eyebrow">Carnet de session · Côte Atlantique</p>
+          <h1>
+            Notez votre session.<br />Aidez <mark class="hl">Surfrider</mark> à suivre la qualité de
+            l'eau.
+          </h1>
           <p>
-            Après chaque session, notez où vous avez surfé, ce que vous avez vu dans l'eau et
-            comment vous vous sentez. Surfrider s'en sert pour repérer les spots pollués et alerter.
+            En une minute après votre sortie, renseignez le spot, la durée, les pollutions visibles
+            et vos éventuels symptômes. Chaque relevé alimente la carte côtière et les alertes
+            locales.
           </p>
           <p class="row" id="hero-cta">
-            <a class="btn btn-accent" href="register.html"
+            <a class="btn btn-arrow" href="register.html"
               >Créer mon compte
-              <svg class="ico ico-after" aria-hidden="true">
-                <use href="assets/brandak/icons.svg#i-arrowRight" /></svg
-            ></a>
-            <a class="btn btn-ghost-light" href="login.html">J'ai déjà un compte</a>
+              <span class="ico-box"
+                ><svg class="ico" aria-hidden="true">
+                  <use href="assets/brandak/icons.svg#i-arrowRight" /></svg
+              ></span>
+            </a>
+            <a class="btn btn-ghost" href="login.html">Se connecter</a>
           </p>
         </div>
-        <div class="hero-art" aria-hidden="true">
-          <svg class="ticks" viewBox="0 0 200 200">
-            <circle
-              cx="100"
-              cy="100"
-              r="92"
-              fill="none"
-              stroke="#fff"
-              stroke-width="4"
-              stroke-dasharray="2 14"
-              stroke-linecap="round"
-              opacity=".55"
-            />
-          </svg>
-          <img src="assets/brandak/moon.webp" alt="" width="150" height="150" />
-        </div>
+
+        <aside class="hero-visual" aria-label="Aperçu du carnet SurfWatch">
+          <div class="hero-visual-top">
+            <img src="assets/brandak/lockup-2026-navy.webp" alt="La Nuit de l'Info 2026" />
+            <span class="hero-tag">Kit Brandak</span>
+          </div>
+          <img
+            class="hero-pack-img"
+            src="assets/brandak/explore-card.png"
+            alt="Carte d'exploration des relevés et spots"
+            width="260"
+            height="260"
+          />
+          <div class="hero-log-card">
+            <div>
+              <strong>La Côte des Basques · Biarritz</strong>
+              <span>43.48°N · 1.56°W · relevé terrain</span>
+            </div>
+            <span class="water w4">4/5</span>
+          </div>
+        </aside>
       </section>
 
       <section aria-labelledby="how-title">
-        <h2 id="how-title">Comment ça marche</h2>
+        <h2 id="how-title">Comment ça fonctionne</h2>
         <ol class="steps">
           <li>
             <div class="step-top">
@@ -61,8 +73,8 @@
                   <use href="assets/brandak/icons.svg#i-event" /></svg></span
               ><span class="step-n" data-step="1"></span>
             </div>
-            <h3>Déclarez</h3>
-            <p>Date, horaires, spot. La ville se remplit toute seule.</p>
+            <h3>Déclarez le spot</h3>
+            <p>Date, horaires et spot surfé : la ville et les conditions météo suivent.</p>
           </li>
           <li>
             <div class="step-top">
@@ -71,8 +83,8 @@
                   <use href="assets/brandak/icons.svg#i-warning" /></svg></span
               ><span class="step-n" data-step="2"></span>
             </div>
-            <h3>Signalez</h3>
-            <p>Eau trouble, odeur, mousse, déchets… et vos symptômes s'il y en a.</p>
+            <h3>Signalez l'état de l'eau</h3>
+            <p>Note de 1 à 5, mousse, hydrocarbures, déchets plastiques ou symptômes.</p>
           </li>
           <li>
             <div class="step-top">
@@ -81,9 +93,10 @@
                   <use href="assets/brandak/icons.svg#i-verified" /></svg></span
               ><span class="step-n" data-step="3"></span>
             </div>
-            <h3>Surfrider agit</h3>
+            <h3>Surfrider croise les relevés</h3>
             <p>
-              Les déclarations de tous les surfeurs sont croisées pour repérer les spots à problème.
+              Les déclarations sont anonymisées et recoupées sur la carte pour repérer les zones à
+              surveiller.
             </p>
           </li>
         </ol>
@@ -95,12 +108,11 @@
             <span class="ico-disc sm navy"
               ><svg class="ico" aria-hidden="true">
                 <use href="assets/brandak/icons.svg#i-lock" /></svg></span
-            >Vos données restent à vous
+            >Données minimales &amp; RGPD
           </h2>
           <p>
-            Un pseudonyme suffit : pas d'e-mail, pas de nom. La position n'est utilisée que si vous
-            l'acceptez. Vous pouvez télécharger ou effacer toutes vos données depuis votre compte, à
-            tout moment.
+            Un pseudonyme suffit, sans e-mail ni nom réel. Export JSON complet et suppression
+            immédiate du compte restent disponibles à tout moment.
           </p>
           <p><a href="privacy.html">Politique de confidentialité</a></p>
         </section>
@@ -109,11 +121,11 @@
             <span class="ico-disc sm gold"
               ><svg class="ico" aria-hidden="true">
                 <use href="assets/brandak/icons.svg#i-star" /></svg></span
-            >Et un peu de jeu
+            >Jetons fictifs, Casino &amp; Labyrinthe
           </h2>
           <p>
-            Chaque session déclarée rapporte 10 jetons, à jouer sur la machine de la vague ou en
-            pariant sur la qualité de l'eau d'un spot.
+            Chaque session rapporte 10 jetons virtuels pour la machine de la vague, les paris sur
+            l'eau ou le labyrinthe des portes.
           </p>
           <p class="hint">
             <strong>Jeu fictif, aucun argent réel</strong> : les jetons n'ont aucune valeur.

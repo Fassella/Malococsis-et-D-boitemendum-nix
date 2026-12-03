@@ -5,8 +5,8 @@ App.ready.then((user) => {
   });
   if (user) {
     document.getElementById('hero-cta').innerHTML =
-      `<a class="btn btn-accent btn-arrow" href="session-new.html">Déclarer une session <span class="ico-box">${App.icon('arrowRight')}</span></a>` +
-      '<a class="btn btn-ghost-light" href="sessions.html">Mes sessions</a>';
+      `<a class="btn btn-arrow" href="session-new.html">Déclarer une session <span class="ico-box">${App.icon('arrowRight')}</span></a>` +
+      '<a class="btn btn-ghost" href="sessions.html">Mes sessions</a>';
   }
   const hour = new Date().getHours();
   const mascot = document.getElementById('mascot');
