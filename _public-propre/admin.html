@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Espace Surfrider · Surfrider</title>
+    <link rel="icon" href="assets/brandak/moon.webp" type="image/webp" />
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="js/api.js" defer></script>
+    <script src="js/common.js" defer></script>
+    <script src="js/admin.js" defer></script>
+  </head>
+  <body>
+    <main id="main">
+      <h1>Espace Surfrider</h1>
+      <div id="alert"></div>
+      <form id="filters" class="card filters" aria-label="Filtres">
+        <div class="field field-wide">
+          <label for="f-spot">Spot</label
+          ><select id="f-spot">
+            <option value="">Tous les spots</option>
+          </select>
+        </div>
+        <div class="field"><label for="f-from">Du</label><input type="date" id="f-from" /></div>
+        <div class="field"><label for="f-to">Au</label><input type="date" id="f-to" /></div>
+        <button class="btn btn-soft" type="reset">Réinitialiser</button>
+        <a class="btn btn-accent btn-download" id="export" href="/api/admin/export.csv" download
+          ><span class="ico-well"
+            ><svg class="ico" aria-hidden="true">
+              <use href="assets/brandak/icons.svg#i-download" /></svg></span
+          >Exporter en CSV</a
+        >
+      </form>
+
+      <section class="grid grid-sm" id="kpis" aria-label="Chiffres clés"></section>
+
+      <div class="grid mt">
+        <section class="card">
+          <h2>Pollutions signalées par type</h2>
+          <ul class="bars" id="by-type"></ul>
+        </section>
+        <section class="card">
+          <h2>Symptômes signalés</h2>
+          <ul class="bars" id="by-symptom"></ul>
+        </section>
+      </div>
+
+      <section class="card mt">
+        <h2>Carte des spots</h2>
+        <p class="hint">
+          Couleur : note moyenne de l'eau donnée par les surfeurs (1 très sale, 5 très propre).
+          Taille : nombre de sessions.
+        </p>
+        <div id="map"></div>
+      </section>
+
+      <section class="card">
+        <h2>Détail par spot</h2>
+        <div class="table-wrap" id="by-spot"></div>
+      </section>
+    </main>
+  </body>
+</html>
