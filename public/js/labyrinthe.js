@@ -277,7 +277,7 @@ App.ready.then(async (user) => {
   ];
 
   /* ---------- Création d'une partie ---------- */
-  function newGame(name) {
+  function buildMazeLayout() {
     const m = Maze.generate(Math.floor(Math.random() * 1e9), CW, CH);
     const grid = Array.from({ length: TH }, () => Array(TW).fill(1));
     for (let cy = 0; cy < CH; cy++)
@@ -315,6 +315,11 @@ App.ready.then(async (user) => {
           : NATURE_COLOR[EFFECTS[EFFECT_KEYS[seed % EFFECT_KEYS.length]].nature];
       doors.set(key(x, y), { x, y, seed, color, crossed: false, usedPhase: -1 });
     });
+    return { grid, cracks, doors };
+  }
+
+  function newGame(name) {
+    const { grid, cracks, doors } = buildMazeLayout();
     g = {
       name,
       grid,
@@ -422,13 +427,38 @@ App.ready.then(async (user) => {
   }
 
   /* ---------- Déplacements ---------- */
+  function resetMazeOnWallHit() {
+    const { grid, cracks, doors } = buildMazeLayout();
+    g.grid = grid;
+    g.cracks = cracks;
+    g.doors = doors;
+    g.p.x = 1;
+    g.p.y = 1;
+    g.p.face = 'E';
+    g.bullets = [];
+    g.bots = [];
+    g.seen = new Set();
+    g.seq = [];
+    heldDirs.length = 0;
+    g.held = null;
+    g.moveCd = 0.35;
+    g.flash = 0.25;
+    for (let i = 0; i < BOTS; i++) spawnBot();
+    SFX.thud();
+    log('Mur touché ! Retour au départ avec un nouveau labyrinthe.', 'mauvais');
+    hud();
+    draw();
+  }
   function tryMove(dir) {
     if (g.state !== 'playing' || active('frozen')) return;
     const d = active('invControls') ? OPP[dir] : dir;
     g.p.face = d;
     const nx = g.p.x + DIRS[d][0],
       ny = g.p.y + DIRS[d][1];
-    if (g.grid[ny][nx] !== 0) return;
+    if (g.grid[ny][nx] !== 0) {
+      resetMazeOnWallHit();
+      return;
+    }
     g.p.x = nx;
     g.p.y = ny;
     SFX.step();

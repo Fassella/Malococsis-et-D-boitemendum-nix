@@ -26,6 +26,7 @@
     let data = null; // réponse de GET /api/captcha
     let path = []; // cases parcourues [[x, y], ...]
     let type = 'maze';
+    let loading = false;
 
     root.classList.add('captcha');
     root.innerHTML = `
@@ -126,7 +127,7 @@
       const [x, y] = path[path.length - 1];
       const [dx, dy, wall] = MOVES[dir];
       if (data.grid[y][x] & wall) {
-        status.textContent = 'Un mur bloque le passage.';
+        load('Mur touché ! Retour au départ avec un nouveau labyrinthe.');
         return;
       }
       const prev = path[path.length - 2];
@@ -138,7 +139,9 @@
       draw();
     }
 
-    async function load() {
+    async function load(notice) {
+      if (loading) return;
+      loading = true;
       data = null;
       path = [];
       answer.value = '';
@@ -146,17 +149,18 @@
       status.classList.remove('ok');
       try {
         data = await API.get('/api/captcha' + (type === 'question' ? '?type=question' : ''));
+        if (data.type === 'question') {
+          $('[data-part="label"]').textContent = data.question;
+        } else {
+          path = [data.start.slice()];
+          status.textContent = typeof notice === 'string' ? notice : '';
+          draw();
+        }
       } catch (e) {
         status.textContent = 'Impossible de charger la vérification : ' + e.message;
         $('[data-part="label"]').textContent = status.textContent;
-        return;
-      }
-      if (data.type === 'question') {
-        $('[data-part="label"]').textContent = data.question;
-      } else {
-        path = [data.start.slice()];
-        status.textContent = '';
-        draw();
+      } finally {
+        loading = false;
       }
     }
 
