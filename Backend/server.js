@@ -11,6 +11,7 @@ import { slotRoutes } from './slot.js';
 import { statsRoutes } from './stats.js';
 import { betRoutes } from './bets.js';
 import { rgpdRoutes } from './rgpd.js';
+import { captchaRoutes } from './captcha.js';
 import { getSurfConditions } from './services/surfConditions.js';
 import { swaggerRoutes } from './swagger.js';
 import { metricsRoutes, recordRequest } from './metrics.js';
@@ -26,6 +27,7 @@ const routes = {
   ...statsRoutes,
   ...betRoutes,
   ...rgpdRoutes,
+  ...captchaRoutes,
   ...swaggerRoutes,
   ...metricsRoutes,
 
@@ -113,17 +115,7 @@ export async function handleRequest(req, res) {
     return;
   }
 
-  const url = new URL(req.url, 'http://localhost');
-  const id = url.pathname.match(/\/(\d+)$/)?.[1];
-  const exactKey = `${req.method} ${url.pathname}`;
-  const paramPath = id ? url.pathname.replace(/\d+$/, ':id') : null;
-  const paramKey = paramPath ? `${req.method} ${paramPath}` : null;
-  const handler = routes[exactKey] ?? (paramKey && routes[paramKey]);
-  const matchedRoute = routes[exactKey]
-    ? url.pathname
-    : paramKey && routes[paramKey]
-      ? paramPath
-      : 'unmatched';
+  let matchedRoute = 'unmatched'; // pour les métriques, renseigné dans le try
 
   const send = (status, data, headers = {}, raw = undefined) => {
     recordRequest({
@@ -146,10 +138,14 @@ export async function handleRequest(req, res) {
   };
 
   try {
+    // new URL() peut lever une exception : tout reste dans le try pour ne jamais faire tomber le serveur.
     const url = new URL(req.url, 'http://localhost');
     const id = url.pathname.match(/\/(\d+)$/)?.[1];
-    const handler =
-      routes[`${req.method} ${url.pathname}`] ?? (id && routes[`${req.method} ${url.pathname.replace(/\d+$/, ':id')}`]);
+    const exactKey = `${req.method} ${url.pathname}`;
+    const paramPath = id ? url.pathname.replace(/\d+$/, ':id') : null;
+    const paramKey = paramPath ? `${req.method} ${paramPath}` : null;
+    const handler = routes[exactKey] ?? (paramKey && routes[paramKey]);
+    matchedRoute = routes[exactKey] ? url.pathname : paramKey && routes[paramKey] ? paramPath : 'unmatched';
     if (!handler) {
       const otherMethod = Object.keys(routes).some((key) => key.endsWith(` ${url.pathname}`));
       return send(otherMethod ? 405 : 404, { error: otherMethod ? 'Méthode non autorisée' : 'Route inconnue' });

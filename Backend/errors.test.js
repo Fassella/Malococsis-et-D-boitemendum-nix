@@ -7,6 +7,7 @@ import path from 'node:path';
 // Base temporaire pour ne pas toucher data/database.sqlite
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'surf-errors-'));
 process.env.SQLITE_DB_PATH = path.join(dir, 'test.sqlite');
+process.env.CAPTCHA_DISABLED = '1'; // le captcha a son propre test (captcha.test.js)
 
 const { initDatabase } = await import('./db/init.js');
 const { closeDatabase, getDatabase } = await import('./db/database.js');

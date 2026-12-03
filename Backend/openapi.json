@@ -56,6 +56,186 @@
       }
     },
     "schemas": {
+      "MazeCaptcha": {
+        "type": "object",
+        "description": "grid[y][x] : bits des murs de la case (1 haut, 2 droite, 4 bas, 8 gauche)",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "maze"
+            ]
+          },
+          "width": {
+            "type": "integer",
+            "example": 8
+          },
+          "height": {
+            "type": "integer",
+            "example": 8
+          },
+          "grid": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 15
+              }
+            }
+          },
+          "walls": {
+            "type": "object",
+            "properties": {
+              "top": {
+                "type": "integer",
+                "example": 1
+              },
+              "right": {
+                "type": "integer",
+                "example": 2
+              },
+              "bottom": {
+                "type": "integer",
+                "example": 4
+              },
+              "left": {
+                "type": "integer",
+                "example": 8
+              }
+            }
+          },
+          "start": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "example": [
+              0,
+              0
+            ]
+          },
+          "end": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "example": [
+              7,
+              7
+            ]
+          },
+          "expires_in": {
+            "type": "integer",
+            "example": 300
+          }
+        }
+      },
+      "QuestionCaptcha": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "question"
+            ]
+          },
+          "question": {
+            "type": "string",
+            "example": "Combien font trois plus quatre ? Répondez en chiffres ou en lettres."
+          },
+          "expires_in": {
+            "type": "integer",
+            "example": 300
+          }
+        }
+      },
+      "CaptchaAnswer": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "description": "path pour un labyrinthe, answer pour une question. Usage unique.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "path": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "example": [
+                0,
+                0
+              ]
+            },
+            "example": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "answer": {
+            "type": "string",
+            "example": "sept"
+          }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": [
+          "username",
+          "password",
+          "captcha"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 30,
+            "pattern": "^[\\w.-]{3,30}$",
+            "example": "vague42"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 200,
+            "example": "motdepasse"
+          },
+          "captcha": {
+            "$ref": "#/components/schemas/CaptchaAnswer"
+          }
+        }
+      },
       "UserDataExport": {
         "type": "object",
         "properties": {
@@ -711,6 +891,58 @@
     }
   },
   "paths": {
+    "/api/captcha": {
+      "get": {
+        "tags": [
+          "Compte"
+        ],
+        "summary": "Obtenir un captcha pour l'inscription (labyrinthe, ou question accessible avec ?type=question)",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "maze",
+                "question"
+              ],
+              "default": "maze"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Captcha à usage unique, valable 5 minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/MazeCaptcha"
+                    },
+                    {
+                      "$ref": "#/components/schemas/QuestionCaptcha"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "type inconnu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/export": {
       "get": {
         "tags": [
@@ -1385,7 +1617,7 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/CredentialsRequest" }
+              "schema": { "$ref": "#/components/schemas/RegisterRequest" }
             }
           }
         },
@@ -1399,7 +1631,7 @@
             }
           },
           "400": {
-            "description": "Pseudo ou mot de passe invalide",
+            "description": "Pseudo, mot de passe ou captcha invalide (captcha manquant, faux, expiré ou déjà utilisé)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ErrorResponse" }
