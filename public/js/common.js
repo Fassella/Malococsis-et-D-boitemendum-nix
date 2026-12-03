@@ -37,12 +37,25 @@
     { href: 'account.html', label: 'Mon compte', auth: true },
   ];
 
+  function tokenBalanceKey() {
+    return `surfwatch-token-balance:${currentUser.id}`;
+  }
+  function cachedTokenBalance() {
+    if (!currentUser) return '…';
+    const balance = sessionStorage.getItem(tokenBalanceKey());
+    return balance && /^\d+$/.test(balance) ? balance : '…';
+  }
+  function cacheTokenBalance(balance) {
+    if (!currentUser || !/^\d+$/.test(String(balance))) return;
+    sessionStorage.setItem(tokenBalanceKey(), String(balance));
+  }
+
   function renderHeader() {
     const page = location.pathname.split('/').pop() || 'index.html';
     const links = LINKS.filter((l) => (!l.auth || currentUser) && (!l.admin || (currentUser && currentUser.role === 'admin')))
       .map((l) => `<a href="${l.href}"${l.href === page ? ' aria-current="page"' : ''}>${l.label}</a>`).join('');
     const right = currentUser
-      ? `<a class="token-badge" id="token-badge" href="games.html" title="Jetons virtuels (jeu fictif)">${COIN}<span id="token-count">…</span><span class="sr-only"> jetons virtuels</span></a>
+      ? `<a class="token-badge" id="token-badge" href="games.html" title="Jetons virtuels (jeu fictif)">${COIN}<span id="token-count">${cachedTokenBalance()}</span><span class="sr-only"> jetons virtuels</span></a>
          <button class="btn btn-sm btn-ghost" id="logout-btn" style="color:#fff;border-color:rgba(255,255,255,.6)">Déconnexion</button>`
       : `<a href="login.html"${page === 'login.html' ? ' aria-current="page"' : ''}>Connexion</a><a class="btn btn-sm btn-accent" href="register.html"${page === 'register.html' ? ' aria-current="page"' : ''}>Créer un compte</a>`;
     const old = document.querySelector('.site-header');
@@ -86,6 +99,7 @@
     try {
       const t = await API.get('/api/tokens');
       el.textContent = t.balance;
+      cacheTokenBalance(t.balance);
       if (animate) {
         const b = document.getElementById('token-badge');
         b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
@@ -96,6 +110,7 @@
   function setTokens(n) {
     const el = document.getElementById('token-count');
     if (el) el.textContent = n;
+    cacheTokenBalance(n);
     const b = document.getElementById('token-badge');
     if (b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
   }
@@ -203,9 +218,10 @@
   renderHeader();
   renderFooter();
   const ready = (async () => {
-    const cached = JSON.stringify(currentUser);
+    const cachedAuth = Boolean(currentUser);
+    const cachedRole = currentUser && currentUser.role;
     await loadUser();
-    if (JSON.stringify(currentUser) !== cached) renderHeader();
+    if (Boolean(currentUser) !== cachedAuth || (currentUser && currentUser.role !== cachedRole)) renderHeader();
     if (currentUser) refreshTokens();
     showConsent(false);
     return currentUser;
