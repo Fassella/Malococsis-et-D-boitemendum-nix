@@ -3,7 +3,7 @@ import { fail } from './auth.js';
 
 /*
  * Captcha de l'inscription : un labyrinthe (affiché en canvas par le front) ou, en alternative accessible, une question.
- * Chaque captcha a un id à usage unique et expire après 5 minutes.
+ * Chaque captcha a un id signé (stateless entre instances) à usage unique et expire après 5 minutes.
  *
  * Labyrinthe : grid[y][x] est un nombre dont les bits disent où sont les murs de la case :
  *   1 = haut, 2 = droite, 4 = bas, 8 = gauche.
@@ -15,6 +15,11 @@ export const MAZE_HEIGHT = 8;
 export const CAPTCHA_TTL_MS = 5 * 60 * 1000;
 const MAX_PENDING = 1000; // borne la mémoire (défi 300 Mo)
 const MAX_PATH_LENGTH = 500;
+const CAPTCHA_SECRET =
+  process.env.SESSION_SECRET ||
+  process.env.SENTRY_DSN ||
+  process.env.NEXT_PUBLIC_SENTRY_DSN ||
+  'surfrider-malococsis-n2i-2026-session-key';
 
 export const WALL = { top: 1, right: 2, bottom: 4, left: 8 };
 const MOVES = [
@@ -24,8 +29,8 @@ const MOVES = [
   [-1, 0, WALL.left, WALL.right],
 ];
 
-// shortcut: captchas en mémoire comme les sessions, perdus au redémarrage et non partagés entre instances.
-const pending = new Map(); // id -> { type, grid | answers, expires }
+// Captchas déjà consommés sur cette instance (usage unique sans dépendre d'une Map partagée).
+const usedCaptchas = new Map(); // jti -> expiresMs
 
 /** Labyrinthe parfait (un seul chemin entre deux cases) par parcours en profondeur aléatoire. */
 export function generateMaze(width = MAZE_WIDTH, height = MAZE_HEIGHT) {
@@ -77,27 +82,69 @@ function generateQuestion() {
   return { question: `Combien font ${NUMBERS[a]} plus ${NUMBERS[b]} ? Répondez en chiffres ou en lettres.`, answers: [String(sum), NUMBERS[sum]] };
 }
 
+function pruneUsed(now = Date.now()) {
+  for (const [jti, exp] of usedCaptchas) {
+    if (exp <= now) usedCaptchas.delete(jti);
+  }
+  while (usedCaptchas.size >= MAX_PENDING) {
+    usedCaptchas.delete(usedCaptchas.keys().next().value);
+  }
+}
+
 function store(entry) {
-  const now = Date.now();
-  for (const [id, c] of pending) if (c.expires < now) pending.delete(id);
-  // Map garde l'ordre d'insertion : on retire les plus anciens si trop de captchas sont en attente.
-  while (pending.size >= MAX_PENDING) pending.delete(pending.keys().next().value);
-  const id = crypto.randomUUID();
-  pending.set(id, { ...entry, expires: now + CAPTCHA_TTL_MS });
-  return id;
+  const payload = {
+    ...entry,
+    jti: crypto.randomUUID(),
+    exp: Date.now() + CAPTCHA_TTL_MS,
+  };
+  const payloadB64 = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sigB64 = crypto.createHmac('sha256', CAPTCHA_SECRET).update(payloadB64).digest('base64url');
+  return `${payloadB64}.${sigB64}`;
+}
+
+function parseSignedCaptcha(id) {
+  if (typeof id !== 'string') return null;
+  const dot = id.indexOf('.');
+  if (dot <= 0 || dot === id.length - 1) return null;
+  const payloadB64 = id.slice(0, dot);
+  const sigB64 = id.slice(dot + 1);
+  if (!payloadB64 || !sigB64) return null;
+
+  const expected = crypto.createHmac('sha256', CAPTCHA_SECRET).update(payloadB64).digest();
+  let actual;
+  try {
+    actual = Buffer.from(sigB64, 'base64url');
+  } catch {
+    return null;
+  }
+  if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return null;
+
+  let payload;
+  try {
+    payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+  } catch {
+    return null;
+  }
+  if (!payload || typeof payload.jti !== 'string' || typeof payload.exp !== 'number') return null;
+  return payload;
 }
 
 /** Vérifie body.captcha = { id, path } ou { id, answer }. Le captcha est consommé même en cas d'échec. */
 export function verifyCaptcha(captcha) {
   if (process.env.CAPTCHA_DISABLED === '1') return; // uniquement pour les tests automatiques
-  const entry = typeof captcha?.id === 'string' && pending.get(captcha.id);
+  const entry = parseSignedCaptcha(captcha?.id);
   if (!entry) fail(400, 'Captcha manquant, invalide ou déjà utilisé : demandez-en un nouveau');
-  pending.delete(captcha.id);
-  if (entry.expires < Date.now()) fail(400, 'Captcha expiré : demandez-en un nouveau');
+  const now = Date.now();
+  pruneUsed(now);
+  if (usedCaptchas.has(entry.jti)) {
+    fail(400, 'Captcha manquant, invalide ou déjà utilisé : demandez-en un nouveau');
+  }
+  usedCaptchas.set(entry.jti, entry.exp);
+  if (entry.exp < now) fail(400, 'Captcha expiré : demandez-en un nouveau');
   const ok =
-    entry.type === 'maze'
-      ? isValidPath(entry.grid, captcha.path)
-      : typeof captcha.answer === 'string' && entry.answers.includes(captcha.answer.trim().toLowerCase());
+    entry.t === 'maze'
+      ? Array.isArray(entry.g) && isValidPath(entry.g, captcha.path)
+      : Array.isArray(entry.a) && typeof captcha.answer === 'string' && entry.a.includes(captcha.answer.trim().toLowerCase());
   if (!ok) fail(400, 'Captcha incorrect : demandez-en un nouveau');
 }
 
@@ -107,13 +154,13 @@ export const captchaRoutes = {
     const type = url.searchParams.get('type') ?? 'maze';
     if (type === 'question') {
       const { question, answers } = generateQuestion();
-      return { body: { id: store({ type, answers }), type, question, expires_in: CAPTCHA_TTL_MS / 1000 } };
+      return { body: { id: store({ t: 'question', a: answers }), type, question, expires_in: CAPTCHA_TTL_MS / 1000 } };
     }
     if (type !== 'maze') fail(400, "type doit valoir 'maze' ou 'question'");
     const grid = generateMaze();
     return {
       body: {
-        id: store({ type, grid }),
+        id: store({ t: 'maze', g: grid }),
         type,
         width: MAZE_WIDTH,
         height: MAZE_HEIGHT,

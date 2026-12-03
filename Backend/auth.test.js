@@ -41,10 +41,14 @@ try {
   assert.notEqual(stored, 'motdepasse');
   assert.match(stored, /^[0-9a-f]{32}:[0-9a-f]{128}$/);
 
-  // Le cookie donne accès à /me
+  // Le cookie donne accès à /me et ne doit pas être mis en cache
   res = await call('GET', '/api/auth/me', undefined, cookie);
   assert.equal(res.status, 200);
+  assert.match(res.headers.get('cache-control') || '', /no-store/);
   assert.equal((await res.json()).username, 'vague42');
+
+  // Un cookie falsifié est refusé
+  assert.equal((await call('GET', '/api/auth/me', undefined, 'sid=aaa.bbb')).status, 401);
 
   // Refus : pseudo déjà pris (même avec une autre casse), entrées invalides, JSON cassé
   assert.equal((await call('POST', '/api/auth/register', { username: 'VAGUE42', password: 'motdepasse' })).status, 409);
