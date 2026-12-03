@@ -39,6 +39,10 @@ App.ready.then(async (user) => {
     ArrowRight: 'E',
     ArrowDown: 'S',
     ArrowLeft: 'W',
+    Up: 'N',
+    Right: 'E',
+    Down: 'S',
+    Left: 'W',
     z: 'N',
     w: 'N',
     d: 'E',
@@ -46,6 +50,12 @@ App.ready.then(async (user) => {
     q: 'W',
     a: 'W',
   };
+  const CODE_MAP = { ArrowUp: 'N', ArrowRight: 'E', ArrowDown: 'S', ArrowLeft: 'W' };
+  const dirFromEvent = (e) => {
+    const k = e.key && e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    return KEYMAP[k] || CODE_MAP[e.code] || null;
+  };
+  const heldDirs = [];
   const rand = (n) => Math.floor(Math.random() * n);
   const key = (x, y) => x + ',' + y;
 
@@ -787,6 +797,7 @@ App.ready.then(async (user) => {
   async function end(finished) {
     if (g.state !== 'playing') return;
     g.state = 'over';
+    heldDirs.length = 0;
     g.held = null;
     let bonus = 0;
     if (finished) {
@@ -861,38 +872,63 @@ App.ready.then(async (user) => {
     if (e) e.preventDefault();
     const name = $('mz-name').value.trim() || user.username;
     $('mz-name').value = name;
+    $('mz-name').blur();
+    heldDirs.length = 0;
     $('mz-start').classList.add('hidden');
     $('mz-end').classList.add('hidden');
     newGame(name);
     hud();
     draw();
-    canvas.focus();
+    canvas.focus({ preventScroll: true });
   }
   $('mz-name').value = user.username;
   $('mz-form').addEventListener('submit', start);
   $('mz-again').addEventListener('click', () => start());
+  canvas.addEventListener('pointerdown', () => canvas.focus({ preventScroll: true }));
 
-  document.addEventListener('keydown', (e) => {
-    if (!g || g.state !== 'playing') return;
-    const t = e.target;
-    if (t && t.matches && t.matches('input, textarea, select')) return;
-    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    if (KEYMAP[k]) {
-      e.preventDefault();
-      if (!e.repeat || g.held !== KEYMAP[k]) {
-        g.held = KEYMAP[k];
-        tryMove(KEYMAP[k]);
-        g.moveCd = 0.22;
-      }
-    } else if (k === ' ') {
-      e.preventDefault();
-      shoot();
-    } else if (k === 'm') toggleMute();
-  });
-  document.addEventListener('keyup', (e) => {
-    if (!g) return;
-    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    if (KEYMAP[k] === g.held) g.held = null;
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (!g || g.state !== 'playing') return;
+      const t = e.target;
+      if (t && t.matches && t.matches('input, textarea, select') && t.offsetParent !== null) return;
+      const dir = dirFromEvent(e);
+      if (dir) {
+        e.preventDefault();
+        if (!e.repeat) {
+          const idx = heldDirs.indexOf(dir);
+          if (idx !== -1) heldDirs.splice(idx, 1);
+          heldDirs.push(dir);
+        } else if (!heldDirs.includes(dir)) {
+          heldDirs.push(dir);
+        }
+        if (!e.repeat || g.held !== dir) {
+          g.held = dir;
+          tryMove(dir);
+          g.moveCd = 0.22;
+        }
+      } else if (e.key === ' ' || e.code === 'Space') {
+        e.preventDefault();
+        shoot();
+      } else if (e.key && e.key.toLowerCase() === 'm') toggleMute();
+    },
+    true,
+  );
+  window.addEventListener(
+    'keyup',
+    (e) => {
+      if (!g) return;
+      const dir = dirFromEvent(e);
+      if (!dir) return;
+      const idx = heldDirs.indexOf(dir);
+      if (idx !== -1) heldDirs.splice(idx, 1);
+      g.held = heldDirs[heldDirs.length - 1] || null;
+    },
+    true,
+  );
+  window.addEventListener('blur', () => {
+    heldDirs.length = 0;
+    if (g) g.held = null;
   });
   // Commandes tactiles
   document.querySelectorAll('.mz-pad [data-d]').forEach((b) => {

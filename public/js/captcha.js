@@ -7,7 +7,18 @@
   'use strict';
 
   const MOVES = { N: [0, -1, 1], E: [1, 0, 2], S: [0, 1, 4], W: [-1, 0, 8] };
-  const KEYS = { ArrowUp: 'N', ArrowRight: 'E', ArrowDown: 'S', ArrowLeft: 'W' };
+  const KEYS = {
+    ArrowUp: 'N',
+    ArrowRight: 'E',
+    ArrowDown: 'S',
+    ArrowLeft: 'W',
+    Up: 'N',
+    Right: 'E',
+    Down: 'S',
+    Left: 'W',
+  };
+  const CODES = { ArrowUp: 'N', ArrowRight: 'E', ArrowDown: 'S', ArrowLeft: 'W' };
+  const dirFromEvent = (e) => KEYS[e.key] || CODES[e.code] || null;
   const NAMES = { N: 'haut', E: 'droite', S: 'bas', W: 'gauche' };
   const SIZE = 240;
 
@@ -22,7 +33,7 @@
         <legend>Vérification anti-robot</legend>
         <div data-part="maze">
           <p class="hint" id="captcha-help">Guidez la vague du coin en haut à gauche jusqu'à la lune en bas à droite :
-            flèches du clavier (cliquez d'abord sur le labyrinthe), boutons, ou clic sur une case voisine.</p>
+            flèches du clavier, boutons, ou clic sur une case voisine.</p>
           <div class="captcha-board">
             <canvas width="${SIZE * 2}" height="${SIZE * 2}" tabindex="0" role="img" aria-describedby="captcha-help"></canvas>
             <div class="captcha-pad">
@@ -156,13 +167,27 @@
       load().then(() => (t === 'question' ? answer : canvas).focus());
     }
 
-    canvas.addEventListener('keydown', (e) => {
-      if (KEYS[e.key]) {
-        e.preventDefault();
-        move(KEYS[e.key]);
+    function onKeyDown(e) {
+      if (!root.isConnected || type !== 'maze' || !data || data.type !== 'maze' || solved()) return;
+      const t = e.target;
+      if (
+        t &&
+        t.matches &&
+        t.matches(
+          'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select, [contenteditable="true"]',
+        )
+      ) {
+        return;
       }
-    });
+      const dir = dirFromEvent(e);
+      if (dir) {
+        e.preventDefault();
+        move(dir);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown, true);
     canvas.addEventListener('pointerdown', (e) => {
+      canvas.focus({ preventScroll: true });
       if (!data || data.type !== 'maze') return;
       const r = canvas.getBoundingClientRect();
       const cx = Math.floor((e.clientX - r.left) / (r.width / data.width));
@@ -171,9 +196,12 @@
       const dir = Object.keys(MOVES).find((d) => x + MOVES[d][0] === cx && y + MOVES[d][1] === cy);
       if (dir) move(dir);
     });
-    root
-      .querySelectorAll('[data-d]')
-      .forEach((b) => b.addEventListener('click', () => move(b.dataset.d)));
+    root.querySelectorAll('[data-d]').forEach((b) =>
+      b.addEventListener('click', () => {
+        move(b.dataset.d);
+        canvas.focus({ preventScroll: true });
+      }),
+    );
     $('[data-act="restart"]').addEventListener('click', () => {
       if (data) {
         path = [data.start.slice()];
@@ -181,6 +209,7 @@
         status.classList.remove('ok');
         draw();
       }
+      canvas.focus({ preventScroll: true });
     });
     $('[data-act="question"]').addEventListener('click', () => setType('question'));
     $('[data-act="maze"]').addEventListener('click', () => setType('maze'));
