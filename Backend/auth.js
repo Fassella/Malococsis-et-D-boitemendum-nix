@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import { getDatabase } from './db/database.js';
+import { addTokens, WELCOME_BONUS } from './tokens.js';
 
 const scrypt = promisify(crypto.scrypt);
 const SESSION_MAX_AGE_S = 7 * 24 * 3600;
@@ -64,9 +65,12 @@ export const authRoutes = {
     await checkCaptcha(body);
     const db = getDatabase();
     if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username)) fail(409, 'Ce pseudo est déjà pris');
-    const { lastInsertRowid: id } = db
-      .prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)')
-      .run(username, await hashPassword(password));
+    const passwordHash = await hashPassword(password);
+    const id = db.transaction(() => {
+      const { lastInsertRowid } = db.prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)').run(username, passwordHash);
+      addTokens(lastInsertRowid, WELCOME_BONUS, 'bonus', db); // jetons de bienvenue pour pouvoir jouer
+      return lastInsertRowid;
+    })();
     return { status: 201, body: { id, username, role: 'surfer' }, headers: openSession(id) };
   },
 

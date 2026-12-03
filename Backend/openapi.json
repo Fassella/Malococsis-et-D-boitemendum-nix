@@ -39,7 +39,9 @@
     {
       "name": "Système",
       "description": "Santé et informations générales du serveur"
-    }
+    },
+    { "name": "Jetons", "description": "Jetons virtuels, aucun argent réel" },
+    { "name": "Machine à sous", "description": "Jeu fictif en jetons virtuels" }
   ],
   "components": {
     "securitySchemes": {
@@ -51,6 +53,117 @@
       }
     },
     "schemas": {
+        "TokenBalance": {
+          "type": "object",
+          "properties": {
+            "balance": {
+              "type": "integer",
+              "example": 100
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "example": -10
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "session",
+                      "slot",
+                      "bet",
+                      "bonus"
+                    ]
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "example": "2026-12-03 19:00:00"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "SlotInfo": {
+          "type": "object",
+          "properties": {
+            "symbols": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "paytable": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer"
+              }
+            },
+            "pair": {
+              "type": "integer",
+              "example": 1
+            },
+            "minBet": {
+              "type": "integer",
+              "example": 1
+            },
+            "maxBet": {
+              "type": "integer",
+              "example": 100
+            },
+            "disclaimer": {
+              "type": "string"
+            }
+          }
+        },
+        "SpinRequest": {
+          "type": "object",
+          "required": [
+            "bet"
+          ],
+          "properties": {
+            "bet": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "example": 10
+            }
+          }
+        },
+        "SpinResult": {
+          "type": "object",
+          "properties": {
+            "reels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "example": [
+                "phoque",
+                "phoque",
+                "vague"
+              ]
+            },
+            "bet": {
+              "type": "integer",
+              "example": 10
+            },
+            "win": {
+              "type": "integer",
+              "example": 10
+            },
+            "balance": {
+              "type": "integer",
+              "example": 100
+            },
+            "disclaimer": {
+              "type": "string"
+            }
+          }
+        },
       "ErrorResponse": {
         "type": "object",
         "required": ["error"],
@@ -269,6 +382,116 @@
     }
   },
   "paths": {
+      "/api/tokens": {
+        "get": {
+          "tags": [
+            "Jetons"
+          ],
+          "summary": "Mon solde de jetons virtuels et mes 20 derniers mouvements",
+          "security": [
+            {
+              "cookieAuth": []
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Solde et historique",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TokenBalance"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Non connecté",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ErrorResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/slot": {
+        "get": {
+          "tags": [
+            "Machine à sous"
+          ],
+          "summary": "Symboles, table des gains et limites de mise (jeu fictif)",
+          "responses": {
+            "200": {
+              "description": "Configuration de la machine",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/SlotInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/slot/spin": {
+        "post": {
+          "tags": [
+            "Machine à sous"
+          ],
+          "summary": "Lancer la machine à sous (tirage côté serveur, jetons virtuels)",
+          "security": [
+            {
+              "cookieAuth": []
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpinRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Résultat du tirage",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/SpinResult"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Mise invalide ou solde insuffisant",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ErrorResponse"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Non connecté",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ErrorResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
     "/": {
       "get": {
         "tags": ["Système"],

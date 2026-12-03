@@ -6,6 +6,8 @@ import { getDatabase, closeDatabase } from './db/database.js';
 import { authRoutes, fail } from './auth.js';
 import { spotRoutes } from './spots.js';
 import { sessionRoutes } from './sessions.js';
+import { tokenRoutes } from './tokens.js';
+import { slotRoutes } from './slot.js';
 import { getSurfConditions } from './services/surfConditions.js';
 import { swaggerRoutes } from './swagger.js';
 
@@ -15,6 +17,8 @@ const routes = {
   ...authRoutes,
   ...spotRoutes,
   ...sessionRoutes,
+  ...tokenRoutes,
+  ...slotRoutes,
   ...swaggerRoutes,
 
   'GET /': async () => ({

@@ -68,6 +68,18 @@ Une session renvoyée ressemble à :
 }
 ```
 
+## Jetons et machine à sous
+
+Jetons virtuels uniquement, aucun argent réel. Chaque nouveau compte reçoit 100 jetons de bienvenue.
+
+| Route | Corps | Réponse |
+|---|---|---|
+| `GET /api/tokens` 🔒 | | `{ balance, history: [{ amount, reason, created_at }] }` (20 derniers mouvements) |
+| `GET /api/slot` | | `{ symbols, paytable, pair, minBet, maxBet, disclaimer }` pour afficher la machine |
+| `POST /api/slot/spin` 🔒 | `{ "bet": 10 }` (1 à 100) | `{ reels: ["phoque","phoque","vague"], bet, win, balance, disclaimer }` |
+
+Gains : 3 symboles identiques = mise × `paytable[symbole]` (phoque ×50, dauphin ×20, planche ×10, autres ×5). 2 identiques = mise remboursée. Sinon 0. Solde insuffisant : 400.
+
 ## Divers
 
 | Route | Réponse |
