@@ -6,16 +6,19 @@ Les routes marquées 🔒 demandent d'être connecté : le cookie `sid` est pos�
 | Code | Sens |
 |---|---|
 | 200 / 201 / 204 | OK / créé / OK sans contenu |
-| 400 | données invalides (le message dit lequel) |
+| 400 | données invalides (le message dit lequel), JSON mal formé, ou corps qui n'est pas un objet JSON |
 | 401 | pas connecté, ou mauvais identifiants |
 | 404 | route ou ressource introuvable |
-| 409 | pseudo déjà pris |
+| 405 | la route existe mais pas avec cette méthode (ex. `DELETE /api/spots`) |
+| 409 | conflit : pseudo déjà pris, pari déjà résolu... |
+| 413 | corps de requête de plus de 10 Ko |
+| 500 | erreur interne : message générique, le détail reste dans les logs du serveur |
 
 ## Compte
 
 | Route | Corps | Réponse |
 |---|---|---|
-| `POST /api/auth/register` | `{ "username", "password" }` | 201 `{ id, username, role }` + cookie |
+| `POST /api/auth/register` | `{ "username", "password", "captcha" }` (voir Captcha) | 201 `{ id, username, role }` + cookie |
 | `POST /api/auth/login` | `{ "username", "password" }` | 200 `{ id, username, role }` + cookie |
 | `POST /api/auth/logout` | | 204, cookie effacé |
 | `GET /api/auth/me` 🔒 | | 200 `{ id, username, role }` |
@@ -23,6 +26,44 @@ Les routes marquées 🔒 demandent d'être connecté : le cookie `sid` est pos�
 - `username` : 3 à 30 caractères, lettres, chiffres, `.` `_` `-`. Unique sans tenir compte des majuscules.
 - `password` : 8 caractères minimum.
 - `role` : `surfer` ou `admin`.
+
+## Captcha de l'inscription
+
+L'inscription exige un captcha résolu. Deux formats, au choix de l'utilisateur :
+
+| Route | Réponse |
+|---|---|
+| `GET /api/captcha` | un labyrinthe à afficher en canvas (voir ci-dessous) |
+| `GET /api/captcha?type=question` | alternative accessible : `{ id, type: "question", question, expires_in }` |
+
+Chaque captcha a un `id` **à usage unique** qui expire après **5 minutes** (`expires_in` en secondes). Il est consommé à la première tentative, réussie ou non : après un refus (400), redemandez-en un nouveau avant de réessayer.
+
+**Labyrinthe** : `{ id, type: "maze", width: 8, height: 8, grid, walls: { top: 1, right: 2, bottom: 4, left: 8 }, start: [0, 0], end: [7, 7], expires_in: 300 }`
+
+- `grid[y][x]` (ligne `y`, colonne `x`, origine en haut à gauche) est un nombre dont les bits indiquent les murs de la case : `grid[y][x] & 1` mur en haut, `& 2` à droite, `& 4` en bas, `& 8` à gauche.
+- Le joueur part de `start` (en haut à gauche) et doit atteindre `end` (en bas à droite). Il n'y a qu'un seul chemin.
+- Le front envoie `path` : la liste des cases parcourues `[[x, y], ...]`, de `start` à `end`, chaque case voisine de la précédente (haut, bas, gauche, droite, pas de diagonale) sans traverser de mur. Les retours en arrière sont acceptés, 500 cases maximum.
+
+Exemple de dessin en canvas, avec `c` la taille d'une case en pixels :
+
+```js
+for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+  const w = grid[y][x];
+  if (w & 1) line(x*c, y*c, (x+1)*c, y*c);         // haut
+  if (w & 2) line((x+1)*c, y*c, (x+1)*c, (y+1)*c); // droite
+  if (w & 4) line(x*c, (y+1)*c, (x+1)*c, (y+1)*c); // bas
+  if (w & 8) line(x*c, y*c, x*c, (y+1)*c);         // gauche
+}
+```
+
+**Question** : `question` est une addition écrite en toutes lettres (« Combien font trois plus quatre ? »). La réponse est acceptée en chiffres (`"7"`) ou en lettres (`"sept"`).
+
+**Envoi avec l'inscription** :
+
+```json
+{ "username": "vague42", "password": "motdepasse", "captcha": { "id": "…", "path": [[0,0],[0,1],[1,1]] } }
+{ "username": "vague42", "password": "motdepasse", "captcha": { "id": "…", "answer": "sept" } }
+```
 
 ## Spots
 

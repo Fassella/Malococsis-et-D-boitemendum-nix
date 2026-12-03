@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import { getDatabase } from './db/database.js';
 import { addTokens, WELCOME_BONUS } from './tokens.js';
+import { verifyCaptcha } from './captcha.js';
 
 const scrypt = promisify(crypto.scrypt);
 const SESSION_MAX_AGE_S = 7 * 24 * 3600;
@@ -24,8 +25,10 @@ export async function verifyPassword(password, stored) {
   return crypto.timingSafeEqual(candidate, Buffer.from(hash, 'hex'));
 }
 
-// Point de branchement du captcha labyrinthe (issue back-defis) : vérifier body.captcha ici et appeler fail(400, ...) si invalide.
-async function checkCaptcha(_body) {}
+// Captcha labyrinthe (ou question accessible) : voir captcha.js et GET /api/captcha.
+function checkCaptcha(body) {
+  verifyCaptcha(body.captcha);
+}
 
 function validateCredentials({ username, password } = {}) {
   if (typeof username !== 'string' || !/^[\w.-]{3,30}$/.test(username)) {
@@ -69,7 +72,7 @@ export function currentUser(req) {
 export const authRoutes = {
   async 'POST /api/auth/register'({ body }) {
     const { username, password } = validateCredentials(body);
-    await checkCaptcha(body);
+    checkCaptcha(body);
     const db = getDatabase();
     if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username)) fail(409, 'Ce pseudo est déjà pris');
     const passwordHash = await hashPassword(password);

@@ -11,6 +11,7 @@ import { slotRoutes } from './slot.js';
 import { statsRoutes } from './stats.js';
 import { betRoutes } from './bets.js';
 import { rgpdRoutes } from './rgpd.js';
+import { captchaRoutes } from './captcha.js';
 import { getSurfConditions } from './services/surfConditions.js';
 import { swaggerRoutes } from './swagger.js';
 import { metricsRoutes, recordRequest } from './metrics.js';
@@ -26,6 +27,7 @@ const routes = {
   ...statsRoutes,
   ...betRoutes,
   ...rgpdRoutes,
+  ...captchaRoutes,
   ...swaggerRoutes,
   ...metricsRoutes,
 
@@ -55,31 +57,37 @@ const routes = {
 
 const MAX_BODY_BYTES = 10_000;
 
+function asObject(value) {
+  // Les handlers lisent body.xxx : un tableau, null ou un nombre ferait planter la route.
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) fail(400, 'Le corps doit être un objet JSON');
+  return value;
+}
+
+function parseJson(text) {
+  if (!text) return {};
+  try {
+    return asObject(JSON.parse(text));
+  } catch (err) {
+    if (err.status) throw err;
+    fail(400, 'JSON invalide');
+  }
+}
+
 async function readJson(req) {
   // Sur Vercel, le corps est déjà lu et posé dans req.body.
   if (req.body !== undefined) {
-    if (typeof req.body === 'string') {
-      if (!req.body) return {};
-      try {
-        return JSON.parse(req.body);
-      } catch {
-        fail(400, 'JSON invalide');
-      }
-    }
-    return req.body ?? {};
+    if (typeof req.body === 'string') return parseJson(req.body);
+    return req.body === null ? {} : asObject(req.body);
   }
 
-  let raw = '';
+  const chunks = [];
+  let size = 0;
   for await (const chunk of req) {
-    raw += chunk;
-    if (raw.length > MAX_BODY_BYTES) fail(413, 'Requête trop grosse');
+    size += chunk.length; // en octets, pas en caractères
+    if (size > MAX_BODY_BYTES) fail(413, 'Requête trop grosse (10 Ko maximum)');
+    chunks.push(chunk);
   }
-  if (!raw) return {};
-  try {
-    return JSON.parse(raw);
-  } catch {
-    fail(400, 'JSON invalide');
-  }
+  return parseJson(Buffer.concat(chunks).toString('utf8'));
 }
 
 function corsHeaders(req) {
@@ -107,17 +115,7 @@ export async function handleRequest(req, res) {
     return;
   }
 
-  const url = new URL(req.url, 'http://localhost');
-  const id = url.pathname.match(/\/(\d+)$/)?.[1];
-  const exactKey = `${req.method} ${url.pathname}`;
-  const paramPath = id ? url.pathname.replace(/\d+$/, ':id') : null;
-  const paramKey = paramPath ? `${req.method} ${paramPath}` : null;
-  const handler = routes[exactKey] ?? (paramKey && routes[paramKey]);
-  const matchedRoute = routes[exactKey]
-    ? url.pathname
-    : paramKey && routes[paramKey]
-      ? paramPath
-      : 'unmatched';
+  let matchedRoute = 'unmatched'; // pour les métriques, renseigné dans le try
 
   const send = (status, data, headers = {}, raw = undefined) => {
     recordRequest({
@@ -139,14 +137,30 @@ export async function handleRequest(req, res) {
     res.end(data === undefined ? undefined : JSON.stringify(data));
   };
 
-  if (!handler) return send(404, { error: 'Route inconnue' });
-
   try {
-    const body = req.method === 'GET' ? {} : await readJson(req);
+    // new URL() peut lever une exception : tout reste dans le try pour ne jamais faire tomber le serveur.
+    const url = new URL(req.url, 'http://localhost');
+    const id = url.pathname.match(/\/(\d+)$/)?.[1];
+    const exactKey = `${req.method} ${url.pathname}`;
+    const paramPath = id ? url.pathname.replace(/\d+$/, ':id') : null;
+    const paramKey = paramPath ? `${req.method} ${paramPath}` : null;
+    const handler = routes[exactKey] ?? (paramKey && routes[paramKey]);
+    matchedRoute = routes[exactKey] ? url.pathname : paramKey && routes[paramKey] ? paramPath : 'unmatched';
+    if (!handler) {
+      const otherMethod = Object.keys(routes).some((key) => key.endsWith(` ${url.pathname}`));
+      return send(otherMethod ? 405 : 404, { error: otherMethod ? 'Méthode non autorisée' : 'Route inconnue' });
+    }
+    if (id !== undefined && !Number.isSafeInteger(Number(id))) fail(404, 'Ressource introuvable');
+
+    const body = req.method === 'GET' || req.method === 'HEAD' ? {} : await readJson(req);
     const result = await handler({ req, body, url, params: { id: id && Number(id) } });
     send(result.status ?? 200, result.body, result.headers, result.raw);
   } catch (err) {
+    // Réponse toujours en JSON, jamais de stack trace envoyée au client.
+    if (res.headersSent) return res.destroy();
     if (err.status) return send(err.status, { error: err.message });
+    if (err.code?.startsWith('SQLITE_CONSTRAINT')) return send(409, { error: 'Conflit avec des données existantes' });
+    if (err instanceof TypeError && err.code === 'ERR_INVALID_URL') return send(400, { error: 'URL invalide' });
     console.error(err);
     send(500, { error: 'Erreur serveur' });
   }
