@@ -7,7 +7,7 @@
     "start": "node server.js",
     "db:init": "node db/init.js",
     "db:test": "node db/test.js",
-    "test": "node db/test.js && node auth.test.js"
+    "test": "node db/test.js && node auth.test.js && node sessions.test.js"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0"

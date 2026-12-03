@@ -4,25 +4,21 @@ import { pathToFileURL } from 'node:url';
 import { initDatabase } from './db/init.js';
 import { getDatabase, closeDatabase } from './db/database.js';
 import { authRoutes, fail } from './auth.js';
+import { spotRoutes } from './spots.js';
+import { sessionRoutes } from './sessions.js';
 import { getSurfConditions } from './services/surfConditions.js';
+import { swaggerRoutes } from './swagger.js';
 
-// Ajouter les routes des autres modules ici : { 'MÉTHODE /chemin': async ({ req, body, url }) => ({ status, body, headers }) }
+// Ajouter les routes des autres modules ici : { 'MÉTHODE /chemin': async ({ req, body, url, params }) => ({ status, body, headers }) }
+// Un identifiant numérique en fin de chemin s'écrit /:id dans la clé et arrive dans params.id. Doc : ROUTES.md
 const routes = {
   ...authRoutes,
+  ...spotRoutes,
+  ...sessionRoutes,
+  ...swaggerRoutes,
 
   'GET /': async () => ({
-    body: {
-      name: 'Backend API',
-      status: 'running',
-      endpoints: [
-        '/api/health',
-        '/api/conditions?place=Biarritz',
-        '/api/auth/register',
-        '/api/auth/login',
-        '/api/auth/logout',
-        '/api/auth/me',
-      ],
-    },
+    body: { name: 'Backend API', status: 'running', endpoints: Object.keys(routes), doc: '/api/docs' },
   }),
 
   'GET /api/health': async () => {
@@ -48,6 +44,7 @@ const routes = {
 const MAX_BODY_BYTES = 10_000;
 
 async function readJson(req) {
+  // Sur Vercel, le corps est déjà lu et posé dans req.body.
   if (req.body !== undefined) {
     if (typeof req.body === 'string') {
       if (!req.body) return {};
@@ -97,7 +94,12 @@ export async function handleRequest(req, res) {
     return;
   }
 
-  const send = (status, data, headers = {}) => {
+  const send = (status, data, headers = {}, raw = undefined) => {
+    if (raw !== undefined) {
+      res.writeHead(status, { ...cors, ...headers });
+      res.end(raw);
+      return;
+    }
     const baseHeaders =
       data === undefined
         ? cors
@@ -107,13 +109,15 @@ export async function handleRequest(req, res) {
   };
 
   const url = new URL(req.url, 'http://localhost');
-  const handler = routes[`${req.method} ${url.pathname}`];
+  const id = url.pathname.match(/\/(\d+)$/)?.[1];
+  const handler =
+    routes[`${req.method} ${url.pathname}`] ?? (id && routes[`${req.method} ${url.pathname.replace(/\d+$/, ':id')}`]);
   if (!handler) return send(404, { error: 'Route inconnue' });
 
   try {
     const body = req.method === 'GET' ? {} : await readJson(req);
-    const result = await handler({ req, body, url });
-    send(result.status ?? 200, result.body, result.headers);
+    const result = await handler({ req, body, url, params: { id: id && Number(id) } });
+    send(result.status ?? 200, result.body, result.headers, result.raw);
   } catch (err) {
     if (err.status) return send(err.status, { error: err.message });
     console.error(err);

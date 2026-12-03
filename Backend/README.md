@@ -40,25 +40,10 @@ closeDatabase();
 - **Schéma SQL** : modifiez `db/schema.sql` puis relancez `npm run db:init`.
 - **Chemin de la base** : définissez la variable d'environnement `SQLITE_DB_PATH` pour pointer vers un autre emplacement de fichier SQLite.
 
-## Serveur et authentification
 
-`npm start` lance le serveur (`node:http`, aucune dépendance en plus) sur le port 3000, ou `PORT`.
+## Serveur et API
 
-| Route | Corps JSON | Réponse |
-|---|---|---|
-| `POST /api/auth/register` | `{ username, password }` | 201 + cookie `sid` |
-| `POST /api/auth/login` | `{ username, password }` | 200 + cookie `sid` |
-| `POST /api/auth/logout` | | 204, cookie effacé |
-| `GET /api/auth/me` | | 200 `{ id, username, role }` ou 401 |
-
-Pseudo : 3 à 30 caractères (lettres, chiffres, `.` `_` `-`). Mot de passe : 8 caractères minimum, haché avec scrypt.
-Dans une nouvelle route, `currentUser(req)` (de `auth.js`) renvoie l'utilisateur connecté ou `null`.
-Le captcha labyrinthe se branche dans `checkCaptcha` de `auth.js`.
-
-### Santé & conditions de surf (Open-Meteo)
-
-- `GET /api/health` : état du serveur et de la connexion SQLite
-- `GET /api/conditions?place=Biarritz` (ou `?lat=43.48&lon=-1.56`) : vagues, houle, température de l'eau, vent et météo (cache mémoire 15 min)
+`npm start` lance le serveur sur le port 3000 (ou `PORT`). Toutes les routes sont décrites dans [ROUTES.md](ROUTES.md).
 
 ## Hébergement sur Vercel
 
