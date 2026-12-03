@@ -5,7 +5,7 @@
   ],
   "functions": {
     "api/index.js": {
-      "includeFiles": "db/schema.sql"
+      "includeFiles": "{db/schema.sql,openapi.json}"
     }
   },
   "git": {
