@@ -10,6 +10,7 @@ import { tokenRoutes } from './tokens.js';
 import { slotRoutes } from './slot.js';
 import { statsRoutes } from './stats.js';
 import { betRoutes } from './bets.js';
+import { rgpdRoutes } from './rgpd.js';
 import { getSurfConditions } from './services/surfConditions.js';
 import { swaggerRoutes } from './swagger.js';
 
@@ -23,6 +24,7 @@ const routes = {
   ...slotRoutes,
   ...statsRoutes,
   ...betRoutes,
+  ...rgpdRoutes,
   ...swaggerRoutes,
 
   'GET /': async () => ({

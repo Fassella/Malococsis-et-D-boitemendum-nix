@@ -47,6 +47,13 @@ function sessionToken(req) {
   return req.headers.cookie?.match(/(?:^|;\s*)sid=([0-9a-f]+)/)?.[1];
 }
 
+/** Déconnecte toutes les sessions d'un utilisateur (suppression de compte). */
+export function closeUserSessions(userId) {
+  for (const [token, session] of sessions) if (session.userId === userId) sessions.delete(token);
+}
+
+export const CLEAR_COOKIE = { 'Set-Cookie': 'sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0' };
+
 /** Utilisateur connecté ({ id, username, role }) ou null. À utiliser dans les autres routes. */
 export function currentUser(req) {
   const token = sessionToken(req);
@@ -83,7 +90,7 @@ export const authRoutes = {
 
   async 'POST /api/auth/logout'({ req }) {
     sessions.delete(sessionToken(req));
-    return { status: 204, headers: { 'Set-Cookie': 'sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0' } };
+    return { status: 204, headers: CLEAR_COOKIE };
   },
 
   async 'GET /api/auth/me'({ req }) {

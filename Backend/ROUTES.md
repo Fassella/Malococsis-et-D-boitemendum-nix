@@ -110,6 +110,16 @@ Jeu fictif en jetons virtuels, aucun argent réel. On parie qu'un spot sera `pro
 Un pari : `{ id, spot_id, spot_name, city, prediction, amount, status: "en_cours" | "gagne" | "perdu", payout, sessions_counted, sessions_needed, created_at, resolved_at }`.
 La route admin sert à la démo : sans `outcome`, elle applique la règle aux sessions déjà déclarées (400 s'il n'y en a aucune). 409 si le pari est déjà résolu.
 
+## Mes données (RGPD)
+
+| Route | Corps | Réponse |
+|---|---|---|
+| `GET /api/me/export` 🔒 | | fichier JSON à télécharger : `{ exported_at, account, sessions, tokens, bets }` |
+| `DELETE /api/me` 🔒 | `{ "password": "..." }` | 204, compte supprimé et cookie effacé |
+
+- L'export contient tout ce qui concerne l'utilisateur connecté, sans le hash du mot de passe. Lien direct possible : `<a href="/api/me/export">`.
+- La suppression demande le mot de passe (401 s'il est faux, 400 s'il manque). Elle efface en cascade les sessions, pollutions, jetons et paris, déconnecte tous les appareils du compte et libère le pseudo.
+
 ## Divers
 
 | Route | Réponse |

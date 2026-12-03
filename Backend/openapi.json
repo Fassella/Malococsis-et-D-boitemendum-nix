@@ -20,6 +20,7 @@
     }
   ],
   "tags": [
+    { "name": "RGPD", "description": "Export et suppression de mes données" },
     { "name": "Paris", "description": "Paris fictifs en jetons sur la qualité de l'eau" },
     { "name": "Surfrider", "description": "Statistiques et export réservés aux administrateurs" },
     {
@@ -55,6 +56,119 @@
       }
     },
     "schemas": {
+      "UserDataExport": {
+        "type": "object",
+        "properties": {
+          "exported_at": {
+            "type": "string",
+            "example": "2026-12-03T19:30:00.000Z"
+          },
+          "account": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "username": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
+              },
+              "created_at": {
+                "type": "string"
+              }
+            }
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "date": {
+                  "type": "string"
+                },
+                "duration_min": {
+                  "type": "integer"
+                },
+                "water_rating": {
+                  "type": "integer",
+                  "nullable": true
+                },
+                "symptoms": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "spot": {
+                  "type": "string"
+                },
+                "city": {
+                  "type": "string"
+                },
+                "pollutions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "tokens": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "amount": {
+                  "type": "integer"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "bets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "spot": {
+                  "type": "string"
+                },
+                "prediction": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "resolved_at": {
+                  "type": "string",
+                  "nullable": true
+                }
+              }
+            }
+          }
+        }
+      },
       "Bet": {
         "type": "object",
         "properties": {
@@ -597,6 +711,98 @@
     }
   },
   "paths": {
+    "/api/me/export": {
+      "get": {
+        "tags": [
+          "RGPD"
+        ],
+        "summary": "Exporter toutes mes données (fichier JSON)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fichier JSON en pièce jointe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDataExport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Non connecté",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me": {
+      "delete": {
+        "tags": [
+          "RGPD"
+        ],
+        "summary": "Supprimer mon compte et toutes mes données (confirmation par mot de passe)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "password"
+                ],
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "example": "motdepasse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Compte supprimé, cookie effacé"
+          },
+          "400": {
+            "description": "Mot de passe manquant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Non connecté ou mot de passe incorrect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/bets": {
       "post": {
         "tags": [
