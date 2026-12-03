@@ -2,10 +2,20 @@ import { getDatabase } from './db/database.js';
 
 const BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5];
 const MEMORY_LIMIT_BYTES = 299 * 1024 * 1024;
-const IGNORED_ROUTES = new Set(['/metrics', '/monitoring', '/api/monitoring']);
+const IGNORED_ROUTES = new Set(['/metrics', '/monitoring', '/api/monitoring', '/api/telemetry/front']);
+const MAX_FRONT_PAGES = 30;
 
 const httpRequestsTotal = new Map();
 const httpDuration = new Map();
+
+// Télémétrie front RGPD (aucune donnée personnelle : uniquement page, timings, poids et heap)
+const frontPages = new Map();
+let frontLastHeapMiB = 0;
+let frontLastLoadMs = 0;
+let frontLastFcpMs = 0;
+let frontLastTransferKb = 0;
+let frontViewsTotal = 0;
+let frontErrorsTotal = 0;
 
 function escapeLabel(value) {
   return String(value)
@@ -19,6 +29,36 @@ function formatLabels(labels) {
     ([k, v]) => `${k}="${escapeLabel(v)}"`
   );
   return `{${parts.join(',')}}`;
+}
+
+function clampNum(value, min, max) {
+  if (value === undefined || value === null || value === '') return null;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  return Math.min(max, Math.max(min, n));
+}
+
+function getOrCreateFrontPage(page) {
+  let entry = frontPages.get(page);
+  if (!entry) {
+    if (frontPages.size >= MAX_FRONT_PAGES) {
+      frontPages.delete(frontPages.keys().next().value);
+    }
+    entry = {
+      page,
+      views: 0,
+      loadSum: 0,
+      loadCount: 0,
+      fcpSum: 0,
+      fcpCount: 0,
+      transferSum: 0,
+      transferCount: 0,
+      requestsSum: 0,
+      errors: 0,
+    };
+    frontPages.set(page, entry);
+  }
+  return entry;
 }
 
 /**
@@ -80,7 +120,7 @@ function querySqliteCounts() {
 }
 
 /**
- * Render all backend, Node.js, HTTP, and SQLite metrics in Prometheus text format.
+ * Render all backend, frontend, Node.js, HTTP, and SQLite metrics in Prometheus text format.
  *
  * @returns {string} Prometheus 0.0.4 exposition text.
  */
@@ -176,6 +216,82 @@ export function renderMetrics() {
     lines.push(`surfrider_pollutions_total ${counts.pollutions}`);
   }
 
+  // Métriques Front-end
+  let globalLoadSum = 0;
+  let globalLoadCount = 0;
+  let globalFcpSum = 0;
+  let globalFcpCount = 0;
+  let globalTransferSum = 0;
+  let globalTransferCount = 0;
+
+  lines.push('# HELP surfrider_front_pageviews_total Frontend page views observed.');
+  lines.push('# TYPE surfrider_front_pageviews_total counter');
+  for (const p of frontPages.values()) {
+    lines.push(`surfrider_front_pageviews_total${formatLabels({ page: p.page })} ${p.views}`);
+    globalLoadSum += p.loadSum;
+    globalLoadCount += p.loadCount;
+    globalFcpSum += p.fcpSum;
+    globalFcpCount += p.fcpCount;
+    globalTransferSum += p.transferSum;
+    globalTransferCount += p.transferCount;
+  }
+
+  lines.push('# HELP surfrider_front_load_ms_avg Average page load duration in ms.');
+  lines.push('# TYPE surfrider_front_load_ms_avg gauge');
+  for (const p of frontPages.values()) {
+    const avg = p.loadCount > 0 ? p.loadSum / p.loadCount : 0;
+    lines.push(`surfrider_front_load_ms_avg${formatLabels({ page: p.page })} ${avg.toFixed(1)}`);
+  }
+
+  lines.push('# HELP surfrider_front_fcp_ms_avg Average First Contentful Paint in ms.');
+  lines.push('# TYPE surfrider_front_fcp_ms_avg gauge');
+  for (const p of frontPages.values()) {
+    const avg = p.fcpCount > 0 ? p.fcpSum / p.fcpCount : 0;
+    lines.push(`surfrider_front_fcp_ms_avg${formatLabels({ page: p.page })} ${avg.toFixed(1)}`);
+  }
+
+  lines.push('# HELP surfrider_front_transfer_kb_avg Average network payload per page in KiB.');
+  lines.push('# TYPE surfrider_front_transfer_kb_avg gauge');
+  for (const p of frontPages.values()) {
+    const avg = p.transferCount > 0 ? p.transferSum / p.transferCount : 0;
+    lines.push(`surfrider_front_transfer_kb_avg${formatLabels({ page: p.page })} ${avg.toFixed(1)}`);
+  }
+
+  lines.push('# HELP surfrider_front_errors_total Frontend JS errors recorded per page.');
+  lines.push('# TYPE surfrider_front_errors_total counter');
+  for (const p of frontPages.values()) {
+    lines.push(`surfrider_front_errors_total${formatLabels({ page: p.page })} ${p.errors}`);
+  }
+
+  const globalLoadAvg = globalLoadCount > 0 ? globalLoadSum / globalLoadCount : frontLastLoadMs;
+  const globalFcpAvg = globalFcpCount > 0 ? globalFcpSum / globalFcpCount : frontLastFcpMs;
+  const globalTransferAvg =
+    globalTransferCount > 0 ? globalTransferSum / globalTransferCount : frontLastTransferKb;
+
+  lines.push('# HELP surfrider_front_load_ms_global_avg Global average frontend load time in ms.');
+  lines.push('# TYPE surfrider_front_load_ms_global_avg gauge');
+  lines.push(`surfrider_front_load_ms_global_avg ${globalLoadAvg.toFixed(1)}`);
+
+  lines.push('# HELP surfrider_front_fcp_ms_global_avg Global average First Contentful Paint in ms.');
+  lines.push('# TYPE surfrider_front_fcp_ms_global_avg gauge');
+  lines.push(`surfrider_front_fcp_ms_global_avg ${globalFcpAvg.toFixed(1)}`);
+
+  lines.push('# HELP surfrider_front_transfer_kb_global_avg Global average frontend transfer size in KiB.');
+  lines.push('# TYPE surfrider_front_transfer_kb_global_avg gauge');
+  lines.push(`surfrider_front_transfer_kb_global_avg ${globalTransferAvg.toFixed(1)}`);
+
+  lines.push('# HELP surfrider_front_js_heap_mib Latest reported browser JS heap size in MiB.');
+  lines.push('# TYPE surfrider_front_js_heap_mib gauge');
+  lines.push(`surfrider_front_js_heap_mib ${frontLastHeapMiB.toFixed(1)}`);
+
+  lines.push('# HELP surfrider_front_views_sum Total frontend views recorded.');
+  lines.push('# TYPE surfrider_front_views_sum counter');
+  lines.push(`surfrider_front_views_sum ${frontViewsTotal}`);
+
+  lines.push('# HELP surfrider_front_errors_sum Total frontend runtime JS errors recorded.');
+  lines.push('# TYPE surfrider_front_errors_sum counter');
+  lines.push(`surfrider_front_errors_sum ${frontErrorsTotal}`);
+
   return `${lines.join('\n')}\n`;
 }
 
@@ -184,7 +300,7 @@ const monitoringHtml = String.raw`<!doctype html>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Surfrider Backend — Live Monitoring</title>
+    <title>Surfrider — Live Monitoring (Back &amp; Front)</title>
     <style>
       :root {
         --bg: #111217;
@@ -197,6 +313,7 @@ const monitoringHtml = String.raw`<!doctype html>
         --amber: #ff9830;
         --red: #f2495c;
         --purple: #b877d9;
+        --cyan: #38bdf8;
       }
       * { box-sizing: border-box; }
       body {
@@ -263,7 +380,7 @@ const monitoringHtml = String.raw`<!doctype html>
       .canvas-wrap {
         position: relative;
         width: 100%;
-        height: 240px;
+        height: 220px;
       }
       canvas { width: 100%; height: 100%; display: block; }
       .legend {
@@ -302,8 +419,9 @@ const monitoringHtml = String.raw`<!doctype html>
   </head>
   <body>
     <main class="grid">
+      <!-- Ligne 1 : Back-end -->
       <section class="card kpi">
-        <div class="card-title"><span>RAM actuelle (RSS)</span><span id="ramPct">—</span></div>
+        <div class="card-title"><span>RAM Backend (RSS)</span><span id="ramPct">—</span></div>
         <div class="kpi-value" id="ramVal">—</div>
         <div class="kpi-sub" id="ramSub">Plafond conteneur : 299 Mo</div>
       </section>
@@ -315,7 +433,7 @@ const monitoringHtml = String.raw`<!doctype html>
       </section>
 
       <section class="card kpi">
-        <div class="card-title"><span>Débit en live</span><span id="latAvg">—</span></div>
+        <div class="card-title"><span>Débit API en live</span><span id="latAvg">—</span></div>
         <div class="kpi-value" id="rpsVal" style="color:var(--green)">0.0 req/s</div>
         <div class="kpi-sub" id="totalReqSub">Total : 0 requêtes</div>
       </section>
@@ -330,8 +448,34 @@ const monitoringHtml = String.raw`<!doctype html>
         </div>
       </section>
 
+      <!-- Ligne 2 : Front-end -->
+      <section class="card kpi">
+        <div class="card-title"><span>Front · Chargement moy.</span></div>
+        <div class="kpi-value" id="fLoadVal" style="color:var(--purple)">—</div>
+        <div class="kpi-sub" id="fFcpSub">FCP moy. : —</div>
+      </section>
+
+      <section class="card kpi">
+        <div class="card-title"><span>Front · Poids moy. / page</span></div>
+        <div class="kpi-value" id="fWeightVal" style="color:var(--cyan)">—</div>
+        <div class="kpi-sub" id="fWeightSub">Sobriété réseau</div>
+      </section>
+
+      <section class="card kpi">
+        <div class="card-title"><span>Front · RAM navigateur</span></div>
+        <div class="kpi-value" id="fHeapVal" style="color:var(--green)">—</div>
+        <div class="kpi-sub" id="fHeapSub">Heap JS (Chromium)</div>
+      </section>
+
+      <section class="card kpi">
+        <div class="card-title"><span>Front · Pages vues &amp; Erreurs</span></div>
+        <div class="kpi-value" id="fViewsVal" style="color:var(--amber)">0</div>
+        <div class="kpi-sub" id="fErrSub">Erreurs JS : 0</div>
+      </section>
+
+      <!-- Ligne 3 : Graphiques Back & Front -->
       <section class="card chart-half">
-        <div class="card-title"><span>Consommation RAM vs Plafond 299 Mo</span><span style="color:var(--muted)">60 derniers points</span></div>
+        <div class="card-title"><span>Consommation RAM Backend vs Plafond 299 Mo</span><span style="color:var(--muted)">60 derniers points</span></div>
         <div class="canvas-wrap"><canvas id="ramChart"></canvas></div>
         <div class="legend">
           <span><i class="swatch" style="background:var(--green)"></i>RAM RSS (Mo)</span>
@@ -341,7 +485,7 @@ const monitoringHtml = String.raw`<!doctype html>
       </section>
 
       <section class="card chart-half">
-        <div class="card-title"><span>Débit API (req/s) &amp; Latence moyenne (ms)</span><span style="color:var(--muted)">60 derniers points</span></div>
+        <div class="card-title"><span>Débit API (req/s) &amp; Latence Backend (ms)</span><span style="color:var(--muted)">60 derniers points</span></div>
         <div class="canvas-wrap"><canvas id="trafficChart"></canvas></div>
         <div class="legend">
           <span><i class="swatch" style="background:var(--green)"></i>Débit (req/s)</span>
@@ -349,8 +493,32 @@ const monitoringHtml = String.raw`<!doctype html>
         </div>
       </section>
 
+      <section class="card chart-half">
+        <div class="card-title"><span>Front · Temps de chargement &amp; FCP (ms)</span><span style="color:var(--muted)">60 derniers points</span></div>
+        <div class="canvas-wrap"><canvas id="frontPerfChart"></canvas></div>
+        <div class="legend">
+          <span><i class="swatch" style="background:var(--purple)"></i>Chargement moy. (ms)</span>
+          <span><i class="swatch" style="background:var(--cyan)"></i>FCP moy. (ms)</span>
+        </div>
+      </section>
+
+      <section class="card chart-half">
+        <div class="card-title"><span>Front · Poids réseau (Ko) &amp; RAM JS (Mo)</span><span style="color:var(--muted)">60 derniers points</span></div>
+        <div class="canvas-wrap"><canvas id="frontWeightChart"></canvas></div>
+        <div class="legend">
+          <span><i class="swatch" style="background:var(--blue)"></i>Poids moy. (Ko)</span>
+          <span><i class="swatch" style="background:var(--green)"></i>RAM navigateur (Mo)</span>
+        </div>
+      </section>
+
+      <!-- Ligne 4 : Tableaux -->
       <section class="card full">
-        <div class="card-title"><span>Requêtes par route et code HTTP</span></div>
+        <div class="card-title"><span>Pages Front (Sobriété &amp; Performance)</span></div>
+        <div id="frontTableWrap"><div class="empty">Naviguez sur le site front pour collecter les mesures navigateur...</div></div>
+      </section>
+
+      <section class="card full">
+        <div class="card-title"><span>Requêtes API par route et code HTTP</span></div>
         <div id="routesTableWrap"><div class="empty">En attente de trafic API...</div></div>
       </section>
     </main>
@@ -376,6 +544,8 @@ const monitoringHtml = String.raw`<!doctype html>
       function parsePrometheus(text) {
         const gauges = {};
         const requests = [];
+        const routeDur = new Map();
+        const frontMap = new Map();
         let durSum = 0;
         let durCount = 0;
 
@@ -389,16 +559,43 @@ const monitoringHtml = String.raw`<!doctype html>
 
           if (!labelStr) {
             gauges[name] = value;
-          } else if (name === 'http_requests_total') {
-            requests.push({ ...parseLabels(labelStr), value });
+            continue;
+          }
+          const labels = parseLabels(labelStr);
+          if (name === 'http_requests_total') {
+            requests.push({ ...labels, value });
           } else if (name === 'http_request_duration_seconds_sum') {
             durSum += value;
+            const k = labels.method + '|' + labels.route;
+            const cur = routeDur.get(k) || { sum: 0, count: 0 };
+            cur.sum = value;
+            routeDur.set(k, cur);
           } else if (name === 'http_request_duration_seconds_count') {
             durCount += value;
+            const k = labels.method + '|' + labels.route;
+            const cur = routeDur.get(k) || { sum: 0, count: 0 };
+            cur.count = value;
+            routeDur.set(k, cur);
+          } else if (name.startsWith('surfrider_front_') && labels.page) {
+            const p = frontMap.get(labels.page) || { page: labels.page, views: 0, loadMs: 0, fcpMs: 0, transferKb: 0, errors: 0 };
+            if (name === 'surfrider_front_pageviews_total') p.views = value;
+            else if (name === 'surfrider_front_load_ms_avg') p.loadMs = value;
+            else if (name === 'surfrider_front_fcp_ms_avg') p.fcpMs = value;
+            else if (name === 'surfrider_front_transfer_kb_avg') p.transferKb = value;
+            else if (name === 'surfrider_front_errors_total') p.errors = value;
+            frontMap.set(labels.page, p);
           }
         }
         const totalRequests = requests.reduce((s, r) => s + r.value, 0);
-        return { gauges, requests, totalRequests, durSum, durCount };
+        return {
+          gauges,
+          requests,
+          routeDur,
+          frontPages: [...frontMap.values()],
+          totalRequests,
+          durSum,
+          durCount,
+        };
       }
 
       function drawChart(canvas, seriesList, options) {
@@ -411,20 +608,20 @@ const monitoringHtml = String.raw`<!doctype html>
         const ctx = canvas.getContext('2d');
         ctx.scale(dpr, dpr);
 
-        const pad = { top: 12, right: 14, bottom: 24, left: 48 };
+        const pad = { top: 12, right: 14, bottom: 24, left: 52 };
         const plotW = w - pad.left - pad.right;
         const plotH = h - pad.top - pad.bottom;
 
         ctx.clearRect(0, 0, w, h);
 
-        let maxVal = options.fixedMax ?? 10;
+        let maxVal = options.fixedMax ?? (options.minMax ?? 10);
         if (!options.fixedMax) {
           for (const s of seriesList) {
             for (const v of s.data) {
               if (v > maxVal) maxVal = v;
             }
           }
-          maxVal = Math.max(1, maxVal * 1.15);
+          maxVal = Math.max(options.minMax ?? 1, maxVal * 1.15);
         }
 
         ctx.strokeStyle = '#262a30';
@@ -492,7 +689,23 @@ const monitoringHtml = String.raw`<!doctype html>
         }
       }
 
-      function renderTable(requests) {
+      function renderFrontTable(pages) {
+        const wrap = el('frontTableWrap');
+        if (!pages.length) {
+          wrap.innerHTML = '<div class="empty">Naviguez sur le site front pour collecter les mesures navigateur...</div>';
+          return;
+        }
+        const sorted = [...pages].sort((a, b) => b.views - a.views);
+        const rows = sorted
+          .map((p) => {
+            const errCls = p.errors > 0 ? 'b5xx' : 'b2xx';
+            return '<tr><td><code>' + p.page + '</code></td><td><strong>' + p.views + '</strong></td><td>' + p.loadMs.toFixed(0) + ' ms</td><td>' + p.fcpMs.toFixed(0) + ' ms</td><td>' + p.transferKb.toFixed(1) + ' Ko</td><td><span class="badge ' + errCls + '">' + p.errors + '</span></td></tr>';
+          })
+          .join('');
+        wrap.innerHTML = '<table><thead><tr><th>Page</th><th>Vues</th><th>Chargement moy.</th><th>FCP moy.</th><th>Poids moy.</th><th>Erreurs JS</th></tr></thead><tbody>' + rows + '</tbody></table>';
+      }
+
+      function renderTable(requests, routeDur) {
         const wrap = el('routesTableWrap');
         if (!requests.length) {
           wrap.innerHTML = '<div class="empty">Aucune requête applicative enregistrée pour le moment.</div>';
@@ -503,10 +716,12 @@ const monitoringHtml = String.raw`<!doctype html>
           .map((r) => {
             const code = Number(r.status);
             const cls = code >= 500 ? 'b5xx' : code >= 400 ? 'b4xx' : 'b2xx';
-            return '<tr><td><code>' + r.method + '</code></td><td><code>' + r.route + '</code></td><td><span class="badge ' + cls + '">' + r.status + '</span></td><td><strong>' + r.value + '</strong></td></tr>';
+            const d = routeDur.get(r.method + '|' + r.route);
+            const lat = d && d.count > 0 ? ((d.sum / d.count) * 1000).toFixed(1) + ' ms' : '—';
+            return '<tr><td><code>' + r.method + '</code></td><td><code>' + r.route + '</code></td><td><span class="badge ' + cls + '">' + r.status + '</span></td><td><strong>' + r.value + '</strong></td><td>' + lat + '</td></tr>';
           })
           .join('');
-        wrap.innerHTML = '<table><thead><tr><th>Méthode</th><th>Route</th><th>Statut</th><th>Requêtes</th></tr></thead><tbody>' + rows + '</tbody></table>';
+        wrap.innerHTML = '<table><thead><tr><th>Méthode</th><th>Route</th><th>Statut</th><th>Requêtes</th><th>Latence moy.</th></tr></thead><tbody>' + rows + '</tbody></table>';
       }
 
       function formatUptime(sec) {
@@ -517,11 +732,47 @@ const monitoringHtml = String.raw`<!doctype html>
         return m + 'm ' + s + 's';
       }
 
+      function drawAllCharts() {
+        drawChart(
+          el('ramChart'),
+          [
+            { color: '#73bf69', data: history.map((p) => p.rssMiB) },
+            { color: '#5794f2', data: history.map((p) => p.heapMiB) },
+          ],
+          { fixedMax: 320, limitValue: 299, unit: ' Mo' }
+        );
+        drawChart(
+          el('trafficChart'),
+          [
+            { color: '#73bf69', data: history.map((p) => p.rps) },
+            { color: '#ff9830', data: history.map((p) => p.avgLatMs) },
+          ],
+          { unit: '' }
+        );
+        drawChart(
+          el('frontPerfChart'),
+          [
+            { color: '#b877d9', data: history.map((p) => p.fLoadMs) },
+            { color: '#38bdf8', data: history.map((p) => p.fFcpMs) },
+          ],
+          { minMax: 100, unit: ' ms' }
+        );
+        drawChart(
+          el('frontWeightChart'),
+          [
+            { color: '#5794f2', data: history.map((p) => p.fTransferKb) },
+            { color: '#73bf69', data: history.map((p) => p.fHeapMiB) },
+          ],
+          { minMax: 20, unit: '' }
+        );
+      }
+
       function renderAll(parsed) {
         const now = Date.now();
         const rssMiB = (parsed.gauges.process_resident_memory_bytes || 0) / (1024 * 1024);
         const heapMiB = (parsed.gauges.nodejs_heap_size_used_bytes || 0) / (1024 * 1024);
         const heapTotalMiB = (parsed.gauges.nodejs_heap_size_total_bytes || 0) / (1024 * 1024);
+        const extMiB = (parsed.gauges.nodejs_external_memory_bytes || 0) / (1024 * 1024);
         const limitMiB = (parsed.gauges.surfrider_memory_limit_bytes || 299 * 1024 * 1024) / (1024 * 1024);
 
         let rps = 0;
@@ -544,10 +795,10 @@ const monitoringHtml = String.raw`<!doctype html>
         ramEl.textContent = rssMiB.toFixed(1) + ' Mo';
         ramEl.style.color = pct >= 85 ? 'var(--red)' : pct >= 67 ? 'var(--amber)' : 'var(--green)';
         el('ramPct').textContent = pct.toFixed(1) + ' %';
-        el('ramSub').textContent = 'Plafond : ' + limitMiB.toFixed(0) + ' Mo (' + (limitMiB - rssMiB).toFixed(1) + ' Mo libres)';
+        el('ramSub').textContent = 'Plafond : ' + limitMiB.toFixed(0) + ' Mo (Heap ' + heapMiB.toFixed(1) + ' Mo)';
 
         el('heapVal').textContent = heapMiB.toFixed(1) + ' Mo';
-        el('heapSub').textContent = 'Alloué : ' + heapTotalMiB.toFixed(1) + ' Mo';
+        el('heapSub').textContent = 'Alloué : ' + heapTotalMiB.toFixed(1) + ' Mo · Ext : ' + extMiB.toFixed(1) + ' Mo';
 
         el('rpsVal').textContent = rps.toFixed(1) + ' req/s';
         el('latAvg').textContent = 'moy. ' + avgLatMs.toFixed(1) + ' ms';
@@ -559,29 +810,30 @@ const monitoringHtml = String.raw`<!doctype html>
         el('sqUsers').textContent = parsed.gauges.surfrider_users_total ?? '—';
         el('sqPolls').textContent = parsed.gauges.surfrider_pollutions_total ?? '—';
 
+        // Front-end KPIs
+        const fLoadMs = parsed.gauges.surfrider_front_load_ms_global_avg || 0;
+        const fFcpMs = parsed.gauges.surfrider_front_fcp_ms_global_avg || 0;
+        const fTransferKb = parsed.gauges.surfrider_front_transfer_kb_global_avg || 0;
+        const fHeapMiB = parsed.gauges.surfrider_front_js_heap_mib || 0;
+        const fViews = parsed.gauges.surfrider_front_views_sum || 0;
+        const fErrors = parsed.gauges.surfrider_front_errors_sum || 0;
+
+        el('fLoadVal').textContent = fViews > 0 ? fLoadMs.toFixed(0) + ' ms' : '—';
+        el('fFcpSub').textContent = 'FCP moy. : ' + (fViews > 0 ? fFcpMs.toFixed(0) + ' ms' : '—');
+        el('fWeightVal').textContent = fViews > 0 ? fTransferKb.toFixed(1) + ' Ko' : '—';
+        el('fWeightSub').textContent = fTransferKb > 0 && fTransferKb < 500 ? 'Sobre (< 500 Ko)' : 'Transfert réseau';
+        el('fHeapVal').textContent = fHeapMiB > 0 ? fHeapMiB.toFixed(1) + ' Mo' : 'N/A';
+        el('fHeapSub').textContent = fHeapMiB > 0 ? 'Heap JS navigateur' : 'Mesure Chromium uniquement';
+        el('fViewsVal').textContent = String(fViews);
+        el('fErrSub').textContent = 'Erreurs JS : ' + fErrors;
+
         const timeLabel = new Date(now).toLocaleTimeString('fr-FR', { hour12: false });
-        history.push({ timeLabel, rssMiB, heapMiB, rps, avgLatMs });
+        history.push({ timeLabel, rssMiB, heapMiB, rps, avgLatMs, fLoadMs, fFcpMs, fTransferKb, fHeapMiB });
         if (history.length > MAX_POINTS) history.shift();
 
-        drawChart(
-          el('ramChart'),
-          [
-            { color: '#73bf69', data: history.map((p) => p.rssMiB) },
-            { color: '#5794f2', data: history.map((p) => p.heapMiB) },
-          ],
-          { fixedMax: 320, limitValue: limitMiB, unit: ' Mo' }
-        );
-
-        drawChart(
-          el('trafficChart'),
-          [
-            { color: '#73bf69', data: history.map((p) => p.rps) },
-            { color: '#ff9830', data: history.map((p) => p.avgLatMs) },
-          ],
-          { unit: '' }
-        );
-
-        renderTable(parsed.requests);
+        drawAllCharts();
+        renderFrontTable(parsed.frontPages);
+        renderTable(parsed.requests, parsed.routeDur);
       }
 
       async function poll() {
@@ -596,24 +848,7 @@ const monitoringHtml = String.raw`<!doctype html>
       }
 
       window.addEventListener('resize', () => {
-        if (history.length) {
-          drawChart(
-            el('ramChart'),
-            [
-              { color: '#73bf69', data: history.map((p) => p.rssMiB) },
-              { color: '#5794f2', data: history.map((p) => p.heapMiB) },
-            ],
-            { fixedMax: 320, limitValue: 299, unit: ' Mo' }
-          );
-          drawChart(
-            el('trafficChart'),
-            [
-              { color: '#73bf69', data: history.map((p) => p.rps) },
-              { color: '#ff9830', data: history.map((p) => p.avgLatMs) },
-            ],
-            { unit: '' }
-          );
-        }
+        if (history.length) drawAllCharts();
       });
 
       poll();
@@ -635,4 +870,52 @@ export const metricsRoutes = {
   }),
   'GET /monitoring': serveMonitoring,
   'GET /api/monitoring': serveMonitoring,
+  'POST /api/telemetry/front': async ({ body }) => {
+    const rawPage = String(body.page || 'index.html').split('/').pop() || 'index.html';
+    const page = /^[\w.-]{1,40}$/.test(rawPage) ? rawPage : 'autre';
+    const entry = getOrCreateFrontPage(page);
+
+    const loadMs = clampNum(body.loadMs, 0, 60000);
+    const fcpMs = clampNum(body.fcpMs, 0, 60000);
+    const transferKb = clampNum(body.transferKb, 0, 50000);
+    const requests = clampNum(body.requests, 0, 500);
+    const jsHeapMiB = clampNum(body.jsHeapMiB, 0, 2048);
+    const errors = clampNum(body.errors, 0, 50);
+
+    if (errors && errors > 0 && loadMs === null && transferKb === null) {
+      entry.errors += errors;
+      frontErrorsTotal += errors;
+      return { status: 204 };
+    }
+
+    entry.views += 1;
+    frontViewsTotal += 1;
+    if (loadMs !== null) {
+      entry.loadSum += loadMs;
+      entry.loadCount += 1;
+      frontLastLoadMs = loadMs;
+    }
+    if (fcpMs !== null) {
+      entry.fcpSum += fcpMs;
+      entry.fcpCount += 1;
+      frontLastFcpMs = fcpMs;
+    }
+    if (transferKb !== null) {
+      entry.transferSum += transferKb;
+      entry.transferCount += 1;
+      frontLastTransferKb = transferKb;
+    }
+    if (requests !== null) {
+      entry.requestsSum += requests;
+    }
+    if (jsHeapMiB !== null) {
+      frontLastHeapMiB = jsHeapMiB;
+    }
+    if (errors !== null && errors > 0) {
+      entry.errors += errors;
+      frontErrorsTotal += errors;
+    }
+
+    return { status: 204 };
+  },
 };

@@ -185,7 +185,12 @@ export async function handleRequest(req, res, options = {}) {
   };
 
   const reqPath = (req.url || '/').split('?')[0];
-  const skipTrace = reqPath === '/metrics' || reqPath === '/monitoring' || reqPath === '/api/monitoring';
+  const skipTrace =
+    reqPath === '/metrics' ||
+    reqPath === '/monitoring' ||
+    reqPath === '/api/monitoring' ||
+    reqPath === '/api/telemetry/front' ||
+    reqPath === '/api/health';
   if (sentryEnabled && !skipTrace) {
     return Sentry.startSpan(
       {

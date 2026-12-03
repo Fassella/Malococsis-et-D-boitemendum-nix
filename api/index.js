@@ -4,10 +4,19 @@ import { seed } from '../Backend/db/seed.js';
 import { handleRequest } from '../Backend/server.js';
 import {
   isBlobSyncEnabled,
+  isInitialized,
   saveAfterMutation,
   shouldPersistMutation,
   syncBeforeRequest,
 } from './blob-sync.js';
+
+const FAST_METRICS_PATHS = new Set([
+  '/metrics',
+  '/monitoring',
+  '/api/monitoring',
+  '/api/telemetry/front',
+  '/api/health',
+]);
 
 let initPromise = null;
 let requestQueue = Promise.resolve();
@@ -32,8 +41,20 @@ function runSerialized(fn) {
 }
 
 export default async function handler(req, res) {
+  const pathname = (req.url || '/').split('?')[0];
+  const isFastPath = FAST_METRICS_PATHS.has(pathname);
+
   try {
     if (isBlobSyncEnabled()) {
+      if (isFastPath) {
+        if (!isInitialized()) {
+          await runSerialized(async () => {
+            if (!isInitialized()) await syncBeforeRequest();
+          });
+        }
+        return await handleRequest(req, res);
+      }
+
       return await runSerialized(async () => {
         await syncBeforeRequest();
         return await handleRequest(req, res, {
@@ -49,6 +70,8 @@ export default async function handler(req, res) {
     await ensureInitialized();
     return await handleRequest(req, res);
   } finally {
-    await flushSentry();
+    if (!isFastPath) {
+      await flushSentry();
+    }
   }
 }

@@ -5,12 +5,20 @@ import { seed } from '../Backend/db/seed.js';
 
 const BLOB_KEY = 'malococsis/database.sqlite';
 let lastEtag = null;
+let initialized = false;
 
 /**
  * Returns true when running on Vercel with Blob storage credentials available.
  */
 export function isBlobSyncEnabled() {
   return Boolean(process.env.VERCEL && process.env.BLOB_READ_WRITE_TOKEN);
+}
+
+/**
+ * Returns true once this instance has loaded or seeded its SQLite state.
+ */
+export function isInitialized() {
+  return initialized || lastEtag !== null;
 }
 
 /**
@@ -41,10 +49,12 @@ export async function syncBeforeRequest() {
     initDatabase();
     await seed();
     await saveAfterMutation();
+    initialized = true;
     return;
   }
 
   if (res.statusCode === 304) {
+    initialized = true;
     return;
   }
 
@@ -52,6 +62,7 @@ export async function syncBeforeRequest() {
   loadDatabaseFromBuffer(buf);
   initDatabase();
   lastEtag = res.blob.etag;
+  initialized = true;
 }
 
 /**

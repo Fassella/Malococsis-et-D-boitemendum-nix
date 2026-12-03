@@ -406,6 +406,62 @@
     if (authGuard) requireAuth(authGuard.role);
   });
 
+  /* ---------- Télémétrie Front-end (sobriété & perfs, aucune donnée personnelle) ---------- */
+  function sendFrontMetric(payload) {
+    try {
+      const json = JSON.stringify(payload);
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon('/api/telemetry/front', new Blob([json], { type: 'application/json' }));
+      } else {
+        fetch('/api/telemetry/front', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: json,
+          keepalive: true,
+        }).catch(() => {});
+      }
+    } catch (_) {
+      /* télémétrie best-effort */
+    }
+  }
+  function reportFrontMetrics() {
+    if (API.isMock() || typeof performance === 'undefined') return;
+    const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    const resources = (performance.getEntriesByType && performance.getEntriesByType('resource')) || [];
+    const fcp = performance.getEntriesByName && performance.getEntriesByName('first-contentful-paint')[0];
+    let bytes = nav && nav.transferSize ? nav.transferSize : 0;
+    for (const r of resources) bytes += r.transferSize || r.encodedBodySize || 0;
+    const loadMs =
+      nav && nav.loadEventEnd > 0
+        ? Math.round(nav.loadEventEnd)
+        : nav && nav.domContentLoadedEventEnd > 0
+          ? Math.round(nav.domContentLoadedEventEnd)
+          : Math.round(performance.now());
+    const jsHeapMiB =
+      performance.memory && performance.memory.usedJSHeapSize
+        ? Math.round((performance.memory.usedJSHeapSize / 1048576) * 10) / 10
+        : undefined;
+    sendFrontMetric({
+      page,
+      loadMs,
+      fcpMs: fcp ? Math.round(fcp.startTime) : undefined,
+      transferKb: Math.round((bytes / 1024) * 10) / 10,
+      requests: resources.length + 1,
+      jsHeapMiB,
+    });
+  }
+  window.addEventListener('load', () => {
+    ready.then(() => setTimeout(reportFrontMetrics, 800));
+  });
+  let jsErrorCount = 0;
+  const reportJsError = () => {
+    if (API.isMock() || jsErrorCount >= 3) return;
+    jsErrorCount += 1;
+    sendFrontMetric({ page, errors: 1 });
+  };
+  window.addEventListener('error', reportJsError);
+  window.addEventListener('unhandledrejection', reportJsError);
+
   window.App = {
     ready,
     esc,
