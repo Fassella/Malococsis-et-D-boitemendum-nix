@@ -67,6 +67,11 @@ try {
   }
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM sessions').get().n, 2, 'aucune session invalide enregistrée');
 
+  // Jetons : 100 de bienvenue + 10 par session valide, rien pour les sessions refusées
+  assert.equal(r.data.tokens_earned, 10);
+  assert.equal((await call('GET', '/api/tokens', undefined, alice)).data.balance, 120);
+  assert.equal((await call('GET', '/api/tokens', undefined, bob)).data.balance, 100);
+
   // Liste : uniquement les siennes, la plus récente d'abord
   r = await call('GET', '/api/sessions', undefined, alice);
   assert.deepEqual(r.data.map((s) => s.date), ['2026-12-02', '2026-12-01']);

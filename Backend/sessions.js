@@ -1,5 +1,7 @@
 import { getDatabase } from './db/database.js';
 import { currentUser, fail } from './auth.js';
+import { addTokens, SESSION_REWARD } from './tokens.js';
+import { resolveSpotBets } from './bets.js';
 
 // Doit rester identique à la contrainte CHECK de session_pollutions dans db/schema.sql.
 export const POLLUTION_TYPES = ['plastique', 'hydrocarbures', 'eaux_usees', 'algues', 'mousse', 'odeur', 'autre'];
@@ -55,10 +57,12 @@ export const sessionRoutes = {
         .run(user.id, s.spot_id, s.date, s.duration_min, s.water_rating, s.symptoms);
       const addPollution = db.prepare('INSERT INTO session_pollutions (session_id, type) VALUES (?, ?)');
       for (const type of s.pollutions) addPollution.run(id, type);
+      addTokens(user.id, SESSION_REWARD, 'session', db);
+      resolveSpotBets(s.spot_id, db);
       return id;
     });
     const id = create();
-    return { status: 201, body: withPollutions(db.prepare(`${SESSION_SELECT} WHERE se.id = ?`).get(id)) };
+    return { status: 201, body: { ...withPollutions(db.prepare(`${SESSION_SELECT} WHERE se.id = ?`).get(id)), tokens_earned: SESSION_REWARD } };
   },
 
   // Les sessions du surfeur connecté, les plus récentes d'abord.

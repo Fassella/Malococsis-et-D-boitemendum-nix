@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import { getDatabase } from './db/database.js';
+import { addTokens, WELCOME_BONUS } from './tokens.js';
 
 const scrypt = promisify(crypto.scrypt);
 const SESSION_MAX_AGE_S = 7 * 24 * 3600;
@@ -46,6 +47,13 @@ function sessionToken(req) {
   return req.headers.cookie?.match(/(?:^|;\s*)sid=([0-9a-f]+)/)?.[1];
 }
 
+/** Déconnecte toutes les sessions d'un utilisateur (suppression de compte). */
+export function closeUserSessions(userId) {
+  for (const [token, session] of sessions) if (session.userId === userId) sessions.delete(token);
+}
+
+export const CLEAR_COOKIE = { 'Set-Cookie': 'sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0' };
+
 /** Utilisateur connecté ({ id, username, role }) ou null. À utiliser dans les autres routes. */
 export function currentUser(req) {
   const token = sessionToken(req);
@@ -64,9 +72,12 @@ export const authRoutes = {
     await checkCaptcha(body);
     const db = getDatabase();
     if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username)) fail(409, 'Ce pseudo est déjà pris');
-    const { lastInsertRowid: id } = db
-      .prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)')
-      .run(username, await hashPassword(password));
+    const passwordHash = await hashPassword(password);
+    const id = db.transaction(() => {
+      const { lastInsertRowid } = db.prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)').run(username, passwordHash);
+      addTokens(lastInsertRowid, WELCOME_BONUS, 'bonus', db); // jetons de bienvenue pour pouvoir jouer
+      return lastInsertRowid;
+    })();
     return { status: 201, body: { id, username, role: 'surfer' }, headers: openSession(id) };
   },
 
@@ -79,7 +90,7 @@ export const authRoutes = {
 
   async 'POST /api/auth/logout'({ req }) {
     sessions.delete(sessionToken(req));
-    return { status: 204, headers: { 'Set-Cookie': 'sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0' } };
+    return { status: 204, headers: CLEAR_COOKIE };
   },
 
   async 'GET /api/auth/me'({ req }) {

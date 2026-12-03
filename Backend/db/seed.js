@@ -4,6 +4,7 @@ import { getDatabase, closeDatabase, DB_PATH } from './database.js';
 import { initDatabase } from './init.js';
 import { hashPassword } from '../auth.js';
 import { POLLUTION_TYPES } from '../sessions.js';
+import { addTokens, getBalance, WELCOME_BONUS } from '../tokens.js';
 
 // Comptes de démo (à donner dans le README du rendu).
 export const DEMO_ACCOUNTS = [
@@ -44,6 +45,10 @@ export async function seed(db = getDatabase()) {
 
     const addUser = db.prepare('INSERT OR IGNORE INTO users (username, password_hash, role) VALUES (?, ?, ?)');
     DEMO_ACCOUNTS.forEach((a, i) => addUser.run(a.username, hashes[i], a.role));
+    for (const { username } of DEMO_ACCOUNTS) {
+      const { id } = db.prepare('SELECT id FROM users WHERE username = ?').get(username);
+      if (getBalance(id, db) === 0) addTokens(id, WELCOME_BONUS, 'bonus', db);
+    }
 
     const surferId = db.prepare('SELECT id FROM users WHERE username = ?').get('surfeur').id;
     // Ne pas dupliquer les sessions si le seed est relancé.
