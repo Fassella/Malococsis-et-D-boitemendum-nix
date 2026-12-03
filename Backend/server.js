@@ -8,6 +8,7 @@ import { spotRoutes } from './spots.js';
 import { sessionRoutes } from './sessions.js';
 import { getSurfConditions } from './services/surfConditions.js';
 import { swaggerRoutes } from './swagger.js';
+import { metricsRoutes, recordRequest } from './metrics.js';
 
 // Ajouter les routes des autres modules ici : { 'MÉTHODE /chemin': async ({ req, body, url, params }) => ({ status, body, headers }) }
 // Un identifiant numérique en fin de chemin s'écrit /:id dans la clé et arrive dans params.id. Doc : ROUTES.md
@@ -16,6 +17,7 @@ const routes = {
   ...spotRoutes,
   ...sessionRoutes,
   ...swaggerRoutes,
+  ...metricsRoutes,
 
   'GET /': async () => ({
     body: { name: 'Backend API', status: 'running', endpoints: Object.keys(routes), doc: '/api/docs' },
@@ -86,6 +88,7 @@ function corsHeaders(req) {
 }
 
 export async function handleRequest(req, res) {
+  const startNs = process.hrtime.bigint();
   const cors = corsHeaders(req);
 
   if (req.method === 'OPTIONS') {
@@ -94,7 +97,25 @@ export async function handleRequest(req, res) {
     return;
   }
 
+  const url = new URL(req.url, 'http://localhost');
+  const id = url.pathname.match(/\/(\d+)$/)?.[1];
+  const exactKey = `${req.method} ${url.pathname}`;
+  const paramPath = id ? url.pathname.replace(/\d+$/, ':id') : null;
+  const paramKey = paramPath ? `${req.method} ${paramPath}` : null;
+  const handler = routes[exactKey] ?? (paramKey && routes[paramKey]);
+  const matchedRoute = routes[exactKey]
+    ? url.pathname
+    : paramKey && routes[paramKey]
+      ? paramPath
+      : 'unmatched';
+
   const send = (status, data, headers = {}, raw = undefined) => {
+    recordRequest({
+      method: req.method,
+      route: matchedRoute,
+      status,
+      durationSeconds: Number(process.hrtime.bigint() - startNs) / 1e9,
+    });
     if (raw !== undefined) {
       res.writeHead(status, { ...cors, ...headers });
       res.end(raw);
@@ -108,10 +129,6 @@ export async function handleRequest(req, res) {
     res.end(data === undefined ? undefined : JSON.stringify(data));
   };
 
-  const url = new URL(req.url, 'http://localhost');
-  const id = url.pathname.match(/\/(\d+)$/)?.[1];
-  const handler =
-    routes[`${req.method} ${url.pathname}`] ?? (id && routes[`${req.method} ${url.pathname.replace(/\d+$/, ':id')}`]);
   if (!handler) return send(404, { error: 'Route inconnue' });
 
   try {
