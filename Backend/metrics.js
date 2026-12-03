@@ -206,54 +206,6 @@ const monitoringHtml = String.raw`<!doctype html>
         font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         font-size: 14px;
       }
-      .topbar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 12px 20px;
-        background: var(--panel);
-        border-bottom: 1px solid var(--border);
-      }
-      .brand {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        font-weight: 600;
-        font-size: 16px;
-      }
-      .dot {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        background: var(--green);
-        box-shadow: 0 0 8px var(--green);
-        animation: pulse 1.8s infinite;
-      }
-      .dot.paused { background: var(--amber); box-shadow: none; animation: none; }
-      @keyframes pulse {
-        0%, 100% { opacity: 1; }
-        50% { opacity: 0.4; }
-      }
-      .controls {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-      }
-      select, button, a.btn {
-        background: #22252b;
-        color: var(--text);
-        border: 1px solid var(--border);
-        border-radius: 4px;
-        padding: 6px 10px;
-        font-size: 12px;
-        cursor: pointer;
-        text-decoration: none;
-      }
-      button:hover, select:hover, a.btn:hover { border-color: var(--blue); }
-      button.primary { background: #1f3a5f; border-color: var(--blue); }
       .grid {
         max-width: 1360px;
         margin: 0 auto;
@@ -349,25 +301,6 @@ const monitoringHtml = String.raw`<!doctype html>
     </style>
   </head>
   <body>
-    <header class="topbar">
-      <div class="brand">
-        <span id="statusDot" class="dot"></span>
-        <span>Surfrider Backend — Live Monitoring</span>
-      </div>
-      <div class="controls">
-        <span id="lastUpdate" style="font-size:12px;color:var(--muted)">Initialisation...</span>
-        <select id="intervalSel" aria-label="Intervalle de rafraîchissement">
-          <option value="2000" selected>Toutes les 2s</option>
-          <option value="5000">Toutes les 5s</option>
-          <option value="10000">Toutes les 10s</option>
-        </select>
-        <button id="toggleBtn" type="button">Pause</button>
-        <button id="trafficBtn" type="button" class="primary">Générer trafic</button>
-        <a class="btn" href="/api/docs" target="_blank" rel="noreferrer">Swagger</a>
-        <a class="btn" href="/metrics" target="_blank" rel="noreferrer">/metrics</a>
-      </div>
-    </header>
-
     <main class="grid">
       <section class="card kpi">
         <div class="card-title"><span>RAM actuelle (RSS)</span><span id="ramPct">—</span></div>
@@ -425,8 +358,6 @@ const monitoringHtml = String.raw`<!doctype html>
     <script>
       const MAX_POINTS = 60;
       const history = [];
-      let paused = false;
-      let timerId = null;
       let prevSample = null;
 
       const el = (id) => document.getElementById(id);
@@ -564,7 +495,7 @@ const monitoringHtml = String.raw`<!doctype html>
       function renderTable(requests) {
         const wrap = el('routesTableWrap');
         if (!requests.length) {
-          wrap.innerHTML = '<div class="empty">Aucune requête applicative enregistrée pour le moment (cliquez sur « Générer trafic »).</div>';
+          wrap.innerHTML = '<div class="empty">Aucune requête applicative enregistrée pour le moment.</div>';
           return;
         }
         const sorted = [...requests].sort((a, b) => b.value - a.value);
@@ -651,7 +582,6 @@ const monitoringHtml = String.raw`<!doctype html>
         );
 
         renderTable(parsed.requests);
-        el('lastUpdate').textContent = 'Mis à jour à ' + timeLabel;
       }
 
       async function poll() {
@@ -661,38 +591,9 @@ const monitoringHtml = String.raw`<!doctype html>
           const text = await res.text();
           renderAll(parsePrometheus(text));
         } catch (err) {
-          el('lastUpdate').textContent = 'Erreur /metrics : ' + err.message;
+          console.error('Erreur /metrics :', err);
         }
       }
-
-      function restartTimer() {
-        if (timerId) clearInterval(timerId);
-        if (!paused) {
-          const ms = Number(el('intervalSel').value) || 2000;
-          timerId = setInterval(poll, ms);
-        }
-      }
-
-      el('toggleBtn').addEventListener('click', () => {
-        paused = !paused;
-        el('toggleBtn').textContent = paused ? 'Reprendre' : 'Pause';
-        el('statusDot').classList.toggle('paused', paused);
-        restartTimer();
-        if (!paused) poll();
-      });
-
-      el('intervalSel').addEventListener('change', restartTimer);
-
-      el('trafficBtn').addEventListener('click', async () => {
-        await Promise.all([
-          fetch('/api/health', { cache: 'no-store' }),
-          fetch('/api/spots', { cache: 'no-store' }),
-          fetch('/api/pollution-types', { cache: 'no-store' }),
-          fetch('/api/spots/1', { cache: 'no-store' }),
-          fetch('/api/openapi.json', { cache: 'no-store' }),
-        ]);
-        await poll();
-      });
 
       window.addEventListener('resize', () => {
         if (history.length) {
@@ -716,7 +617,7 @@ const monitoringHtml = String.raw`<!doctype html>
       });
 
       poll();
-      restartTimer();
+      setInterval(poll, 2000);
     </script>
   </body>
 </html>
