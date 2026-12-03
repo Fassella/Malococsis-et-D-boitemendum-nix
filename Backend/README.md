@@ -44,3 +44,8 @@ closeDatabase();
 ## Serveur et API
 
 `npm start` lance le serveur sur le port 3000 (ou `PORT`). Toutes les routes sont décrites dans [ROUTES.md](ROUTES.md).
+
+## Hébergement sur Vercel
+
+- Le projet Vercel pointe sur le dossier racine `Backend` et se déploie automatiquement à chaque push sur la branche `back` (configuré via `vercel.json`).
+- Sur Vercel (`process.env.VERCEL`), SQLite bascule automatiquement sur `/tmp/database.sqlite` (stockage éphémère entre redéploiements/cold starts) sauf si `SQLITE_DB_PATH` est défini.

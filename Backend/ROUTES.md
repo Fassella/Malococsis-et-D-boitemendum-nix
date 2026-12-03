@@ -68,6 +68,14 @@ Une session renvoyée ressemble à :
 }
 ```
 
+## Divers
+
+| Route | Réponse |
+|---|---|
+| `GET /` | nom de l'API et liste de toutes les routes |
+| `GET /api/health` | `{ status, database, uptimeSeconds }` : état du serveur et de SQLite |
+| `GET /api/conditions?place=Biarritz` (ou `?lat=43.48&lon=-1.56`) | vagues, houle, température de l'eau, vent et météo via Open-Meteo (cache 15 min) |
+
 ## Ajouter une route
 
-Dans un fichier de module, exportez un objet `{ 'MÉTHODE /api/chemin': async ({ req, body, params }) => ({ status, body, headers }) }` et ajoutez-le à `routes` dans `server.js`. Un id numérique en fin de chemin s'écrit `/:id` et arrive dans `params.id`. `currentUser(req)` (de `auth.js`) donne l'utilisateur connecté ou `null`, et `fail(400, 'message')` renvoie une erreur. Pensez à mettre ce fichier à jour.
+Dans un fichier de module, exportez un objet `{ 'MÉTHODE /api/chemin': async ({ req, body, url, params }) => ({ status, body, headers }) }` et ajoutez-le à `routes` dans `server.js`. Un id numérique en fin de chemin s'écrit `/:id` et arrive dans `params.id`. `currentUser(req)` (de `auth.js`) donne l'utilisateur connecté ou `null`, et `fail(400, 'message')` renvoie une erreur. Pensez à mettre ce fichier à jour.
