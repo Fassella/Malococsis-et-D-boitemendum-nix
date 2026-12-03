@@ -6,8 +6,10 @@ services:
     ports:
       - "8000:80"
     environment:
-      API_TARGET: https://malococsis-backend.vercel.app
-      API_HOST: malococsis-backend.vercel.app
+      API_TARGET: ${API_TARGET:-http://backend:3000}
+      API_HOST: ${API_HOST:-backend}
+    depends_on:
+      - backend
     # Défi sobriété : le conteneur est plafonné à 299 Mo, swap compris (pas de débordement en swap).
     mem_limit: 299m
     memswap_limit: 299m
@@ -19,3 +21,60 @@ services:
       - /var/run:size=1m
       - /etc/nginx/conf.d:size=1m
     restart: unless-stopped
+
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    container_name: malococsis-backend
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      NODE_OPTIONS: "--max-old-space-size=192"
+    volumes:
+      - backend_data:/app/data
+    mem_limit: 299m
+    memswap_limit: 299m
+    deploy:
+      resources:
+        limits:
+          memory: 299M
+        reservations:
+          memory: 64M
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: malococsis-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: malococsis-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/surfrider-backend.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  backend_data:
+  grafana_data:

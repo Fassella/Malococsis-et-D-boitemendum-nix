@@ -1,0 +1,1909 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Surfrider Backend API",
+    "version": "1.0.0",
+    "description": "API REST du projet Surfrider (Nuit de l'Info 2026) : authentification par cookie de session, spots, sessions de surf, pollutions et conditions météo/marines en temps réel via Open-Meteo."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Serveur courant"
+    },
+    {
+      "url": "https://malococsis-backend.vercel.app",
+      "description": "Production Vercel"
+    },
+    {
+      "url": "http://localhost:3000",
+      "description": "Développement local"
+    }
+  ],
+  "tags": [
+    { "name": "RGPD", "description": "Export et suppression de mes données" },
+    { "name": "Paris", "description": "Paris fictifs en jetons sur la qualité de l'eau" },
+    { "name": "Surfrider", "description": "Statistiques et export réservés aux administrateurs" },
+    {
+      "name": "Compte",
+      "description": "Inscription, connexion et gestion du cookie de session (sid)"
+    },
+    {
+      "name": "Spots",
+      "description": "Consultation des spots et statistiques agrégées"
+    },
+    {
+      "name": "Sessions",
+      "description": "Déclaration et historique des sessions de surf"
+    },
+    {
+      "name": "Météo & Mer",
+      "description": "Conditions en mer et vent via Open-Meteo"
+    },
+    {
+      "name": "Système",
+      "description": "Santé et informations générales du serveur"
+    },
+    { "name": "Jetons", "description": "Jetons virtuels, aucun argent réel" },
+    { "name": "Machine à sous", "description": "Jeu fictif en jetons virtuels" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "sid",
+        "description": "Cookie HttpOnly posé automatiquement par /api/auth/register ou /api/auth/login"
+      }
+    },
+    "schemas": {
+      "MazeCaptcha": {
+        "type": "object",
+        "description": "grid[y][x] : bits des murs de la case (1 haut, 2 droite, 4 bas, 8 gauche)",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "maze"
+            ]
+          },
+          "width": {
+            "type": "integer",
+            "example": 8
+          },
+          "height": {
+            "type": "integer",
+            "example": 8
+          },
+          "grid": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 15
+              }
+            }
+          },
+          "walls": {
+            "type": "object",
+            "properties": {
+              "top": {
+                "type": "integer",
+                "example": 1
+              },
+              "right": {
+                "type": "integer",
+                "example": 2
+              },
+              "bottom": {
+                "type": "integer",
+                "example": 4
+              },
+              "left": {
+                "type": "integer",
+                "example": 8
+              }
+            }
+          },
+          "start": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "example": [
+              0,
+              0
+            ]
+          },
+          "end": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "example": [
+              7,
+              7
+            ]
+          },
+          "expires_in": {
+            "type": "integer",
+            "example": 300
+          }
+        }
+      },
+      "QuestionCaptcha": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "question"
+            ]
+          },
+          "question": {
+            "type": "string",
+            "example": "Combien font trois plus quatre ? Répondez en chiffres ou en lettres."
+          },
+          "expires_in": {
+            "type": "integer",
+            "example": 300
+          }
+        }
+      },
+      "CaptchaAnswer": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "description": "path pour un labyrinthe, answer pour une question. Usage unique.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "path": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "example": [
+                0,
+                0
+              ]
+            },
+            "example": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "answer": {
+            "type": "string",
+            "example": "sept"
+          }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": [
+          "username",
+          "password",
+          "captcha"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 30,
+            "pattern": "^[\\w.-]{3,30}$",
+            "example": "vague42"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 200,
+            "example": "motdepasse"
+          },
+          "captcha": {
+            "$ref": "#/components/schemas/CaptchaAnswer"
+          }
+        }
+      },
+      "UserDataExport": {
+        "type": "object",
+        "properties": {
+          "exported_at": {
+            "type": "string",
+            "example": "2026-12-03T19:30:00.000Z"
+          },
+          "account": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "username": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
+              },
+              "created_at": {
+                "type": "string"
+              }
+            }
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "date": {
+                  "type": "string"
+                },
+                "duration_min": {
+                  "type": "integer"
+                },
+                "water_rating": {
+                  "type": "integer",
+                  "nullable": true
+                },
+                "symptoms": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "spot": {
+                  "type": "string"
+                },
+                "city": {
+                  "type": "string"
+                },
+                "pollutions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "tokens": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "amount": {
+                  "type": "integer"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "bets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "spot": {
+                  "type": "string"
+                },
+                "prediction": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "resolved_at": {
+                  "type": "string",
+                  "nullable": true
+                }
+              }
+            }
+          }
+        }
+      },
+      "Bet": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "spot_id": {
+            "type": "integer",
+            "example": 1
+          },
+          "spot_name": {
+            "type": "string",
+            "example": "La Grande Plage"
+          },
+          "city": {
+            "type": "string",
+            "example": "Biarritz"
+          },
+          "prediction": {
+            "type": "string",
+            "enum": [
+              "propre",
+              "polluee"
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "example": 20
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "en_cours",
+              "gagne",
+              "perdu"
+            ]
+          },
+          "payout": {
+            "type": "integer",
+            "example": 40
+          },
+          "sessions_counted": {
+            "type": "integer",
+            "example": 1
+          },
+          "sessions_needed": {
+            "type": "integer",
+            "example": 3
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "resolved_at": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CreateBetRequest": {
+        "type": "object",
+        "required": [
+          "spot_id",
+          "prediction",
+          "amount"
+        ],
+        "properties": {
+          "spot_id": {
+            "type": "integer",
+            "example": 1
+          },
+          "prediction": {
+            "type": "string",
+            "enum": [
+              "propre",
+              "polluee"
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "example": 20
+          }
+        }
+      },
+      "BetList": {
+        "type": "object",
+        "properties": {
+          "bets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Bet"
+            }
+          },
+          "disclaimer": {
+            "type": "string"
+          }
+        }
+      },
+      "AdminStats": {
+        "type": "object",
+        "properties": {
+          "filters": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "nullable": true
+              },
+              "to": {
+                "type": "string",
+                "nullable": true
+              },
+              "spot_id": {
+                "type": "integer",
+                "nullable": true
+              }
+            }
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "sessions": {
+                "type": "integer"
+              },
+              "surfers": {
+                "type": "integer"
+              },
+              "total_duration_min": {
+                "type": "integer"
+              },
+              "sessions_with_pollution": {
+                "type": "integer"
+              },
+              "sessions_with_symptoms": {
+                "type": "integer"
+              },
+              "avg_water_rating": {
+                "type": "number",
+                "nullable": true,
+                "example": 2.8
+              }
+            }
+          },
+          "by_spot": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "spot_id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "city": {
+                  "type": "string"
+                },
+                "latitude": {
+                  "type": "number",
+                  "nullable": true
+                },
+                "longitude": {
+                  "type": "number",
+                  "nullable": true
+                },
+                "sessions": {
+                  "type": "integer"
+                },
+                "total_duration_min": {
+                  "type": "integer"
+                },
+                "avg_water_rating": {
+                  "type": "number",
+                  "nullable": true
+                },
+                "pollutions": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "by_pollution_type": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "symptoms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "symptom": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+        "TokenBalance": {
+          "type": "object",
+          "properties": {
+            "balance": {
+              "type": "integer",
+              "example": 100
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "example": -10
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "session",
+                      "slot",
+                      "bet",
+                      "bonus"
+                    ]
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "example": "2026-12-03 19:00:00"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "SlotInfo": {
+          "type": "object",
+          "properties": {
+            "symbols": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "paytable": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer"
+              }
+            },
+            "pair": {
+              "type": "integer",
+              "example": 1
+            },
+            "minBet": {
+              "type": "integer",
+              "example": 1
+            },
+            "maxBet": {
+              "type": "integer",
+              "example": 100
+            },
+            "disclaimer": {
+              "type": "string"
+            }
+          }
+        },
+        "SpinRequest": {
+          "type": "object",
+          "required": [
+            "bet"
+          ],
+          "properties": {
+            "bet": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "example": 10
+            }
+          }
+        },
+        "SpinResult": {
+          "type": "object",
+          "properties": {
+            "reels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "example": [
+                "phoque",
+                "phoque",
+                "vague"
+              ]
+            },
+            "bet": {
+              "type": "integer",
+              "example": 10
+            },
+            "win": {
+              "type": "integer",
+              "example": 10
+            },
+            "balance": {
+              "type": "integer",
+              "example": 100
+            },
+            "disclaimer": {
+              "type": "string"
+            }
+          }
+        },
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "Non connecté"
+          }
+        }
+      },
+      "CredentialsRequest": {
+        "type": "object",
+        "required": ["username", "password"],
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 30,
+            "pattern": "^[\\w.-]{3,30}$",
+            "example": "vague42"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 200,
+            "example": "motdepasse"
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "required": ["id", "username", "role"],
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "username": { "type": "string", "example": "vague42" },
+          "role": { "type": "string", "enum": ["surfer", "admin"], "example": "surfer" }
+        }
+      },
+      "SpotSummary": {
+        "type": "object",
+        "required": ["id", "name", "city", "sessions_count"],
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "name": { "type": "string", "example": "La Grande Plage" },
+          "city": { "type": "string", "example": "Biarritz" },
+          "latitude": { "type": "number", "nullable": true, "example": 43.4832 },
+          "longitude": { "type": "number", "nullable": true, "example": -1.5586 },
+          "sessions_count": { "type": "integer", "example": 12 },
+          "avg_water_rating": { "type": "number", "nullable": true, "example": 3.8 }
+        }
+      },
+      "SpotPollutionCount": {
+        "type": "object",
+        "required": ["type", "count"],
+        "properties": {
+          "type": { "$ref": "#/components/schemas/PollutionType" },
+          "count": { "type": "integer", "example": 4 }
+        }
+      },
+      "SpotDetail": {
+        "allOf": [
+          { "$ref": "#/components/schemas/SpotSummary" },
+          {
+            "type": "object",
+            "required": ["pollutions"],
+            "properties": {
+              "pollutions": {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/SpotPollutionCount" }
+              }
+            }
+          }
+        ]
+      },
+      "PollutionType": {
+        "type": "string",
+        "enum": [
+          "plastique",
+          "hydrocarbures",
+          "eaux_usees",
+          "algues",
+          "mousse",
+          "odeur",
+          "autre"
+        ]
+      },
+      "CreateSessionRequest": {
+        "type": "object",
+        "required": ["spot_id", "date", "duration_min"],
+        "properties": {
+          "spot_id": { "type": "integer", "example": 1 },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Format AAAA-MM-JJ, pas dans le futur",
+            "example": "2026-12-01"
+          },
+          "duration_min": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440,
+            "example": 90
+          },
+          "water_rating": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Ressenti de l'eau (1 très sale à 5 très propre)",
+            "example": 2
+          },
+          "symptoms": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "example": "otite"
+          },
+          "pollutions": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PollutionType" },
+            "example": ["plastique", "mousse"]
+          }
+        }
+      },
+      "Session": {
+        "type": "object",
+        "required": [
+          "id",
+          "user_id",
+          "spot_id",
+          "spot_name",
+          "city",
+          "date",
+          "duration_min",
+          "created_at",
+          "pollutions"
+        ],
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "user_id": { "type": "integer", "example": 1 },
+          "spot_id": { "type": "integer", "example": 1 },
+          "spot_name": { "type": "string", "example": "La Grande Plage" },
+          "city": { "type": "string", "example": "Biarritz" },
+          "date": { "type": "string", "format": "date", "example": "2026-12-01" },
+          "duration_min": { "type": "integer", "example": 90 },
+          "water_rating": { "type": "integer", "nullable": true, "example": 2 },
+          "symptoms": { "type": "string", "nullable": true, "example": "otite" },
+          "created_at": { "type": "string", "example": "2026-12-03 18:10:00" },
+          "pollutions": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PollutionType" }
+          }
+        }
+      },
+      "SurfConditionsResponse": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string", "nullable": true, "example": "Biarritz" },
+              "country": { "type": "string", "nullable": true, "example": "France" },
+              "admin1": { "type": "string", "nullable": true, "example": "Nouvelle-Aquitaine" },
+              "latitude": { "type": "number", "example": 43.48055 },
+              "longitude": { "type": "number", "example": -1.55684 },
+              "timezone": { "type": "string", "nullable": true, "example": "Europe/Paris" }
+            }
+          },
+          "sea": {
+            "type": "object",
+            "properties": {
+              "waveHeightM": { "type": "number", "nullable": true, "example": 1.42 },
+              "waveDirectionDeg": { "type": "number", "nullable": true, "example": 302 },
+              "wavePeriodS": { "type": "number", "nullable": true, "example": 11.25 },
+              "swellHeightM": { "type": "number", "nullable": true, "example": 1.42 },
+              "swellDirectionDeg": { "type": "number", "nullable": true, "example": 302 },
+              "swellPeriodS": { "type": "number", "nullable": true, "example": 9.4 },
+              "windWaveHeightM": { "type": "number", "nullable": true, "example": 0 },
+              "waterTempC": { "type": "number", "nullable": true, "example": 14.5 }
+            }
+          },
+          "weather": {
+            "type": "object",
+            "properties": {
+              "airTempC": { "type": "number", "nullable": true, "example": 12.8 },
+              "windSpeedKmh": { "type": "number", "nullable": true, "example": 6.1 },
+              "windDirectionDeg": { "type": "number", "nullable": true, "example": 87 },
+              "windGustsKmh": { "type": "number", "nullable": true, "example": 8.3 },
+              "weatherCode": { "type": "integer", "nullable": true, "example": 0 }
+            }
+          },
+          "fetchedAt": { "type": "string", "format": "date-time" },
+          "cached": { "type": "boolean", "example": false }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "example": "ok" },
+          "database": { "type": "string", "example": "connected" },
+          "uptimeSeconds": { "type": "integer", "example": 42 }
+        }
+      },
+      "RootInfoResponse": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "example": "Backend API" },
+          "status": { "type": "string", "example": "running" },
+          "endpoints": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "doc": { "type": "string", "example": "/api/docs" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/captcha": {
+      "get": {
+        "tags": [
+          "Compte"
+        ],
+        "summary": "Obtenir un captcha pour l'inscription (labyrinthe, ou question accessible avec ?type=question)",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "maze",
+                "question"
+              ],
+              "default": "maze"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Captcha à usage unique, valable 5 minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/MazeCaptcha"
+                    },
+                    {
+                      "$ref": "#/components/schemas/QuestionCaptcha"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "type inconnu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/export": {
+      "get": {
+        "tags": [
+          "RGPD"
+        ],
+        "summary": "Exporter toutes mes données (fichier JSON)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fichier JSON en pièce jointe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDataExport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Non connecté",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me": {
+      "delete": {
+        "tags": [
+          "RGPD"
+        ],
+        "summary": "Supprimer mon compte et toutes mes données (confirmation par mot de passe)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "password"
+                ],
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "example": "motdepasse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Compte supprimé, cookie effacé"
+          },
+          "400": {
+            "description": "Mot de passe manquant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Non connecté ou mot de passe incorrect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bets": {
+      "post": {
+        "tags": [
+          "Paris"
+        ],
+        "summary": "Parier des jetons sur la qualité de l'eau d'un spot (jeu fictif)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pari créé, mise débitée (réponse : le pari + balance)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bet"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides ou solde insuffisant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Non connecté",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Paris"
+        ],
+        "summary": "Mes paris et leur avancement",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste de mes paris",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BetList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Non connecté",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/resolve-bet/{id}": {
+      "post": {
+        "tags": [
+          "Paris"
+        ],
+        "summary": "Démo admin : résoudre un pari tout de suite",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "outcome": {
+                    "type": "string",
+                    "enum": [
+                      "propre",
+                      "polluee"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pari résolu (réponse : le pari + outcome)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bet"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "outcome invalide ou aucune session à évaluer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Non connecté",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé aux administrateurs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pari introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Pari déjà résolu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/stats": {
+      "get": {
+        "tags": [
+          "Surfrider"
+        ],
+        "summary": "Statistiques agrégées (admin) : totaux, par spot, par type de pollution, symptômes",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-11-01"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-31"
+          },
+          {
+            "name": "spot_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Statistiques",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStats"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtre invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Non connecté",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé aux administrateurs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/export.csv": {
+      "get": {
+        "tags": [
+          "Surfrider"
+        ],
+        "summary": "Export CSV anonymisé des sessions (admin)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-11-01"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-31"
+          },
+          {
+            "name": "spot_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fichier CSV (séparateur ;)",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "id;date;spot;ville;duree_min;note_eau;pollutions;symptomes\r\n1;2026-11-01;La Grande Plage;Biarritz;60;2;plastique|mousse;otite\r\n"
+              }
+            }
+          },
+          "400": {
+            "description": "Filtre invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Non connecté",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé aux administrateurs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+      "/api/tokens": {
+        "get": {
+          "tags": [
+            "Jetons"
+          ],
+          "summary": "Mon solde de jetons virtuels et mes 20 derniers mouvements",
+          "security": [
+            {
+              "cookieAuth": []
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Solde et historique",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TokenBalance"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Non connecté",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ErrorResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/slot": {
+        "get": {
+          "tags": [
+            "Machine à sous"
+          ],
+          "summary": "Symboles, table des gains et limites de mise (jeu fictif)",
+          "responses": {
+            "200": {
+              "description": "Configuration de la machine",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/SlotInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/slot/spin": {
+        "post": {
+          "tags": [
+            "Machine à sous"
+          ],
+          "summary": "Lancer la machine à sous (tirage côté serveur, jetons virtuels)",
+          "security": [
+            {
+              "cookieAuth": []
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpinRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Résultat du tirage",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/SpinResult"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Mise invalide ou solde insuffisant",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ErrorResponse"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "Non connecté",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ErrorResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+    "/": {
+      "get": {
+        "tags": ["Système"],
+        "summary": "Informations générales sur l'API",
+        "responses": {
+          "200": {
+            "description": "Nom de l'API et liste des routes",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RootInfoResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "tags": ["Système"],
+        "summary": "Vérifier l'état du serveur et de SQLite",
+        "responses": {
+          "200": {
+            "description": "Serveur et base SQLite opérationnels",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/conditions": {
+      "get": {
+        "tags": ["Météo & Mer"],
+        "summary": "Conditions en mer et météo pour un lieu ou des coordonnées",
+        "description": "Fournir soit `place` (nom de ville/spot), soit `lat` et `lon`. Résultats mis en cache 15 minutes.",
+        "parameters": [
+          {
+            "name": "place",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "example": "Biarritz",
+            "description": "Nom du lieu à géocoder (ex: Biarritz, Hossegor, Lacanau)"
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "number", "minimum": -90, "maximum": 90 },
+            "description": "Latitude WGS84 (utilisée si `place` est absent)"
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "number", "minimum": -180, "maximum": 180 },
+            "description": "Longitude WGS84 (utilisée si `place` est absent)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Conditions marines et météorologiques normalisées",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SurfConditionsResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Paramètre place ou coordonnées lat/lon manquants ou invalides",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Lieu introuvable via le service de géocodage",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "502": {
+            "description": "Erreur de communication avec Open-Meteo",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "tags": ["Compte"],
+        "summary": "Créer un compte surfeur",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RegisterRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Compte créé et cookie de session `sid` posé",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/User" }
+              }
+            }
+          },
+          "400": {
+            "description": "Pseudo, mot de passe ou captcha invalide (captcha manquant, faux, expiré ou déjà utilisé)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "409": {
+            "description": "Ce pseudo est déjà pris",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": ["Compte"],
+        "summary": "Se connecter par pseudonyme",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CredentialsRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Connexion réussie et cookie `sid` posé",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/User" }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Pseudo ou mot de passe incorrect",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": ["Compte"],
+        "summary": "Se déconnecter et effacer le cookie `sid`",
+        "responses": {
+          "204": {
+            "description": "Déconnecté"
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": ["Compte"],
+        "summary": "Récupérer le profil de l'utilisateur connecté",
+        "security": [{ "cookieAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Utilisateur connecté",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/User" }
+              }
+            }
+          },
+          "401": {
+            "description": "Non connecté",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/spots": {
+      "get": {
+        "tags": ["Spots"],
+        "summary": "Lister tous les spots avec statistiques agrégées",
+        "responses": {
+          "200": {
+            "description": "Liste des spots triés par nom",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/SpotSummary" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/spots/{id}": {
+      "get": {
+        "tags": ["Spots"],
+        "summary": "Détail d'un spot avec décompte des pollutions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Détails du spot",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SpotDetail" }
+              }
+            }
+          },
+          "404": {
+            "description": "Spot introuvable",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pollution-types": {
+      "get": {
+        "tags": ["Sessions"],
+        "summary": "Lister les types de pollution autorisés",
+        "responses": {
+          "200": {
+            "description": "Liste des types de pollution",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/PollutionType" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions": {
+      "get": {
+        "tags": ["Sessions"],
+        "summary": "Lister mes sessions de surf",
+        "security": [{ "cookieAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Sessions de l'utilisateur connecté (plus récentes d'abord)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Session" }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Non connecté",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Sessions"],
+        "summary": "Enregistrer une nouvelle session de surf",
+        "security": [{ "cookieAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateSessionRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Session créée ; la réponse contient aussi tokens_earned (10 jetons crédités)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Session" }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides ou spot introuvable",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Non connecté",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{id}": {
+      "get": {
+        "tags": ["Sessions"],
+        "summary": "Consulter le détail d'une de mes sessions",
+        "security": [{ "cookieAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Détails de la session",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Session" }
+              }
+            }
+          },
+          "401": {
+            "description": "Non connecté",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Session introuvable",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
