@@ -3,6 +3,13 @@ import fs from 'node:fs';
 import { DB_PATH, openDatabase } from './database.js';
 import { initDatabase } from './init.js';
 
+const TABLES = ['bets', 'session_pollutions', 'sessions', 'spots', 'tokens', 'users'];
+const listTables = (db) =>
+  db
+    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+    .all()
+    .map((row) => row.name);
+
 // 1. Vérification de la base fichier
 assert.equal(
   fs.existsSync(DB_PATH),
@@ -13,65 +20,74 @@ assert.equal(
 const fileDb = openDatabase(DB_PATH);
 try {
   assert.equal(fileDb.pragma('foreign_keys', { simple: true }), 1);
-  assert.equal(
-    String(fileDb.pragma('journal_mode', { simple: true })).toLowerCase(),
-    'wal'
+  assert.equal(String(fileDb.pragma('journal_mode', { simple: true })).toLowerCase(), 'wal');
+  const tables = listTables(fileDb);
+  for (const t of TABLES) {
+    assert.ok(tables.includes(t), `La table "${t}" doit exister dans la base SQLite`);
+  }
+  const userCols = fileDb.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+  assert.ok(
+    !userCols.includes('email'),
+    "La table users ne doit pas stocker d'e-mail (RGPD) : supprimez data/database.sqlite puis relancez npm run db:init"
   );
-
-  const usersTable = fileDb
-    .prepare(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'users'"
-    )
-    .get();
-  assert.ok(usersTable, 'La table "users" doit exister dans la base SQLite');
 } finally {
   fileDb.close();
 }
 
-// 2. Vérification CRUD et contraintes sur base isolée en mémoire
-const memDb = openDatabase(':memory:');
+// 2. Scénario complet et contraintes sur une base isolée en mémoire
+const db = openDatabase(':memory:');
 try {
-  initDatabase(memDb);
+  initDatabase(db);
+  initDatabase(db); // le schéma doit pouvoir être rejoué sans erreur
+  assert.deepEqual(listTables(db), TABLES);
 
-  const insertStmt = memDb.prepare(
-    'INSERT INTO users (username, email) VALUES (?, ?)'
+  const addUser = db.prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)');
+  const userId = addUser.run('vague42', 'hash').lastInsertRowid;
+  assert.equal(db.prepare('SELECT role FROM users WHERE id = ?').get(userId).role, 'surfer');
+  assert.throws(() => addUser.run('VAGUE42', 'h'), /UNIQUE/i); // pseudo unique, sans tenir compte de la casse
+  assert.throws(() => addUser.run('ab', 'h'), /CHECK/i);
+  assert.throws(() => db.prepare("INSERT INTO users (username, password_hash, role) VALUES ('bob', 'h', 'roi')").run(), /CHECK/i);
+
+  const spotId = db
+    .prepare('INSERT INTO spots (name, city, latitude, longitude) VALUES (?, ?, ?, ?)')
+    .run('La Grande Plage', 'Biarritz', 43.4832, -1.5586).lastInsertRowid;
+
+  const addSession = db.prepare(
+    'INSERT INTO sessions (user_id, spot_id, date, duration_min, water_rating, symptoms) VALUES (?, ?, ?, ?, ?, ?)'
   );
-  const insertResult = insertStmt.run('alice', 'alice@example.com');
-  assert.equal(insertResult.changes, 1);
+  const sessionId = addSession.run(userId, spotId, '2026-12-03', 90, 2, 'otite').lastInsertRowid;
+  assert.throws(() => addSession.run(userId, spotId, '2026-12-03', 0, null, null), /CHECK/i);
+  assert.throws(() => addSession.run(userId, spotId, '2026-12-03', 30, 6, null), /CHECK/i);
+  assert.throws(() => addSession.run(userId, 999, '2026-12-03', 30, null, null), /FOREIGN KEY/i);
 
-  const created = memDb
-    .prepare('SELECT id, username, email, created_at FROM users WHERE id = ?')
-    .get(insertResult.lastInsertRowid);
-  assert.equal(created.username, 'alice');
-  assert.equal(created.email, 'alice@example.com');
-  assert.ok(created.created_at);
+  const addPollution = db.prepare('INSERT INTO session_pollutions (session_id, type) VALUES (?, ?)');
+  addPollution.run(sessionId, 'plastique');
+  addPollution.run(sessionId, 'mousse');
+  assert.throws(() => addPollution.run(sessionId, 'plastique'), /UNIQUE/i);
+  assert.throws(() => addPollution.run(sessionId, 'licorne'), /CHECK/i);
 
-  const updateResult = memDb
-    .prepare('UPDATE users SET email = ? WHERE id = ?')
-    .run('alice.updated@example.com', created.id);
-  assert.equal(updateResult.changes, 1);
+  const addTokens = db.prepare('INSERT INTO tokens (user_id, amount, reason) VALUES (?, ?, ?)');
+  addTokens.run(userId, 10, 'session');
+  addTokens.run(userId, -3, 'bet');
+  assert.throws(() => addTokens.run(userId, 0, 'bonus'), /CHECK/i);
+  assert.equal(db.prepare('SELECT SUM(amount) AS solde FROM tokens WHERE user_id = ?').get(userId).solde, 7);
 
-  const updated = memDb
-    .prepare('SELECT email FROM users WHERE id = ?')
-    .get(created.id);
-  assert.equal(updated.email, 'alice.updated@example.com');
+  const addBet = db.prepare('INSERT INTO bets (user_id, spot_id, prediction, amount) VALUES (?, ?, ?, ?)');
+  const betId = addBet.run(userId, spotId, 'polluee', 3).lastInsertRowid;
+  assert.equal(db.prepare('SELECT status FROM bets WHERE id = ?').get(betId).status, 'en_cours');
+  assert.throws(() => addBet.run(userId, spotId, 'propre', 0), /CHECK/i);
 
-  // Vérifie le rejet de la contrainte UNIQUE
-  assert.throws(() => {
-    insertStmt.run('alice', 'other@example.com');
-  }, /UNIQUE/i);
+  // Un spot qui a des sessions ne peut pas être supprimé
+  assert.throws(() => db.prepare('DELETE FROM spots WHERE id = ?').run(spotId), /FOREIGN KEY/i);
 
-  const deleteResult = memDb
-    .prepare('DELETE FROM users WHERE id = ?')
-    .run(created.id);
-  assert.equal(deleteResult.changes, 1);
-
-  const remaining = memDb
-    .prepare('SELECT COUNT(*) AS count FROM users')
-    .get();
-  assert.equal(remaining.count, 0);
+  // RGPD : supprimer le compte efface tout ce qui lui appartient
+  db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+  for (const t of ['sessions', 'session_pollutions', 'tokens', 'bets']) {
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n, 0, `${t} doit être vidée en cascade`);
+  }
+  db.prepare('DELETE FROM spots WHERE id = ?').run(spotId);
 } finally {
-  memDb.close();
+  db.close();
 }
 
-console.log('Tous les tests SQLite ont réussi (base fichier WAL + CRUD/UNIQUE en mémoire).');
+console.log('Tous les tests SQLite ont réussi (6 tables, contraintes, cascade RGPD).');
