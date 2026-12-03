@@ -20,6 +20,7 @@ export const rgpdRoutes = {
       bets: all(`
         SELECT b.id, sp.name AS spot, b.prediction, b.amount, b.status, b.created_at, b.resolved_at
         FROM bets b JOIN spots sp ON sp.id = b.spot_id WHERE b.user_id = ? ORDER BY b.id`),
+      maze_scores: all('SELECT name, score, doors, time_ms, finished, tokens_earned, created_at FROM maze_scores WHERE user_id = ? ORDER BY id'),
     };
     return {
       raw: JSON.stringify(data, null, 2),
@@ -30,7 +31,7 @@ export const rgpdRoutes = {
     };
   },
 
-  // Corps : { "password": "..." } pour confirmer. Sessions, pollutions, jetons et paris partent en cascade (voir schema.sql).
+  // Corps : { "password": "..." } pour confirmer. Sessions, pollutions, jetons, paris et scores du labyrinthe partent en cascade (voir schema.sql).
   async 'DELETE /api/me'({ req, body }) {
     const user = currentUser(req) ?? fail(401, 'Non connecté');
     if (typeof body.password !== 'string') fail(400, 'Mot de passe requis pour confirmer la suppression');

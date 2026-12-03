@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Surfrider · déclarez vos sessions, protégez l'océan</title>
+    <meta
+      name="description"
+      content="Déclarez vos sessions de surf et les pollutions observées pour aider Surfrider à protéger l'océan."
+    />
+    <link rel="icon" href="assets/brandak/moon.webp" type="image/webp" />
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="js/api.js" defer></script>
+    <script src="js/common.js" defer></script>
+    <script src="js/home.js" defer></script>
+  </head>
+  <body>
+    <main id="main">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Défi Surfrider · Nuit de l'Info 2026</p>
+          <h1>La fiche papier de Surfrider, en une minute sur votre téléphone.</h1>
+          <p>
+            Après chaque session, notez où vous avez surfé, ce que vous avez vu dans l'eau et
+            comment vous vous sentez. Surfrider s'en sert pour repérer les spots pollués et alerter.
+          </p>
+          <p class="row" id="hero-cta">
+            <a class="btn btn-accent" href="register.html"
+              >Créer mon compte
+              <svg class="ico ico-after" aria-hidden="true">
+                <use href="assets/brandak/icons.svg#i-arrowRight" /></svg
+            ></a>
+            <a class="btn btn-ghost-light" href="login.html">J'ai déjà un compte</a>
+          </p>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <svg class="ticks" viewBox="0 0 200 200">
+            <circle
+              cx="100"
+              cy="100"
+              r="92"
+              fill="none"
+              stroke="#fff"
+              stroke-width="4"
+              stroke-dasharray="2 14"
+              stroke-linecap="round"
+              opacity=".55"
+            />
+          </svg>
+          <img src="assets/brandak/moon.webp" alt="" width="150" height="150" />
+        </div>
+      </section>
+
+      <section aria-labelledby="how-title">
+        <h2 id="how-title">Comment ça marche</h2>
+        <ol class="steps">
+          <li>
+            <div class="step-top">
+              <span class="ico-disc"
+                ><svg class="ico" aria-hidden="true">
+                  <use href="assets/brandak/icons.svg#i-event" /></svg></span
+              ><span class="step-n" data-step="1"></span>
+            </div>
+            <h3>Déclarez</h3>
+            <p>Date, horaires, spot. La ville se remplit toute seule.</p>
+          </li>
+          <li>
+            <div class="step-top">
+              <span class="ico-disc gold"
+                ><svg class="ico" aria-hidden="true">
+                  <use href="assets/brandak/icons.svg#i-warning" /></svg></span
+              ><span class="step-n" data-step="2"></span>
+            </div>
+            <h3>Signalez</h3>
+            <p>Eau trouble, odeur, mousse, déchets… et vos symptômes s'il y en a.</p>
+          </li>
+          <li>
+            <div class="step-top">
+              <span class="ico-disc navy"
+                ><svg class="ico" aria-hidden="true">
+                  <use href="assets/brandak/icons.svg#i-verified" /></svg></span
+              ><span class="step-n" data-step="3"></span>
+            </div>
+            <h3>Surfrider agit</h3>
+            <p>
+              Les déclarations de tous les surfeurs sont croisées pour repérer les spots à problème.
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <div class="split">
+        <section>
+          <h2 class="h-ico">
+            <span class="ico-disc sm navy"
+              ><svg class="ico" aria-hidden="true">
+                <use href="assets/brandak/icons.svg#i-lock" /></svg></span
+            >Vos données restent à vous
+          </h2>
+          <p>
+            Un pseudonyme suffit : pas d'e-mail, pas de nom. La position n'est utilisée que si vous
+            l'acceptez. Vous pouvez télécharger ou effacer toutes vos données depuis votre compte, à
+            tout moment.
+          </p>
+          <p><a href="privacy.html">Politique de confidentialité</a></p>
+        </section>
+        <section>
+          <h2 class="h-ico">
+            <span class="ico-disc sm gold"
+              ><svg class="ico" aria-hidden="true">
+                <use href="assets/brandak/icons.svg#i-star" /></svg></span
+            >Et un peu de jeu
+          </h2>
+          <p>
+            Chaque session déclarée rapporte 10 jetons, à jouer sur la machine de la vague ou en
+            pariant sur la qualité de l'eau d'un spot.
+          </p>
+          <p class="hint">
+            <strong>Jeu fictif, aucun argent réel</strong> : les jetons n'ont aucune valeur.
+          </p>
+        </section>
+      </div>
+
+      <div id="mascot" class="mascot-line"></div>
+    </main>
+  </body>
+</html>

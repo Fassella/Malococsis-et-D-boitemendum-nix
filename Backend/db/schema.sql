@@ -62,3 +62,17 @@ CREATE TABLE IF NOT EXISTS bets (
   resolved_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_bets_user ON bets(user_id);
+
+-- Labyrinthe des portes : une ligne par partie. Les jetons gagnés vont dans tokens (reason 'bonus').
+CREATE TABLE IF NOT EXISTS maze_scores (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,                        -- pseudo affiché au classement (20 caractères max)
+  score INTEGER NOT NULL,
+  doors INTEGER NOT NULL CHECK (doors >= 0),  -- portes ouvertes pendant la partie
+  time_ms INTEGER NOT NULL CHECK (time_ms >= 0),
+  finished INTEGER NOT NULL CHECK (finished IN (0, 1)),
+  tokens_earned INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_maze_scores_user ON maze_scores(user_id);
