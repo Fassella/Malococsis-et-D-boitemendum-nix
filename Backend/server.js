@@ -6,6 +6,11 @@ import { getDatabase, closeDatabase } from './db/database.js';
 import { authRoutes, fail } from './auth.js';
 import { spotRoutes } from './spots.js';
 import { sessionRoutes } from './sessions.js';
+import { tokenRoutes } from './tokens.js';
+import { slotRoutes } from './slot.js';
+import { statsRoutes } from './stats.js';
+import { betRoutes } from './bets.js';
+import { rgpdRoutes } from './rgpd.js';
 import { getSurfConditions } from './services/surfConditions.js';
 import { swaggerRoutes } from './swagger.js';
 import { metricsRoutes, recordRequest } from './metrics.js';
@@ -16,6 +21,11 @@ const routes = {
   ...authRoutes,
   ...spotRoutes,
   ...sessionRoutes,
+  ...tokenRoutes,
+  ...slotRoutes,
+  ...statsRoutes,
+  ...betRoutes,
+  ...rgpdRoutes,
   ...swaggerRoutes,
   ...metricsRoutes,
 
