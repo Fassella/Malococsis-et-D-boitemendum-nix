@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mon compte · Surfrider</title>
+    <link rel="icon" href="assets/brandak/moon.webp" type="image/webp" />
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="js/api.js" defer></script>
+    <script src="js/common.js" defer></script>
+    <script src="js/account.js" defer></script>
+  </head>
+  <body>
+    <main id="main" class="prose">
+      <h1>Mon compte</h1>
+      <div id="alert"></div>
+      <section class="card">
+        <h2 class="h-ico">
+          <span class="ico-disc sm"
+            ><svg class="ico" aria-hidden="true">
+              <use href="assets/brandak/icons.svg#i-person" /></svg></span
+          >Profil
+        </h2>
+        <p>Pseudonyme : <strong id="pseudo"></strong> · <span id="role"></span></p>
+      </section>
+      <section class="card">
+        <h2 class="h-ico">
+          <span class="ico-disc sm"
+            ><svg class="ico" aria-hidden="true">
+              <use href="assets/brandak/icons.svg#i-key" /></svg></span
+          >Mes autorisations
+        </h2>
+        <div class="check">
+          <input type="checkbox" id="geo-consent" />
+          <label for="geo-consent"
+            >J'autorise l'utilisation de ma position pour proposer le spot le plus proche quand je
+            déclare une session.</label
+          >
+        </div>
+        <div class="check">
+          <input type="checkbox" id="draft-consent" />
+          <label for="draft-consent"
+            >Garder le brouillon de ma déclaration sur cet appareil (stockage local du
+            navigateur).</label
+          >
+        </div>
+        <p class="hint">
+          Ces deux choix sont gardés dans ce navigateur : votre position n'est jamais envoyée au
+          serveur.
+        </p>
+        <p class="hint" id="consent-status" role="status"></p>
+      </section>
+      <section class="card">
+        <h2 class="h-ico">
+          <span class="ico-disc sm"
+            ><svg class="ico" aria-hidden="true">
+              <use href="assets/brandak/icons.svg#i-download" /></svg></span
+          >Exporter mes données
+        </h2>
+        <p>
+          Téléchargez toutes les données liées à votre compte (profil, sessions, jetons, paris) dans
+          un fichier JSON lisible.
+        </p>
+        <button type="button" class="btn btn-download" id="export-btn">
+          <span class="ico-well"
+            ><svg class="ico" aria-hidden="true">
+              <use href="assets/brandak/icons.svg#i-download" /></svg></span
+          >Télécharger mes données
+        </button>
+      </section>
+      <section class="card card-danger">
+        <h2 class="h-ico">
+          <span class="ico-disc sm danger"
+            ><svg class="ico" aria-hidden="true">
+              <use href="assets/brandak/icons.svg#i-warning" /></svg></span
+          >Supprimer mon compte
+        </h2>
+        <p>
+          Votre compte, vos sessions, vos jetons et vos paris seront
+          <strong>définitivement supprimés</strong>. Cette action est irréversible.
+        </p>
+        <button
+          type="button"
+          class="btn btn-danger"
+          id="delete-start"
+          aria-expanded="false"
+          aria-controls="delete-form"
+        >
+          Supprimer mon compte…
+        </button>
+        <form id="delete-form" class="hidden mt" novalidate>
+          <div class="field">
+            <label for="confirm-password">Pour confirmer, tapez votre mot de passe</label>
+            <input type="password" id="confirm-password" autocomplete="current-password" />
+          </div>
+          <div class="row">
+            <button class="btn btn-danger" type="submit">Supprimer définitivement</button>
+            <button class="btn btn-soft" type="button" id="delete-cancel">Annuler</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>
