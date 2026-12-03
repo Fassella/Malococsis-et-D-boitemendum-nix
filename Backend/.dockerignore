@@ -1,5 +1,6 @@
 node_modules
 data
+bench
 *.test.js
 db/test.js
 start.bat
