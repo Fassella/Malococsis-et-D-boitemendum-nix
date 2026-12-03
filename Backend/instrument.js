@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/node';
 
-const dsn = process.env.SENTRY_DSN?.trim();
+const dsn = (process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN)?.trim();
 export const sentryEnabled = Boolean(dsn);
 
 if (sentryEnabled) {
