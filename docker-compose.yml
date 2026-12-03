@@ -1,0 +1,26 @@
+services:
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    container_name: malococsis-backend
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      NODE_OPTIONS: "--max-old-space-size=192"
+    volumes:
+      - backend_data:/app/data
+    mem_limit: 299m
+    memswap_limit: 299m
+    deploy:
+      resources:
+        limits:
+          memory: 299M
+        reservations:
+          memory: 64M
+    restart: unless-stopped
+
+volumes:
+  backend_data:

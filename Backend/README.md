@@ -49,3 +49,26 @@ closeDatabase();
 
 - Le projet Vercel pointe sur le dossier racine `Backend` et se déploie automatiquement à chaque push sur la branche `back` (configuré via `vercel.json`).
 - Sur Vercel (`process.env.VERCEL`), SQLite bascule automatiquement sur `/tmp/database.sqlite` (stockage éphémère entre redéploiements/cold starts) sauf si `SQLITE_DB_PATH` est défini.
+
+## Docker et limite mémoire (299 Mo)
+
+Le conteneur est configuré avec un plafond strict de **299 Mo** (sans débordement swap, et `--max-old-space-size=192` pour le heap V8) via `docker-compose.yml` à la racine du dépôt :
+
+```bash
+# Depuis la racine du dépôt :
+docker compose up -d --build
+```
+
+Alternative avec `docker run` :
+
+```bash
+docker build -t malococsis-backend ./Backend
+docker run -d --name malococsis-backend -p 3000:3000 --memory=299m --memory-swap=299m -v backend_data:/app/data malococsis-backend
+```
+
+Vérifier la limite mémoire et la consommation RAM :
+
+```bash
+docker inspect malococsis-backend --format "{{.HostConfig.Memory}}"   # attendu : 313524224 octets (299 Mio)
+docker stats --no-stream malococsis-backend
+```
