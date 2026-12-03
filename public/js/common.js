@@ -20,8 +20,9 @@
       ? `${Math.floor(min / 60)} h ${min % 60 ? String(min % 60).padStart(2, '0') : ''}`.trim()
       : min + ' min';
   const fmtNumber = (n, digits) => Number(n).toFixed(digits).replace('.', ',');
-  // Date du jour au format AAAA-MM-JJ, en UTC comme le back (il refuse une date « dans le futur » selon l'UTC).
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  // Date du jour au format AAAA-MM-JJ sur le fuseau Europe/Paris (alignée avec le back).
+  const todayIso = () =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
 
   const POLLUTION_LABELS = {
     plastique: 'Plastiques / déchets',

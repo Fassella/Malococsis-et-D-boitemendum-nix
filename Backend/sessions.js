@@ -24,13 +24,15 @@ function requireUser(req) {
   return currentUser(req) ?? fail(401, 'Non connecté');
 }
 
+const todayParis = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+
 function validateSession(body) {
   const { spot_id, date, duration_min, water_rating = null, symptoms = null, pollutions = [] } = body;
   if (!Number.isInteger(spot_id)) fail(400, 'spot_id doit être un entier');
   if (!isIsoDate(date)) {
     fail(400, 'date invalide : format AAAA-MM-JJ');
   }
-  if (date > new Date().toISOString().slice(0, 10)) fail(400, 'date dans le futur');
+  if (date > todayParis()) fail(400, 'date dans le futur');
   if (!Number.isInteger(duration_min) || duration_min < 1 || duration_min > 1440) {
     fail(400, 'duration_min doit être un entier entre 1 et 1440');
   }

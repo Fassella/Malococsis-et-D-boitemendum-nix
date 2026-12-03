@@ -109,7 +109,7 @@ function corsHeaders(req) {
   };
 }
 
-export async function handleRequest(req, res) {
+export async function handleRequest(req, res, options = {}) {
   const startNs = process.hrtime.bigint();
   const cors = corsHeaders(req);
 
@@ -168,6 +168,9 @@ export async function handleRequest(req, res) {
 
       const body = req.method === 'GET' || req.method === 'HEAD' ? {} : await readJson(req);
       const result = await handler({ req, body, url, params: { id: id && Number(id) } });
+      if (options.beforeSend) {
+        await options.beforeSend({ req, url, status: result.status ?? 200 });
+      }
       send(result.status ?? 200, result.body, result.headers, result.raw);
     } catch (err) {
       // Réponse toujours en JSON, jamais de stack trace envoyée au client.

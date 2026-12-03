@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@sentry/node": "^11.23.0",
+    "@vercel/blob": "^2.9.0",
     "better-sqlite3": "^13.2.0"
   }
 }

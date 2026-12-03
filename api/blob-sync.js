@@ -1,0 +1,68 @@
+import { get, put } from '@vercel/blob';
+import { loadDatabaseFromBuffer, serializeDatabase } from '../Backend/db/database.js';
+import { initDatabase } from '../Backend/db/init.js';
+import { seed } from '../Backend/db/seed.js';
+
+const BLOB_KEY = 'malococsis/database.sqlite';
+let lastEtag = null;
+
+/**
+ * Returns true when running on Vercel with Blob storage credentials available.
+ */
+export function isBlobSyncEnabled() {
+  return Boolean(process.env.VERCEL && process.env.BLOB_READ_WRITE_TOKEN);
+}
+
+/**
+ * Upload the current serialized SQLite database buffer to private Vercel Blob.
+ */
+export async function saveAfterMutation() {
+  const buf = serializeDatabase();
+  const blob = await put(BLOB_KEY, buf, {
+    access: 'private',
+    allowOverwrite: true,
+    addRandomSuffix: false,
+    contentType: 'application/x-sqlite3',
+  });
+  lastEtag = blob.etag || null;
+}
+
+/**
+ * Synchronize the singleton SQLite database from Vercel Blob before handling a request.
+ */
+export async function syncBeforeRequest() {
+  const res = await get(BLOB_KEY, {
+    access: 'private',
+    useCache: false,
+    ...(lastEtag ? { ifNoneMatch: lastEtag } : {}),
+  });
+
+  if (res === null) {
+    initDatabase();
+    await seed();
+    await saveAfterMutation();
+    return;
+  }
+
+  if (res.statusCode === 304) {
+    return;
+  }
+
+  const buf = Buffer.from(await new Response(res.stream).arrayBuffer());
+  loadDatabaseFromBuffer(buf);
+  initDatabase();
+  lastEtag = res.blob.etag;
+}
+
+/**
+ * Determine whether a completed request mutated persistent SQLite state.
+ */
+export function shouldPersistMutation(req, url, status) {
+  return (
+    ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
+    status >= 200 &&
+    status < 300 &&
+    url.pathname !== '/api/auth/login' &&
+    url.pathname !== '/api/auth/logout'
+  );
+}

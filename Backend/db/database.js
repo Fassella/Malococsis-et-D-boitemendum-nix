@@ -60,3 +60,34 @@ export function closeDatabase() {
   }
   singleton = null;
 }
+
+/**
+ * Load an in-memory SQLite database from a serialized Buffer as the singleton connection.
+ *
+ * @param {Buffer} buffer Serialized SQLite database bytes.
+ * @returns {import('better-sqlite3').Database} Loaded database instance.
+ */
+export function loadDatabaseFromBuffer(buffer) {
+  closeDatabase();
+  const db = new Database(buffer);
+  db.pragma('foreign_keys = ON');
+  db.pragma('busy_timeout = 5000');
+  db.pragma('journal_mode = MEMORY');
+  singleton = db;
+  return db;
+}
+
+/**
+ * Serialize the active singleton SQLite database into a Buffer.
+ *
+ * @returns {Buffer} Serialized SQLite bytes.
+ */
+export function serializeDatabase() {
+  const db = getDatabase();
+  const mode = String(db.pragma('journal_mode', { simple: true })).toLowerCase();
+  if (mode === 'wal') {
+    db.pragma('wal_checkpoint(TRUNCATE)');
+    db.pragma('journal_mode = DELETE');
+  }
+  return db.serialize();
+}
