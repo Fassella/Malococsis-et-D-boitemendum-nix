@@ -4,9 +4,12 @@ import { pathToFileURL } from 'node:url';
 import { initDatabase } from './db/init.js';
 import { closeDatabase } from './db/database.js';
 import { authRoutes, fail } from './auth.js';
+import { spotRoutes } from './spots.js';
+import { sessionRoutes } from './sessions.js';
 
-// Ajouter les routes des autres modules ici : { 'MÉTHODE /chemin': async ({ req, body }) => ({ status, body, headers }) }
-const routes = { ...authRoutes };
+// Ajouter les routes des autres modules ici : { 'MÉTHODE /chemin': async ({ req, body, params }) => ({ status, body, headers }) }
+// Un identifiant numérique en fin de chemin s'écrit /:id dans la clé et arrive dans params.id.
+const routes = { ...authRoutes, ...spotRoutes, ...sessionRoutes };
 
 const MAX_BODY_BYTES = 10_000;
 
@@ -30,11 +33,13 @@ export function createServer() {
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...headers });
       res.end(data === undefined ? undefined : JSON.stringify(data));
     };
-    const handler = routes[`${req.method} ${req.url.split('?')[0]}`];
+    const pathname = req.url.split('?')[0];
+    const id = pathname.match(/\/(\d+)$/)?.[1];
+    const handler = routes[`${req.method} ${pathname}`] ?? (id && routes[`${req.method} ${pathname.replace(/\d+$/, ':id')}`]);
     if (!handler) return send(404, { error: 'Route inconnue' });
     try {
       const body = req.method === 'GET' ? {} : await readJson(req);
-      const result = await handler({ req, body });
+      const result = await handler({ req, body, params: { id: id && Number(id) } });
       send(result.status ?? 200, result.body, result.headers);
     } catch (err) {
       if (err.status) return send(err.status, { error: err.message });
