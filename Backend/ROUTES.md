@@ -57,6 +57,7 @@ Corps de `POST /api/sessions` :
 
 - `spot_id`, `date` (AAAA-MM-JJ, pas dans le futur) et `duration_min` (1 à 1440) sont obligatoires.
 - `water_rating` (1 très sale à 5 très propre), `symptoms` (500 caractères max) et `pollutions` sont facultatifs.
+- Chaque session créée rapporte **10 jetons** (champ `tokens_earned` de la réponse), crédités dans la même transaction que l'enregistrement.
 
 Une session renvoyée ressemble à :
 
@@ -70,7 +71,7 @@ Une session renvoyée ressemble à :
 
 ## Jetons et machine à sous
 
-Jetons virtuels uniquement, aucun argent réel. Chaque nouveau compte reçoit 100 jetons de bienvenue.
+Jetons virtuels uniquement, aucun argent réel. Chaque nouveau compte reçoit 100 jetons de bienvenue, puis 10 jetons par session déclarée.
 
 | Route | Corps | Réponse |
 |---|---|---|

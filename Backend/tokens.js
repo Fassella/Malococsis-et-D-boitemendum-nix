@@ -3,6 +3,7 @@ import { currentUser, fail } from './auth.js';
 
 // Jetons virtuels : aucun argent réel. Le solde est la somme des mouvements de la table tokens.
 export const WELCOME_BONUS = 100;
+export const SESSION_REWARD = 10; // jetons gagnés pour chaque session déclarée
 
 export function getBalance(userId, db = getDatabase()) {
   return db.prepare('SELECT COALESCE(SUM(amount), 0) AS balance FROM tokens WHERE user_id = ?').get(userId).balance;

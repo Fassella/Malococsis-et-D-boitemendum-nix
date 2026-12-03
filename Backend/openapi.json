@@ -1104,7 +1104,7 @@
         },
         "responses": {
           "201": {
-            "description": "Session créée",
+            "description": "Session créée ; la réponse contient aussi tokens_earned (10 jetons crédités)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Session" }
