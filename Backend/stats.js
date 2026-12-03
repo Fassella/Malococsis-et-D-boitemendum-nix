@@ -1,5 +1,6 @@
 import { getDatabase } from './db/database.js';
 import { currentUser, fail } from './auth.js';
+import { isIsoDate } from './sessions.js';
 
 function requireAdmin(req) {
   const user = currentUser(req) ?? fail(401, 'Non connecté');
@@ -13,7 +14,7 @@ function parseFilters(url) {
   const to = url.searchParams.get('to') || null;
   const spotParam = url.searchParams.get('spot_id') || null;
   for (const [name, value] of [['from', from], ['to', to]]) {
-    if (value !== null && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value)))) {
+    if (value !== null && !isIsoDate(value)) {
       fail(400, `${name} invalide : format AAAA-MM-JJ`);
     }
   }

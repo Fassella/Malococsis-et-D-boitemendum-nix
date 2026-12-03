@@ -6,10 +6,13 @@ Les routes marquées 🔒 demandent d'être connecté : le cookie `sid` est pos�
 | Code | Sens |
 |---|---|
 | 200 / 201 / 204 | OK / créé / OK sans contenu |
-| 400 | données invalides (le message dit lequel) |
+| 400 | données invalides (le message dit lequel), JSON mal formé, ou corps qui n'est pas un objet JSON |
 | 401 | pas connecté, ou mauvais identifiants |
 | 404 | route ou ressource introuvable |
-| 409 | pseudo déjà pris |
+| 405 | la route existe mais pas avec cette méthode (ex. `DELETE /api/spots`) |
+| 409 | conflit : pseudo déjà pris, pari déjà résolu... |
+| 413 | corps de requête de plus de 10 Ko |
+| 500 | erreur interne : message générique, le détail reste dans les logs du serveur |
 
 ## Compte
 

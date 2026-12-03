@@ -4,6 +4,12 @@ import { addTokens, SESSION_REWARD } from './tokens.js';
 import { resolveSpotBets } from './bets.js';
 
 // Doit rester identique à la contrainte CHECK de session_pollutions dans db/schema.sql.
+/** Vraie date du calendrier au format AAAA-MM-JJ (refuse 2026-02-31). */
+export function isIsoDate(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+    && !Number.isNaN(Date.parse(value)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+}
+
 export const POLLUTION_TYPES = ['plastique', 'hydrocarbures', 'eaux_usees', 'algues', 'mousse', 'odeur', 'autre'];
 
 const SESSION_SELECT = `
@@ -21,7 +27,7 @@ function requireUser(req) {
 function validateSession(body) {
   const { spot_id, date, duration_min, water_rating = null, symptoms = null, pollutions = [] } = body;
   if (!Number.isInteger(spot_id)) fail(400, 'spot_id doit être un entier');
-  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
+  if (!isIsoDate(date)) {
     fail(400, 'date invalide : format AAAA-MM-JJ');
   }
   if (date > new Date().toISOString().slice(0, 10)) fail(400, 'date dans le futur');
