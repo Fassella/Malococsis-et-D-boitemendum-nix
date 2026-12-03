@@ -1,3 +1,4 @@
+import { flushSentry } from '../instrument.js';
 import { initDatabase } from '../db/init.js';
 import { handleRequest } from '../server.js';
 
@@ -8,5 +9,9 @@ export default async function handler(req, res) {
     initDatabase();
     initialized = true;
   }
-  return handleRequest(req, res);
+  try {
+    return await handleRequest(req, res);
+  } finally {
+    await flushSentry();
+  }
 }

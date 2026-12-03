@@ -1,3 +1,4 @@
+import { Sentry, sentryEnabled } from './instrument.js';
 import http from 'node:http';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -41,6 +42,7 @@ const routes = {
       body: {
         status: 'ok',
         database: 'connected',
+        sentry: sentryEnabled ? 'enabled' : 'disabled',
         uptimeSeconds: Math.floor(process.uptime()),
       },
     };
@@ -116,6 +118,7 @@ export async function handleRequest(req, res) {
   }
 
   let matchedRoute = 'unmatched'; // pour les métriques, renseigné dans le try
+  let activeSpan = null;
 
   const send = (status, data, headers = {}, raw = undefined) => {
     recordRequest({
@@ -124,6 +127,14 @@ export async function handleRequest(req, res) {
       status,
       durationSeconds: Number(process.hrtime.bigint() - startNs) / 1e9,
     });
+    if (activeSpan) {
+      activeSpan.updateName(`${req.method} ${matchedRoute}`);
+      activeSpan.setAttribute('http.route', matchedRoute);
+      activeSpan.setAttribute('http.response.status_code', status);
+      const mem = process.memoryUsage();
+      activeSpan.setAttribute('process.memory.rss_mb', Math.round((mem.rss / 1048576) * 10) / 10);
+      activeSpan.setAttribute('process.memory.heap_used_mb', Math.round((mem.heapUsed / 1048576) * 10) / 10);
+    }
     if (raw !== undefined) {
       res.writeHead(status, { ...cors, ...headers });
       res.end(raw);
@@ -137,33 +148,54 @@ export async function handleRequest(req, res) {
     res.end(data === undefined ? undefined : JSON.stringify(data));
   };
 
-  try {
-    // new URL() peut lever une exception : tout reste dans le try pour ne jamais faire tomber le serveur.
-    const url = new URL(req.url, 'http://localhost');
-    const id = url.pathname.match(/\/(\d+)$/)?.[1];
-    const exactKey = `${req.method} ${url.pathname}`;
-    const paramPath = id ? url.pathname.replace(/\d+$/, ':id') : null;
-    const paramKey = paramPath ? `${req.method} ${paramPath}` : null;
-    const handler = routes[exactKey] ?? (paramKey && routes[paramKey]);
-    matchedRoute = routes[exactKey] ? url.pathname : paramKey && routes[paramKey] ? paramPath : 'unmatched';
-    if (!handler) {
-      const otherMethod = Object.keys(routes).some((key) => key.endsWith(` ${url.pathname}`));
-      return send(otherMethod ? 405 : 404, { error: otherMethod ? 'Méthode non autorisée' : 'Route inconnue' });
-    }
-    if (id !== undefined && !Number.isSafeInteger(Number(id))) fail(404, 'Ressource introuvable');
+  const execute = async () => {
+    try {
+      // new URL() peut lever une exception : tout reste dans le try pour ne jamais faire tomber le serveur.
+      const url = new URL(req.url, 'http://localhost');
+      const id = url.pathname.match(/\/(\d+)$/)?.[1];
+      const exactKey = `${req.method} ${url.pathname}`;
+      const paramPath = id ? url.pathname.replace(/\d+$/, ':id') : null;
+      const paramKey = paramPath ? `${req.method} ${paramPath}` : null;
+      const handler = routes[exactKey] ?? (paramKey && routes[paramKey]);
+      matchedRoute = routes[exactKey] ? url.pathname : paramKey && routes[paramKey] ? paramPath : 'unmatched';
+      if (!handler) {
+        const otherMethod = Object.keys(routes).some((key) => key.endsWith(` ${url.pathname}`));
+        return send(otherMethod ? 405 : 404, { error: otherMethod ? 'Méthode non autorisée' : 'Route inconnue' });
+      }
+      if (id !== undefined && !Number.isSafeInteger(Number(id))) fail(404, 'Ressource introuvable');
 
-    const body = req.method === 'GET' || req.method === 'HEAD' ? {} : await readJson(req);
-    const result = await handler({ req, body, url, params: { id: id && Number(id) } });
-    send(result.status ?? 200, result.body, result.headers, result.raw);
-  } catch (err) {
-    // Réponse toujours en JSON, jamais de stack trace envoyée au client.
-    if (res.headersSent) return res.destroy();
-    if (err.status) return send(err.status, { error: err.message });
-    if (err.code?.startsWith('SQLITE_CONSTRAINT')) return send(409, { error: 'Conflit avec des données existantes' });
-    if (err instanceof TypeError && err.code === 'ERR_INVALID_URL') return send(400, { error: 'URL invalide' });
-    console.error(err);
-    send(500, { error: 'Erreur serveur' });
+      const body = req.method === 'GET' || req.method === 'HEAD' ? {} : await readJson(req);
+      const result = await handler({ req, body, url, params: { id: id && Number(id) } });
+      send(result.status ?? 200, result.body, result.headers, result.raw);
+    } catch (err) {
+      // Réponse toujours en JSON, jamais de stack trace envoyée au client.
+      if (res.headersSent) return res.destroy();
+      if (err.status) return send(err.status, { error: err.message });
+      if (err.code?.startsWith('SQLITE_CONSTRAINT')) return send(409, { error: 'Conflit avec des données existantes' });
+      if (err instanceof TypeError && err.code === 'ERR_INVALID_URL') return send(400, { error: 'URL invalide' });
+      if (sentryEnabled) Sentry.captureException(err);
+      console.error(err);
+      send(500, { error: 'Erreur serveur' });
+    }
+  };
+
+  const reqPath = (req.url || '/').split('?')[0];
+  const skipTrace = reqPath === '/metrics' || reqPath === '/monitoring' || reqPath === '/api/monitoring';
+  if (sentryEnabled && !skipTrace) {
+    return Sentry.startSpan(
+      {
+        op: 'http.server',
+        name: `${req.method} ${reqPath}`,
+        attributes: { 'http.request.method': req.method },
+      },
+      async (span) => {
+        activeSpan = span;
+        return execute();
+      }
+    );
   }
+
+  return execute();
 }
 
 export function createServer() {
