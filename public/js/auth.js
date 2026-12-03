@@ -1,17 +1,20 @@
 /* Connexion (POST /api/auth/login) et inscription avec captcha (POST /api/auth/register). */
-App.ready.then((user) => {
+(function () {
+  'use strict';
+
   const $ = (id) => document.getElementById(id);
   const next = new URLSearchParams(location.search).get('next');
+  const safeNext =
+    next && /^[\w-]+\.html$/.test(next) && next !== 'login.html' && next !== 'register.html'
+      ? next
+      : null;
+
   const go = (u) => {
     App.rememberUser(u);
-    location.href =
-      next && /^[\w-]+\.html$/.test(next)
-        ? next
-        : u.role === 'admin'
-          ? 'admin.html'
-          : 'sessions.html';
+    location.replace(safeNext || (u.role === 'admin' ? 'admin.html' : 'sessions.html'));
   };
-  if (user) return go(user);
+
+  let submitting = false;
   const alertBox = $('alert');
   const focusFirstError = (form) => {
     const bad = form.querySelector('[aria-invalid=true]');
@@ -20,9 +23,9 @@ App.ready.then((user) => {
 
   const login = $('login-form');
   if (login) {
-    if (API.isMock()) $('demo-accounts').classList.remove('hidden');
     login.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (submitting) return;
       App.showAlert(alertBox, '', '');
       let ok = App.fieldError(
         $('pseudo'),
@@ -33,15 +36,16 @@ App.ready.then((user) => {
         ok;
       if (!ok) return focusFirstError(login);
       const btn = login.querySelector('[type=submit]');
+      submitting = true;
       btn.disabled = true;
       try {
-        go(
-          await API.post('/api/auth/login', {
-            username: $('pseudo').value.trim(),
-            password: $('password').value,
-          }),
-        );
+        const user = await API.post('/api/auth/login', {
+          username: $('pseudo').value.trim(),
+          password: $('password').value,
+        });
+        go(user);
       } catch (err) {
+        submitting = false;
         App.showAlert(alertBox, 'bad', err.message);
         btn.disabled = false;
       }
@@ -53,6 +57,7 @@ App.ready.then((user) => {
     const captcha = Captcha.mount($('captcha'));
     reg.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (submitting) return;
       App.showAlert(alertBox, '', '');
       const username = $('pseudo').value.trim();
       let ok = App.fieldError(
@@ -91,6 +96,7 @@ App.ready.then((user) => {
         return captcha.focus();
       }
       const btn = reg.querySelector('[type=submit]');
+      submitting = true;
       btn.disabled = true;
       try {
         App.rememberUser(
@@ -100,8 +106,9 @@ App.ready.then((user) => {
             captcha: proof,
           }),
         );
-        location.href = 'session-new.html?welcome=1';
+        location.replace('session-new.html?welcome=1');
       } catch (err) {
+        submitting = false;
         btn.disabled = false;
         App.showAlert(alertBox, 'bad', err.message);
         captcha.reset(); // le captcha est consommé à chaque tentative, réussie ou non
@@ -109,4 +116,9 @@ App.ready.then((user) => {
       }
     });
   }
-});
+
+  App.ready.then((user) => {
+    if (user && !submitting) return go(user);
+    if (login && API.isMock()) $('demo-accounts').classList.remove('hidden');
+  });
+})();

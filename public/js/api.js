@@ -8,11 +8,16 @@
 
   const qs = new URLSearchParams(location.search);
   if (qs.has('mock')) {
-    if (qs.get('mock') === 'auto') sessionStorage.removeItem('apiForce');
-    else sessionStorage.setItem('apiForce', qs.get('mock') === '1' ? 'mock' : 'real');
+    if (qs.get('mock') === 'auto') {
+      sessionStorage.removeItem('apiForce');
+      sessionStorage.removeItem('apiDetected');
+    } else {
+      sessionStorage.setItem('apiForce', qs.get('mock') === '1' ? 'mock' : 'real');
+      sessionStorage.removeItem('apiDetected');
+    }
   }
-  // null tant qu'aucune réponse n'est arrivée, puis 'real' ou 'mock'.
-  let mode = sessionStorage.getItem('apiForce');
+  // null tant qu'aucune réponse n'est arrivée, puis 'real' ou 'mock' (mémorisé dans l'onglet).
+  let mode = sessionStorage.getItem('apiForce') || sessionStorage.getItem('apiDetected');
 
   class ApiError extends Error {
     constructor(status, message) {
@@ -108,6 +113,7 @@
       res = await fetch(path, {
         method,
         credentials: 'same-origin',
+        cache: 'no-store',
         headers:
           body === undefined
             ? { Accept: 'application/json' }
@@ -123,6 +129,7 @@
     if (mode !== 'real' && [404, 405, 501].includes(res.status) && !type.includes('json'))
       return viaMock(method, path, body);
     mode = 'real';
+    sessionStorage.setItem('apiDetected', 'real');
     // Le back n'a pas encore les routes du labyrinthe : classement gardé sur l'appareil.
     if (res.status === 404 && path.startsWith('/api/maze/')) return localMaze(method, path, body);
     if (res.status === 204) return null;
