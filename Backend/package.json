@@ -12,6 +12,7 @@
     "bench": "node bench/sobriete.js"
   },
   "dependencies": {
+    "@sentry/node": "^11.23.0",
     "better-sqlite3": "^13.2.0"
   }
 }
