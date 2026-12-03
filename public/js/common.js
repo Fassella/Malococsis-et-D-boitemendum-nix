@@ -44,7 +44,7 @@
     const right = currentUser
       ? `<a class="token-badge" id="token-badge" href="games.html" title="Jetons virtuels (jeu fictif)">${COIN}<span id="token-count">…</span><span class="sr-only"> jetons virtuels</span></a>
          <button class="btn btn-sm btn-ghost" id="logout-btn" style="color:#fff;border-color:rgba(255,255,255,.6)">Déconnexion</button>`
-      : `<a href="login.html">Connexion</a><a class="btn btn-sm btn-accent" href="register.html">Créer un compte</a>`;
+      : `<a href="login.html"${page === 'login.html' ? ' aria-current="page"' : ''}>Connexion</a><a class="btn btn-sm btn-accent" href="register.html"${page === 'register.html' ? ' aria-current="page"' : ''}>Créer un compte</a>`;
     const old = document.querySelector('.site-header');
     if (old) old.remove();
     const header = document.createElement('header');

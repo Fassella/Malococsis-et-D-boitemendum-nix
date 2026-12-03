@@ -73,6 +73,7 @@ img, svg, canvas { max-width: 100%; }
 .nav { display: flex; gap: var(--s-1); flex-wrap: wrap; align-items: center; margin-left: auto; }
 .nav a { color: #e4f3f6; text-decoration: none; padding: var(--s-2) var(--s-2); border-radius: var(--radius); font-size: .95rem; }
 .nav a:hover, .nav a[aria-current="page"] { background: rgba(255,255,255,.14); color: #fff; }
+.nav a.btn-sm { padding: .35rem .9rem; min-height: 36px; font-size: .9rem; }
 .token-badge { display: inline-flex; align-items: center; gap: var(--s-1); background: var(--c-accent); color: var(--c-on-accent); font-weight: 700; border-radius: 99px; padding: .2rem .7rem; text-decoration: none; font-size: .9rem; }
 .token-badge.bump { animation: bump .5s; }
 @keyframes bump { 50% { transform: scale(1.2); } }
