@@ -1,3 +1,23 @@
+const konamiCode = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+let konamiIndex = 0;
+let konamiActivated = false;
+
+document.addEventListener('keydown', (event) => {
+  if (event.repeat || konamiActivated) return;
+  const key = event.code === 'KeyB' ? 'b'
+    : event.code === 'KeyA' ? 'a'
+      : (event.key.length === 1 ? event.key.toLowerCase() : event.key);
+  konamiIndex = key === konamiCode[konamiIndex] ? konamiIndex + 1 : (key === konamiCode[0] ? 1 : 0);
+  if (konamiIndex === konamiCode.length) {
+    konamiActivated = true;
+    const image = document.createElement('img');
+    image.src = 'assets/konami-surprise.jpg';
+    image.alt = 'Surprise !';
+    document.body.replaceChildren(image);
+    document.body.classList.add('konami-image');
+  }
+}, true);
+
 App.ready.then((user) => {
   ['n1', 'n2', 'n3'].forEach((id, i) => { document.getElementById(id).innerHTML = App.seg7('0' + (i + 1)); });
   if (user) {
