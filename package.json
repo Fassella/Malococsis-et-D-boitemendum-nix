@@ -1,0 +1,17 @@
+{
+  "name": "malococsis-surfrider",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npm --prefix Backend start",
+    "test": "npm --prefix Backend test",
+    "db:init": "npm --prefix Backend run db:init",
+    "db:seed": "npm --prefix Backend run db:seed",
+    "bench": "npm --prefix Backend run bench"
+  },
+  "dependencies": {
+    "@sentry/node": "^11.23.0",
+    "better-sqlite3": "^13.2.0"
+  }
+}

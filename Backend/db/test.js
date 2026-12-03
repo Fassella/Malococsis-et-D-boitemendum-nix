@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { DB_PATH, openDatabase } from './database.js';
 import { initDatabase } from './init.js';
 
-const TABLES = ['bets', 'session_pollutions', 'sessions', 'spots', 'tokens', 'users'];
+const TABLES = ['bets', 'maze_scores', 'session_pollutions', 'sessions', 'spots', 'tokens', 'users'];
 const listTables = (db) =>
   db
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")

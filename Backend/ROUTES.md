@@ -151,6 +151,19 @@ Jeu fictif en jetons virtuels, aucun argent réel. On parie qu'un spot sera `pro
 Un pari : `{ id, spot_id, spot_name, city, prediction, amount, status: "en_cours" | "gagne" | "perdu", payout, sessions_counted, sessions_needed, created_at, resolved_at }`.
 La route admin sert à la démo : sans `outcome`, elle applique la règle aux sessions déjà déclarées (400 s'il n'y en a aucune). 409 si le pari est déjà résolu.
 
+## Labyrinthe des portes
+
+Jeu fictif en jetons virtuels, aucun argent réel. Le joueur ouvre des portes pour trouver la sortie ; chaque porte rapporte (ou coûte) des points. En fin de partie, le score devient des jetons utilisables au casino : **1 jeton pour 25 points, 40 au maximum par partie et 120 par jour** (le score est calculé par le navigateur, le plafond limite la triche).
+
+| Route | Corps | Réponse |
+|---|---|---|
+| `POST /api/maze/score` 🔒 | `{ "name": "vague42", "score": 300, "doors": 6, "timeMs": 90000, "finished": true }` | 201 `{ tokensEarned, balance, rank }` |
+| `GET /api/maze/leaderboard?board=score` | | les 10 meilleures parties `[{ name, score, doors, timeMs, date }]` |
+
+- `name` : 1 à 20 caractères (pseudo de jeu affiché au classement). `score` : entier de -999 à 2000. `doors` : 0 à 40. `timeMs` : 0 à 160000. `finished` : booléen (une sortie en moins de 20 s ne compte pas comme sortie).
+- `board` : `score` (défaut), `time` (sorties les plus rapides) ou `doors` (le plus de portes ouvertes).
+- Les jetons gagnés apparaissent dans `GET /api/tokens` avec `reason: "bonus"`. Les scores sont dans l'export RGPD (`maze_scores`) et effacés avec le compte.
+
 ## Mes données (RGPD)
 
 | Route | Corps | Réponse |
