@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Espace Surfrider — SurfWatch</title>
+  <title>Espace Surfrider — Surfrider</title>
   <link rel="icon" href="assets/brandak/moon.webp" type="image/webp">
   <link rel="stylesheet" href="css/style.css">
   <script src="js/api.js" defer></script>
@@ -16,8 +16,6 @@
   <div id="alert"></div>
   <form id="filters" class="card row" style="align-items:flex-end" aria-label="Filtres">
     <div class="field" style="margin:0;flex:2 1 12rem"><label for="f-spot">Spot</label><select id="f-spot"><option value="">Tous les spots</option></select></div>
-    <div class="field" style="margin:0;flex:1 1 9rem"><label for="f-type">Pollution</label>
-      <select id="f-type"><option value="">Toutes</option><option value="bacterio">Bactériologique</option><option value="chimique">Chimique</option><option value="dechets">Déchets</option></select></div>
     <div class="field" style="margin:0;flex:1 1 9rem"><label for="f-from">Du</label><input type="date" id="f-from"></div>
     <div class="field" style="margin:0;flex:1 1 9rem"><label for="f-to">Au</label><input type="date" id="f-to"></div>
     <button class="btn btn-soft" type="reset">Réinitialiser</button>
@@ -28,12 +26,12 @@
 
   <div class="grid" style="margin-top:1rem">
     <section class="card"><h2 style="margin-top:0">Pollutions signalées par type</h2><ul class="bars" id="by-type"></ul></section>
-    <section class="card"><h2 style="margin-top:0">Sessions par mois</h2><div id="by-month"></div></section>
+    <section class="card"><h2 style="margin-top:0">Symptômes signalés</h2><ul class="bars" id="by-symptom"></ul></section>
   </div>
 
   <section class="card">
     <h2 style="margin-top:0">Carte des spots</h2>
-    <p class="hint">Couleur et pourcentage : part des sessions où une pollution a été signalée. Taille : nombre de sessions.</p>
+    <p class="hint">Couleur : note moyenne de l'eau donnée par les surfeurs (1 très sale, 5 très propre). Taille : nombre de sessions.</p>
     <div id="map"></div>
   </section>
 

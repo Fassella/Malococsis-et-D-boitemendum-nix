@@ -409,9 +409,12 @@ App.ready.then(async (user) => {
     $('mz-again').focus();
     try {
       const r = await API.post('/api/maze/score', { name: g.name, score: g.score, timeMs: Math.round(g.elapsed * 1000), doors: g.doorCount, finished });
-      $('mz-reward').innerHTML = r.tokensEarned > 0
-        ? `${App.icon('sparkle')} +${r.tokensEarned} jetons gagnés (jeu fictif). ${r.rank ? `Vous êtes ${r.rank}${r.rank === 1 ? 'er' : 'e'} au classement.` : ''}`
-        : 'Pas de jetons cette fois : il faut au moins 25 points.';
+      const rank = r.rank ? ` Vous êtes ${r.rank}${r.rank === 1 ? 'er' : 'e'} au classement${r.local ? ' de cet appareil' : ''}.` : '';
+      $('mz-reward').innerHTML = r.local
+        ? `Score enregistré sur cet appareil.${rank} <span class="hint">Le serveur ne gère pas encore le labyrinthe : pas de jetons pour l'instant.</span>`
+        : r.tokensEarned > 0
+          ? `${App.icon('sparkle')} +${r.tokensEarned} jetons gagnés (jeu fictif).${rank}`
+          : 'Pas de jetons cette fois : il faut au moins 25 points.' + rank;
       if (r.balance != null) App.setTokens(r.balance);
       loadBoard(currentBoard);
     } catch (e) { $('mz-reward').textContent = 'Score non enregistré : ' + e.message; }
@@ -432,14 +435,14 @@ App.ready.then(async (user) => {
   /* ---------- Entrées ---------- */
   function start(e) {
     if (e) e.preventDefault();
-    const name = $('mz-name').value.trim() || user.pseudo;
+    const name = $('mz-name').value.trim() || user.username;
     $('mz-name').value = name;
     $('mz-start').classList.add('hidden'); $('mz-end').classList.add('hidden');
     newGame(name);
     hud(); draw();
     canvas.focus();
   }
-  $('mz-name').value = user.pseudo;
+  $('mz-name').value = user.username;
   $('mz-form').addEventListener('submit', start);
   $('mz-again').addEventListener('click', () => start());
 
@@ -470,7 +473,7 @@ App.ready.then(async (user) => {
   $('mz-mute').addEventListener('click', toggleMute);
 
   // Aperçu derrière l'écran de départ
-  newGame(user.pseudo); g.state = 'idle'; hud(); draw();
+  newGame(user.username); g.state = 'idle'; hud(); draw();
   loadBoard('score');
   requestAnimationFrame((t) => { last = t; loop(t); });
 });

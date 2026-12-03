@@ -6,7 +6,12 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmtDate = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
   const fmtDuration = (min) => (min >= 60 ? Math.floor(min / 60) + ' h ' + (min % 60 ? String(min % 60).padStart(2, '0') : '') : min + ' min').trim();
-  const POLLUTION_LABELS = { bacterio: 'Bactériologique', chimique: 'Chimique', dechets: 'Déchets' };
+  // Types de pollution du back (GET /api/pollution-types)
+  const POLLUTION_LABELS = { plastique: 'Plastiques / déchets', hydrocarbures: 'Hydrocarbures', eaux_usees: 'Eaux usées',
+    algues: 'Algues', mousse: 'Mousse', odeur: 'Odeur', autre: 'Autre' };
+  // Ressenti de l'eau (water_rating), 1 très sale à 5 très propre
+  const WATER_LABELS = { 1: 'Très sale', 2: 'Sale', 3: 'Moyenne', 4: 'Propre', 5: 'Très propre' };
+  const REASON_LABELS = { session: 'Session déclarée', slot: 'Machine à sous', bet: 'Pari', bonus: 'Bonus' };
 
   let currentUser = null;
   /* Icônes du pack Brandak (sprite assets/brandak/icons.svg) */
@@ -52,7 +57,7 @@
     header.innerHTML = `
       <a class="skip-link" href="#main">Aller au contenu</a>
       <div class="inner">
-        <a class="brand" href="index.html"><img src="assets/brandak/moon-white.webp" alt="" width="34" height="34"><span>SurfWatch<small>Nuit de l'Info 2026 · Surfrider</small></span></a>
+        <a class="brand" href="index.html"><img src="assets/brandak/moon-white.webp" alt="" width="34" height="34"><span>Surfrider<small>Suivi des sessions · Nuit de l'Info 2026</small></span></a>
         <button class="nav-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Ouvrir le menu">☰</button>
         <nav class="nav" id="main-nav" aria-label="Navigation principale">${links}${right}</nav>
       </div>`;
@@ -63,7 +68,7 @@
       toggle.setAttribute('aria-expanded', open);
     });
     const lo = header.querySelector('#logout-btn');
-    if (lo) lo.addEventListener('click', async () => { await API.post('/api/logout'); location.href = 'index.html'; });
+    if (lo) lo.addEventListener('click', async () => { try { await API.post('/api/auth/logout'); } catch (_) { /* déjà déconnecté */ } sessionStorage.removeItem('surfwatch-user'); location.href = 'index.html'; });
   }
 
   function renderFooter() {
@@ -71,9 +76,8 @@
     f.className = 'site-footer';
     f.innerHTML = `<div class="inner">
       <span class="n2i"><img src="assets/brandak/lockup-2026.webp" alt="La Nuit de l'Info 2026" width="121" height="48" loading="lazy">
-        <span>SurfWatch, réalisé pendant la Nuit de l'Info 2026<br>pour le défi Surfrider Foundation.</span></span>
+        <span>Surfrider, suivi des sessions de surf. Prototype réalisé par l'équipe SurfWatch<br>pendant la Nuit de l'Info 2026, pour le défi Surfrider Foundation.</span></span>
       <span><a href="privacy.html">Confidentialité &amp; mentions légales</a> · <a href="#" id="cookie-prefs">Préférences de stockage</a></span>
-      ${API.isMock() ? '<span class="demo-tag" title="Aucun backend détecté : données factices en localStorage">Mode démo</span>' : ''}
     </div>`;
     document.body.append(f);
     f.querySelector('#cookie-prefs').addEventListener('click', (e) => { e.preventDefault(); showConsent(true); });
@@ -106,9 +110,12 @@
      uniquement au brouillon de session : il est soumis à accord. */
   const CONSENT_KEY = 'surfwatch-consent';
   const getConsent = () => { try { return JSON.parse(localStorage.getItem(CONSENT_KEY)); } catch (_) { return null; } };
-  function setConsent(drafts) {
-    localStorage.setItem(CONSENT_KEY, JSON.stringify({ drafts, date: new Date().toISOString() }));
-    if (!drafts) localStorage.removeItem('surfwatch-draft');
+  // Consentements gardés sur l'appareil : brouillons et géolocalisation (le back ne stocke pas la position).
+  function setConsent(changes) {
+    const c = Object.assign({ drafts: false, geoloc: false }, getConsent() || {}, changes, { date: new Date().toISOString() });
+    localStorage.setItem(CONSENT_KEY, JSON.stringify(c));
+    if (!c.drafts) localStorage.removeItem('surfwatch-draft');
+    return c;
   }
   function showConsent(force) {
     if (!force && getConsent()) return;
@@ -119,7 +126,7 @@
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-labelledby', 'consent-title');
     box.innerHTML = `
       <div class="consent-head"><span class="ico-disc sm navy">${icon('lock')}</span><h2 id="consent-title">Vos données, votre choix</h2></div>
-      <p>SurfWatch n'utilise <strong>aucun traceur publicitaire ni mesure d'audience</strong>.
+      <p>Ce site n'utilise <strong>aucun traceur publicitaire ni mesure d'audience</strong>.
       Un cookie de connexion, indispensable, est déposé quand vous vous connectez.</p>
       <p>Voulez-vous qu'on garde le <strong>brouillon de votre déclaration</strong> sur cet appareil si vous quittez la page ?</p>
       <div class="row">
@@ -129,7 +136,7 @@
       </div>`;
     document.body.append(box);
     box.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-      setConsent(b.dataset.c === '1'); box.remove();
+      setConsent({ drafts: b.dataset.c === '1' }); box.remove();
     }));
     box.querySelector('button').focus({ preventScroll: true });
   }
@@ -168,7 +175,7 @@
 
   /* ---------- Auth ---------- */
   async function loadUser() {
-    try { currentUser = (await API.get('/api/me')).user || null; } catch (_) { currentUser = null; }
+    try { currentUser = await API.get('/api/auth/me'); } catch (_) { currentUser = null; }
     sessionStorage.setItem('surfwatch-user', JSON.stringify(currentUser));
     return currentUser;
   }
@@ -205,6 +212,9 @@
   const ready = (async () => {
     const cached = JSON.stringify(currentUser);
     await loadUser();
+    // Mode connu après le premier appel : on signale le mode démo dans le pied de page.
+    if (API.isMock()) document.querySelector('.site-footer .inner').insertAdjacentHTML('beforeend',
+      '<span class="demo-tag" title="Aucun serveur détecté : données factices gardées dans ce navigateur">Mode démo</span>');
     if (JSON.stringify(currentUser) !== cached) renderHeader();
     if (currentUser) refreshTokens();
     showConsent(false);
@@ -212,8 +222,8 @@
   })();
 
   window.App = {
-    ready, esc, seg7, icon, fmtDate, fmtDuration, POLLUTION_LABELS, Seal,
+    ready, esc, seg7, icon, fmtDate, fmtDuration, POLLUTION_LABELS, WATER_LABELS, REASON_LABELS, Seal,
     user: () => currentUser, requireAuth, refreshTokens, setTokens,
-    getConsent, fieldError, showAlert,
+    getConsent, setConsent, fieldError, showAlert,
   };
 })();

@@ -8,5 +8,5 @@ App.ready.then((user) => {
   const h = new Date().getHours();
   if (h >= 1 && h < 6) App.Seal.render(document.getElementById('mascot'), 'sleep', 'Zzz… même Phoquinette dort à cette heure-ci. Pas vous ?');
   else App.Seal.render(document.getElementById('mascot'), 'happy',
-    user ? `Salut ${user.pseudo} ! Tu as surfé aujourd'hui ? Raconte-moi ta session.` : 'Salut ! Moi c\'est Phoquinette. Aide-moi à garder l\'océan propre.');
+    user ? `Salut ${user.username} ! Tu as surfé aujourd'hui ? Raconte-moi ta session.` : 'Salut ! Moi c\'est Phoquinette. Aide-moi à garder l\'océan propre.');
 });

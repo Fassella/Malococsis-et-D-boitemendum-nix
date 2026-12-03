@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Confidentialité et mentions légales — SurfWatch</title>
+  <title>Confidentialité et mentions légales — Surfrider</title>
   <link rel="icon" href="assets/brandak/moon.webp" type="image/webp">
   <link rel="stylesheet" href="css/style.css">
   <script src="js/api.js" defer></script>
@@ -30,9 +30,9 @@
   <p>Nous appliquons le principe de <strong>minimisation</strong> : nous ne collectons que ce qui sert à suivre la qualité de l'eau.</p>
   <ul>
     <li><strong>Compte :</strong> un pseudonyme et un mot de passe (stocké uniquement sous forme hachée). Pas d'e-mail, pas de nom, pas de téléphone.</li>
-    <li><strong>Sessions :</strong> date, durée, spot, ville, pollutions observées.</li>
+    <li><strong>Sessions :</strong> date, durée, spot, ressenti de l'eau (note de 1 à 5), pollutions observées.</li>
     <li><strong>Symptômes (donnée de santé) :</strong> facultatifs, collectés uniquement si vous les indiquez, avec votre consentement explicite (art. 9.2.a RGPD). Surfrider n'y accède que sous forme agrégée.</li>
-    <li><strong>Position :</strong> utilisée uniquement si vous l'autorisez, au moment de la déclaration, pour proposer le spot le plus proche. Elle n'est pas conservée, sauf les coordonnées d'un nouveau spot que vous créez (rattachées au spot, pas à vous).</li>
+    <li><strong>Position :</strong> utilisée uniquement si vous l'autorisez, au moment de la déclaration, pour proposer le spot le plus proche. Le calcul se fait dans votre navigateur : la position n'est jamais envoyée au serveur ni conservée.</li>
     <li><strong>Jetons et paris :</strong> historique de vos jetons virtuels. Jeu fictif : aucun argent réel, aucune donnée bancaire.</li>
   </ul>
   <p><strong>Base légale :</strong> votre consentement, donné à l'inscription et retirable à tout moment.
@@ -52,6 +52,8 @@
   <ul>
     <li><strong>Cookie de session</strong> : strictement nécessaire pour rester connecté, il ne demande pas d'accord.</li>
     <li><strong>Brouillon de déclaration</strong> (stockage local) : uniquement si vous l'acceptez.</li>
+    <li><strong>Vos choix de consentement</strong> (stockage local) : pour ne pas vous reposer la question.</li>
+    <li><strong>Scores du labyrinthe</strong> (stockage local) : pseudo de jeu et score, gardés sur cet appareil pour le classement ; effacés avec votre compte.</li>
     <li><strong>Aucun</strong> traceur publicitaire, aucune mesure d'audience, aucun réseau social, aucune police ni script tiers.</li>
   </ul>
 
@@ -61,9 +63,9 @@
     <thead><tr><th scope="col">Traitement</th><th scope="col">Finalité</th><th scope="col">Données</th><th scope="col">Base légale</th><th scope="col">Durée</th></tr></thead>
     <tbody>
       <tr><td>Gestion des comptes</td><td>Authentification</td><td>Pseudonyme, hash du mot de passe, rôle</td><td>Consentement</td><td>Vie du compte</td></tr>
-      <tr><td>Déclarations de sessions</td><td>Suivi de la qualité de l'eau</td><td>Date, durée, spot, ville, pollutions</td><td>Consentement</td><td>Vie du compte (3 ans max. d'inactivité)</td></tr>
+      <tr><td>Déclarations de sessions</td><td>Suivi de la qualité de l'eau</td><td>Date, durée, spot, note de l'eau, pollutions</td><td>Consentement</td><td>Vie du compte (3 ans max. d'inactivité)</td></tr>
       <tr><td>Symptômes</td><td>Lien pollution / santé des usagers</td><td>Symptômes déclarés (santé)</td><td>Consentement explicite</td><td>Vie du compte</td></tr>
-      <tr><td>Géolocalisation</td><td>Proposer le spot le plus proche</td><td>Position ponctuelle</td><td>Consentement</td><td>Non conservée</td></tr>
+      <tr><td>Géolocalisation</td><td>Proposer le spot le plus proche</td><td>Position ponctuelle (traitée dans le navigateur)</td><td>Consentement</td><td>Non conservée</td></tr>
       <tr><td>Jeux fictifs</td><td>Encourager les déclarations</td><td>Jetons, paris</td><td>Consentement</td><td>Vie du compte</td></tr>
       <tr><td>Statistiques Surfrider</td><td>Alerte et plaidoyer</td><td>Agrégats et export sans pseudonyme</td><td>Intérêt légitime</td><td>5 ans (données agrégées)</td></tr>
     </tbody>
@@ -77,7 +79,7 @@
      <strong>Directrice de la publication :</strong> Léa Marchand.</p>
   <p><strong>Hébergement :</strong> le site est servi par un conteneur nginx opéré par l'équipe SurfWatch ;
      l'API est hébergée par Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis (<a href="https://vercel.com">vercel.com</a>).</p>
-  <p class="hint">Projet de démonstration : les noms des membres et les adresses de l'équipe sont fictifs. SurfWatch n'est pas un service officiel de Surfrider Foundation.</p>
+  <p class="hint">Projet de démonstration : les noms des membres et les adresses de l'équipe sont fictifs. Ce site est un prototype réalisé par l'équipe SurfWatch pour le défi proposé par Surfrider Foundation : il n'est pas édité par Surfrider Foundation.</p>
   <p><strong>Jeux :</strong> les jeux proposés sont <strong>entièrement fictifs</strong>. Les jetons n'ont aucune valeur monétaire, ne s'achètent pas et ne s'échangent pas.</p>
 </main>
 </body>

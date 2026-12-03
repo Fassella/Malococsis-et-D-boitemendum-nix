@@ -11,17 +11,25 @@ server {
 
   # Front statique
   location / {
+    add_header Cache-Control "no-cache";
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy same-origin always;
+    add_header X-Frame-Options DENY always;
     try_files $uri $uri/ $uri.html =404;
   }
-  location ~* \.(?:css|js)$ {
-    expires 1h;
-    add_header Cache-Control "public";
+  # HTML, JS, CSS : le navigateur revérifie à chaque fois (304 si rien n'a changé), jamais de vieux code après un rebuild.
+  location ~* \.(?:css|js|html)$ {
+    add_header Cache-Control "no-cache";
     add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy same-origin always;
+    add_header X-Frame-Options DENY always;
   }
   location /assets/ {
     expires 7d;
     add_header Cache-Control "public, immutable";
     add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy same-origin always;
+    add_header X-Frame-Options DENY always;
   }
 
   # Le back est relayé sur la même origine : le cookie de session (SameSite=Lax) est donc bien envoyé.

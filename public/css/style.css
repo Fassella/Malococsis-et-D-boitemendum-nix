@@ -145,7 +145,7 @@ img, svg, canvas { max-width: 100%; }
 .field { display: flex; flex-direction: column; gap: var(--s-1); margin-bottom: var(--s-3); }
 .field label, fieldset legend { font-weight: 600; }
 .hint { color: var(--c-muted); font-size: .88rem; }
-input[type=text], input[type=password], input[type=date], input[type=number], select, textarea {
+input[type=text], input[type=password], input[type=date], input[type=time], input[type=number], select, textarea {
   font: inherit; padding: .55rem .7rem; border: 1.5px solid var(--c-border); border-radius: var(--radius); background: #fff; color: var(--c-text); min-height: 44px; width: 100%;
 }
 textarea { min-height: 5rem; resize: vertical; }
@@ -163,9 +163,35 @@ fieldset { border: 1.5px solid var(--c-border); border-radius: var(--radius); pa
 .alert-bad { background: var(--c-bad-bg); border-color: var(--c-bad); }
 
 .tag { display: inline-block; border-radius: 99px; padding: .1rem .6rem; font-size: .8rem; font-weight: 600; background: #e4eaf7; color: var(--c-primary-dark); margin: 0 .2rem .2rem 0; }
-.tag-bacterio { background: #f3e5ff; color: #5b1f8a; }
-.tag-chimique { background: var(--c-warn-bg); color: var(--c-warn); }
-.tag-dechets { background: var(--c-bad-bg); color: var(--c-bad); }
+/* Types de pollution : le texte porte le nom, la couleur n'est qu'un repère */
+.tag-plastique { background: var(--c-bad-bg); color: var(--c-bad); }
+.tag-hydrocarbures, .tag-odeur { background: var(--c-warn-bg); color: var(--c-warn); }
+.tag-eaux_usees, .tag-mousse { background: #f3e5ff; color: #5b1f8a; }
+.tag-algues { background: #e3f4e8; color: #1d6b3a; }
+
+/* Note de l'eau 1-5 */
+.rating { border: 0; padding: 0; margin: 0 0 var(--s-3); }
+.rating legend { font-weight: 600; margin-bottom: var(--s-1); }
+.rating-scale { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.rating-scale input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rating-scale label { border: 2px solid var(--c-border); border-radius: var(--radius); padding: .4rem .25rem; text-align: center; cursor: pointer; font-size: .8rem; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.rating-scale label b { font-family: var(--font-head, inherit); font-size: 1.2rem; color: var(--brand-navy); }
+.rating-scale input:checked + label { border-color: var(--brand-blue); background: #eef2fd; }
+.rating-scale input:focus-visible + label { outline: 3px solid var(--c-primary); outline-offset: 2px; }
+.water { display: inline-block; min-width: 2.4rem; text-align: center; border-radius: 99px; padding: 0 .4rem; font-weight: 700; font-size: .85rem; }
+.water.w1, .water.w2 { background: var(--c-bad-bg); color: var(--c-bad); }
+.water.w3 { background: var(--c-warn-bg); color: var(--c-warn); }
+.water.w4, .water.w5 { background: var(--c-ok-bg); color: var(--c-ok); }
+
+/* Conditions de surf */
+.conditions { border: 1px solid var(--c-border); border-radius: var(--radius); padding: var(--s-2) var(--s-3); margin-bottom: var(--s-3); background: #f6f8fc; }
+.conditions-title { margin: 0 0 var(--s-1); font-weight: 700; color: var(--brand-navy); }
+.conditions dl { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); margin: 0; }
+.conditions dt { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--c-muted); }
+.conditions dd { margin: 0; font-weight: 700; font-size: 1.05rem; }
+.conditions .hint { margin: var(--s-1) 0 0; font-size: .75rem; }
+.ticket-progress { display: block; height: 4px; border-radius: 2px; background: var(--c-border); margin-top: 4px; overflow: hidden; }
+.ticket-progress i { display: block; height: 100%; background: var(--brand-blue); }
 
 table { width: 100%; border-collapse: collapse; font-size: .95rem; }
 th, td { text-align: left; padding: var(--s-2); border-bottom: 1px solid var(--c-border); vertical-align: top; }
@@ -248,14 +274,6 @@ kbd { font-family: var(--font-body); font-size: .8rem; font-weight: 700; border:
 .split h2 { margin-top: 0; }
 .mascot-line { border-top: 1px solid var(--c-border); padding-top: var(--s-3); }
 
-/* ---------- Captcha ---------- */
-.captcha { border: 1px solid var(--c-border); border-radius: var(--radius); padding: var(--s-3); background: #fff; }
-.captcha-title { margin: 0 0 var(--s-2); font-weight: 600; }
-.captcha canvas { display: block; touch-action: none; margin: var(--s-2) 0; cursor: pointer; }
-.captcha canvas:focus-visible { outline-offset: 4px; }
-.captcha-ok { margin: 0; font-weight: 700; color: var(--c-ok); }
-.captcha-ok::before { content: ""; display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--c-ok); margin-right: .5rem; }
-
 /* ---------- Casino ---------- */
 .page-head { margin-bottom: var(--s-4); }
 .page-head h1 { margin-bottom: var(--s-1); }
@@ -315,7 +333,7 @@ kbd { font-family: var(--font-body); font-size: .8rem; font-weight: 700; border:
 .slip-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-2); }
 .slip-head h2 { margin: 0; font-size: 1.2rem; }
 .stamp { border: 2px solid var(--c-bad); color: var(--c-bad); font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; padding: .1rem .4rem; border-radius: 3px; transform: rotate(4deg); white-space: nowrap; }
-.quality { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0; border: 0; }
+.quality { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; padding: 0; border: 0; }
 .quality legend { font-weight: 600; margin-bottom: var(--s-1); }
 .quality input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .quality label { border: 2px solid var(--c-border); border-radius: var(--radius); padding: .5rem; text-align: center; cursor: pointer; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -332,7 +350,7 @@ kbd { font-family: var(--font-body); font-size: .8rem; font-weight: 700; border:
 .ticket-status { font-size: .8rem; font-weight: 700; white-space: nowrap; }
 .ticket.won .ticket-status { color: var(--c-ok); } .ticket.lost .ticket-status { color: var(--c-bad); } .ticket.pending .ticket-status { color: var(--c-muted); }
 
-.casino-bottom { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--s-4); margin-top: var(--s-4); }
+.casino-bottom { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); margin-top: var(--s-4); }
 @media (max-width: 860px) { .casino-bottom { grid-template-columns: 1fr; } }
 table.compact td { padding: .35rem .4rem; font-size: .9rem; }
 td.num { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -419,8 +437,10 @@ td.plus { color: var(--c-ok); } td.minus { color: var(--c-bad); }
 .mz-promo:hover { border-color: var(--brand-blue); color: var(--c-text); }
 .mz-promo > .ico { margin-left: auto; color: var(--brand-blue); width: 1.4em; height: 1.4em; }
 
-/* Captcha curseur */
-.slide-track { position: relative; padding-top: 34px; }
-.slide-wave { position: absolute; top: 0; width: 40px; height: 30px; transform: translateX(-50%); margin-left: 0; }
-.slide-track input[type=range] { width: 100%; height: 36px; accent-color: var(--brand-gold); cursor: grab; min-height: 0; padding: 0; border: 0; }
-.slide-track input[type=range]::-webkit-slider-thumb { width: 44px; height: 22px; }
+
+/* Formulaire de session : champs calculés ou en lecture seule */
+.label-like { display: block; font-weight: 600; margin-bottom: var(--s-1); }
+.duration-out, .static-value { display: flex; align-items: center; min-height: 2.75rem; margin: 0; font-weight: 700; font-size: 1.1rem; color: var(--brand-navy); }
+input[readonly] { background: #f4f6fb; color: var(--c-muted); }
+.counts { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0 1rem; align-items: end; }
+.counts .field { margin-bottom: var(--s-2); }

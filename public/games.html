@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Casino de la vague (jeu fictif) — SurfWatch</title>
+  <title>Casino de la vague (jeu fictif) — Surfrider</title>
   <link rel="icon" href="assets/brandak/moon.webp" type="image/webp">
   <link rel="stylesheet" href="css/style.css">
   <script src="js/api.js" defer></script>
@@ -14,12 +14,12 @@
 <main id="main">
   <div class="page-head">
     <h1>Casino de la vague</h1>
-    <p class="fictif-line"><strong>Jeu fictif, aucun argent réel.</strong> Les jetons se gagnent en déclarant vos sessions (10 par session), ne s'achètent pas et n'ont aucune valeur.</p>
+    <p class="fictif-line"><strong>Jeu fictif, aucun argent réel.</strong> Les jetons se gagnent en déclarant vos sessions, ne s'achètent pas et n'ont aucune valeur.</p>
   </div>
   <div id="alert"></div>
   <a class="mz-promo" href="labyrinthe.html">
     <span class="ico-disc gold"><svg class="ico" aria-hidden="true"><use href="assets/brandak/icons.svg#i-explore"/></svg></span>
-    <span><strong>À court de jetons ?</strong> Jouez au labyrinthe des portes : votre score rapporte jusqu'à 40 jetons par partie.</span>
+    <span><strong>Envie d'un autre jeu ?</strong> Le labyrinthe des portes : trouvez la sortie et grimpez au classement.</span>
     <svg class="ico ico-after" aria-hidden="true"><use href="assets/brandak/icons.svg#i-arrowRight"/></svg>
   </a>
 
@@ -60,21 +60,20 @@
         <h2 id="bets-title">Pari sur la qualité de l'eau</h2>
         <span class="stamp">Jeu fictif</span>
       </header>
-      <p class="hint">Pariez sur la prochaine déclaration faite sur un spot. Bon pronostic : mise × 3.</p>
+      <p class="hint">Pariez sur l'état de l'eau d'un spot. Le ticket est résolu d'après les prochaines déclarations des surfeurs sur ce spot.</p>
       <form id="bet-form" novalidate>
         <div class="field"><label for="bet-spot">Spot</label><select id="bet-spot"></select></div>
         <fieldset class="quality">
           <legend>L'eau sera…</legend>
-          <input type="radio" name="pred" id="pred-b" value="bonne" checked><label for="pred-b"><i class="q q-bonne"></i>Bonne<small>aucune pollution</small></label>
-          <input type="radio" name="pred" id="pred-m" value="moyenne"><label for="pred-m"><i class="q q-moyenne"></i>Moyenne<small>un type</small></label>
-          <input type="radio" name="pred" id="pred-x" value="mauvaise"><label for="pred-x"><i class="q q-mauvaise"></i>Mauvaise<small>plusieurs types</small></label>
+          <input type="radio" name="pred" id="pred-p" value="propre" checked><label for="pred-p"><i class="q q-bonne"></i>Propre<small>rien à signaler</small></label>
+          <input type="radio" name="pred" id="pred-x" value="polluee"><label for="pred-x"><i class="q q-mauvaise"></i>Polluée<small>pollution signalée</small></label>
         </fieldset>
         <div class="slip-stake">
           <span>Mise</span>
           <button type="button" class="key key-sm" id="bet-down" aria-label="Baisser la mise du pari">−</button>
           <output id="bet-stake" aria-live="polite">5</output>
           <button type="button" class="key key-sm" id="bet-up" aria-label="Augmenter la mise du pari">+</button>
-          <span class="hint">gain possible : <strong id="bet-gain">15</strong></span>
+          <span class="hint">gain si gagné : <strong id="bet-gain">10</strong></span>
         </div>
         <button class="btn" type="submit" style="width:100%">Valider le pari <svg class="ico ico-after" aria-hidden="true"><use href="assets/brandak/icons.svg#i-arrowRight"/></svg></button>
       </form>
@@ -87,11 +86,6 @@
     <section>
       <h2>Mouvements de jetons</h2>
       <div id="history"></div>
-    </section>
-    <section>
-      <h2>Meilleurs contributeurs</h2>
-      <p class="hint">Classés par sessions déclarées, pas par jetons.</p>
-      <ol class="leaderboard" id="leaderboard"></ol>
     </section>
   </div>
 </main>
