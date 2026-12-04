@@ -59,6 +59,7 @@ export function addRankPoints(userId, points, source, db = getDatabase()) {
   return {
     pointsEarned: earned,
     ...after,
+    previousRank: before.rank,
     promoted: after.rank.id !== before.rank.id,
   };
 }

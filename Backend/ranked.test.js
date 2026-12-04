@@ -60,6 +60,7 @@ try {
     assert.equal(sr.status, 201);
     assert.equal(sr.data.rank_points_earned, SESSION_RANK_POINTS);
     if (i === 2) {
+      assert.equal(sr.data.rank.previousRank.id, 'cuivre');
       assert.equal(sr.data.rank.rank.id, 'bronze');
       assert.equal(sr.data.rank.promoted, true);
     }

@@ -251,6 +251,73 @@
     }
   }
 
+  let rankUpTimer = null;
+  function showRankUp(prevRank, nextRank, points) {
+    const resolve = (r) => {
+      const id = r && typeof r === 'object' ? r.id : r;
+      return RANKS.find((x) => x.id === id) || (r && r.id ? r : RANKS[0]);
+    };
+    const prev = resolve(prevRank);
+    const next = resolve(nextRank);
+    if (!next || prev.id === next.id) return;
+
+    let overlay = document.getElementById('rankup-overlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'rankup-overlay';
+      overlay.className = 'rankup-overlay';
+      overlay.setAttribute('aria-live', 'polite');
+      overlay.setAttribute('aria-hidden', 'true');
+      document.body.append(overlay);
+    }
+    if (rankUpTimer) {
+      clearTimeout(rankUpTimer);
+      rankUpTimer = null;
+    }
+
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const sparks = reduced
+      ? ''
+      : Array.from({ length: 18 }, (_, i) => {
+          const angle = (i / 18) * Math.PI * 2;
+          const dist = 120 + (i % 4) * 28;
+          const dx = `${Math.round(Math.cos(angle) * dist)}px`;
+          const dy = `${Math.round(Math.sin(angle) * dist)}px`;
+          const delay = `${(0.28 + (i % 5) * 0.04).toFixed(2)}s`;
+          return `<span class="rankup-spark" style="--dx:${dx};--dy:${dy};--delay:${delay};background:${next.color}"></span>`;
+        }).join('');
+
+    overlay.innerHTML = `
+      ${sparks}
+      <div class="rankup-card" style="--new-color:${next.color};--new-bg:${next.bg};--new-border:${next.border}">
+        <span class="rankup-eyebrow">Passage de rang</span>
+        <div class="rankup-stage">
+          <div class="rankup-slot is-old">
+            ${rankShield(prev.id, 56)}
+            <strong>${esc(prev.label)}</strong>
+          </div>
+          <span class="rankup-arrow" aria-hidden="true">→</span>
+          <div class="rankup-slot is-new">
+            ${rankShield(next.id, 68)}
+            <strong>${esc(next.label)}</strong>
+          </div>
+        </div>
+        ${points != null ? `<p class="rankup-pts">${points} pts Ranked</p>` : ''}
+      </div>`;
+    overlay.setAttribute('aria-hidden', 'false');
+    void overlay.offsetWidth;
+    overlay.classList.add('is-visible');
+
+    rankUpTimer = setTimeout(() => {
+      rankUpTimer = null;
+      overlay.classList.remove('is-visible');
+      overlay.setAttribute('aria-hidden', 'true');
+      setTimeout(() => {
+        if (!rankUpTimer && overlay.getAttribute('aria-hidden') === 'true') overlay.innerHTML = '';
+      }, 250);
+    }, reduced ? 1200 : 2800);
+  }
+
   /* ---------- Consentement ----------
      Aucun traceur ni mesure d'audience. Le seul cookie est celui de connexion (strictement nécessaire).
      Les choix sont gardés sur l'appareil : brouillons (stockage local) et géolocalisation. */
@@ -550,6 +617,7 @@
     setTokens,
     refreshRank,
     setRank,
+    showRankUp,
     getConsent,
     setConsent,
     fieldError,

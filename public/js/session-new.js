@@ -346,7 +346,12 @@ App.ready.then(async (user) => {
     form.classList.add('hidden');
     const earned = saved.tokens_earned || 0;
     const rankPts = saved.rank_points_earned || 0;
-    if (saved.rank) App.setRank(saved.rank);
+    if (saved.rank) {
+      App.setRank(saved.rank);
+      if (saved.rank.promoted) {
+        App.showRankUp(saved.rank.previousRank, saved.rank.rank, saved.rank.points);
+      }
+    }
     App.refreshTokens().then((t) => {
       if (t) App.setTokens(t.balance);
     });

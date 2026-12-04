@@ -63,72 +63,6 @@ App.ready.then(async () => {
   let STAKES = [1, 2, 5, 10, 25, 50, 100].filter((v) => v >= slot.minBet && v <= slot.maxBet);
   if (!STAKES.length) STAKES = [slot.minBet];
 
-  /* ---------- Audio Web Audio léger ---------- */
-  let soundOn = localStorage.getItem('surfwatch-sound') !== '0';
-  let audioCtx = null;
-  const soundBtn = $('sound-toggle');
-  function syncSoundBtn() {
-    if (!soundBtn) return;
-    soundBtn.textContent = soundOn ? '🔊' : '🔇';
-    soundBtn.setAttribute('aria-pressed', String(soundOn));
-    soundBtn.setAttribute('title', soundOn ? 'Couper les sons' : 'Activer les sons');
-  }
-  syncSoundBtn();
-  if (soundBtn) {
-    soundBtn.addEventListener('click', () => {
-      soundOn = !soundOn;
-      localStorage.setItem('surfwatch-sound', soundOn ? '1' : '0');
-      syncSoundBtn();
-    });
-  }
-  function getAudio() {
-    if (!soundOn) return null;
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-      return audioCtx;
-    } catch (_) {
-      return null;
-    }
-  }
-  function tone(freq, dur, type = 'triangle', gainVal = 0.08, delay = 0) {
-    const ctx = getAudio();
-    if (!ctx) return;
-    try {
-      const now = ctx.currentTime + delay;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + dur + 0.02);
-    } catch (_) {
-      /* audio indisponible */
-    }
-  }
-  function playTick(idx = 0) {
-    tone(240 + idx * 55, 0.06, 'sine', 0.06, 0);
-  }
-  function playWin(totalMult) {
-    const notes =
-      totalMult >= 15
-        ? [523, 659, 784, 1046, 1318]
-        : totalMult >= 2
-          ? [440, 554, 659, 880]
-          : [440, 554];
-    notes.forEach((f, i) => tone(f, 0.14, 'triangle', 0.08, i * 0.07));
-  }
-  function playRankUp() {
-    [523, 659, 784, 1046, 1568].forEach((f, i) => tone(f, 0.2, 'sine', 0.09, i * 0.09));
-  }
-
   /* ---------- Barre Ranked au Casino ---------- */
   function renderCasinoRank(rankInfo) {
     const box = $('casino-rank');
@@ -183,23 +117,21 @@ App.ready.then(async () => {
   }
   renderCombo(slot.streak || 0, slot.nextMultiplier || 1);
 
-  const multCls = (m) =>
-    m >= 50 ? 'mult-x50' : m >= 15 ? 'mult-x20' : m >= 5 ? 'mult-x5' : m >= 2 ? 'mult-x2' : 'mult-x1';
   const rarePairHtml =
     slot.rarePair && (slot.rarePairSymbols || []).length
-      ? `<li><span class="pt-syms">${slot.rarePairSymbols.map((s) => symbolHTML(s)).join('')}</span><span>2 × phoque ou dauphin</span><strong class="mult-badge mult-x2">× ${slot.rarePair}</strong></li>`
+      ? `<li><span class="pt-syms">${slot.rarePairSymbols.map((s) => symbolHTML(s)).join('')}</span><span>2 × phoque ou dauphin</span><strong>× ${slot.rarePair}</strong></li>`
       : '';
   $('paytable').innerHTML =
     Object.entries(slot.paytable)
       .sort((a, b) => b[1] - a[1])
       .map(
         ([id, mult]) =>
-          `<li><span class="pt-syms">${symbolHTML(id).repeat(3)}</span><span>3 × ${esc(label(id).toLowerCase())}</span><strong class="mult-badge ${multCls(mult)}">× ${mult}</strong></li>`,
+          `<li><span class="pt-syms">${symbolHTML(id).repeat(3)}</span><span>3 × ${esc(label(id).toLowerCase())}</span><strong>× ${mult}</strong></li>`,
       )
       .join('') +
     rarePairHtml +
     (slot.pair
-      ? `<li><span class="pt-syms"></span><span>2 autres symboles identiques</span><strong class="mult-badge mult-x1">× ${slot.pair}</strong></li>`
+      ? `<li><span class="pt-syms"></span><span>2 autres symboles identiques</span><strong>× ${slot.pair}</strong></li>`
       : '');
 
   /* ---------- Afficheurs ---------- */
@@ -317,10 +249,6 @@ App.ready.then(async () => {
           return `<span class="win-spark" style="--dx:${dx};--dy:${dy};--delay:${delay}"></span>`;
         }).join('');
 
-    const promoHtml = promoted
-      ? `<span class="win-promo-banner">${App.rankShield(res.rank.rank.id, 18)} Nouveau rang : ${esc(res.rank.rank.label)} !</span>`
-      : '';
-
     winOverlay.innerHTML = `
       ${sparks}
       <div class="win-banner ${tierCls}">
@@ -328,7 +256,6 @@ App.ready.then(async () => {
         <span class="win-tag">${tag}</span>
         <strong class="win-amount" id="win-amount-val">+${reduced ? win : 0} ${unit}</strong>
         <span class="win-sub">${esc(combo + comboNote + ptsNote)}</span>
-        ${promoHtml}
       </div>`;
     winOverlay.setAttribute('aria-hidden', 'false');
     winOverlay.classList.add('is-visible');
@@ -413,7 +340,6 @@ App.ready.then(async () => {
     });
     if (reelEls[2]) reelEls[2].classList.toggle('is-tease', nearMiss);
 
-    const tickTimers = durations.map((d, i) => setTimeout(() => playTick(i), d));
     strips.forEach((strip, i) => {
       const target = Math.max(0, ORDER.indexOf(res.reels[i]));
       place(strip, shown[i] + ORDER.length, 0); // on repart du deuxième tour…
@@ -422,7 +348,6 @@ App.ready.then(async () => {
       shown[i] = target;
     });
     await new Promise((r) => setTimeout(r, Math.max(...durations) + 60));
-    tickTimers.forEach(clearTimeout);
     if (reelEls[2]) reelEls[2].classList.remove('is-tease');
     strips.forEach((strip, i) => place(strip, shown[i] + ORDER.length, 0));
 
@@ -443,10 +368,16 @@ App.ready.then(async () => {
         : `${names} : perdu.`;
     $('slot-result').classList.toggle('win', res.win > 0);
 
+    const promoted = Boolean(res.rank && res.rank.promoted);
     if (res.win > 0) {
-      playWin(totalMult);
-      if (res.rank && res.rank.promoted) playRankUp();
       showWinOverlay(res);
+    }
+    if (promoted) {
+      const delayRank = res.win > 0 ? (reduced ? 300 : 900) : 0;
+      setTimeout(() => {
+        clearWinOverlay();
+        App.showRankUp(res.rank.previousRank, res.rank.rank, res.rank.points);
+      }, delayRank);
     }
 
     spinning = false;
@@ -459,12 +390,14 @@ App.ready.then(async () => {
         $('slot-result').classList.remove('win');
         return;
       }
-      const promoted = Boolean(res.rank && res.rank.promoted);
-      const delay =
-        res.win > 0
+      const delay = promoted
+        ? reduced
+          ? 1300
+          : 3400
+        : res.win > 0
           ? reduced
             ? 850
-            : promoted || totalMult >= 15
+            : totalMult >= 15
               ? 2100
               : totalMult >= 2
                 ? 1600
