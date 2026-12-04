@@ -16,6 +16,10 @@ import { captchaRoutes } from './captcha.js';
 import { mazeRoutes } from './maze.js';
 import { rankedRoutes } from './ranked.js';
 import { pachinkoRoutes } from './pachinko.js';
+import { blackjackRoutes } from './blackjack.js';
+import { crossingRoutes } from './crossing.js';
+import { crashRoutes } from './crash.js';
+import { duckRaceRoutes } from './duckrace.js';
 import { getSurfConditions } from './services/surfConditions.js';
 import { swaggerRoutes } from './swagger.js';
 import { metricsRoutes, recordRequest } from './metrics.js';
@@ -29,6 +33,10 @@ const routes = {
   ...tokenRoutes,
   ...slotRoutes,
   ...pachinkoRoutes,
+  ...blackjackRoutes,
+  ...crossingRoutes,
+  ...crashRoutes,
+  ...duckRaceRoutes,
   ...statsRoutes,
   ...betRoutes,
   ...rgpdRoutes,

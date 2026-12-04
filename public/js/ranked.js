@@ -4,7 +4,7 @@ App.ready.then(async (user) => {
   const { esc, fmtDate } = App;
   const SOURCE_LABELS = {
     session: 'Session déclarée',
-    slot: 'Gain machine à sous',
+    slot: 'Gain au casino',
     bet: 'Pari gagné',
     bonus: 'Bonus',
   };

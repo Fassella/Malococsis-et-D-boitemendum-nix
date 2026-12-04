@@ -3415,7 +3415,7 @@ body.konami-image > img {
 
 .game-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
   gap: var(--s-2);
   margin-bottom: var(--s-3);
 }
@@ -3549,5 +3549,453 @@ body.konami-image > img {
   }
   .game-side .machine-controls .auto-btn {
     flex: 1;
+  }
+}
+
+/* ---------- Jeux ajoutés : blackjack, grosse vague, traversée, canards (js/casino-kit.js) ---------- */
+.game-side .stake-chip:disabled,
+.game-side .stake-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.game-side .auto-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Blackjack du lagon (js/blackjack.js) */
+.bj-table {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: 24rem;
+  padding: var(--s-3);
+  border: 2px solid #2f4275;
+  border-radius: 120px 120px 14px 14px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(46, 196, 182, 0.28), transparent 60%),
+    linear-gradient(#0f3b4a, #0d1a3a);
+}
+.bj-hand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-2);
+}
+.bj-label {
+  margin: 0;
+  color: #c9d2ea;
+  font: 700 0.8rem var(--font-title);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.bj-total {
+  display: inline-block;
+  min-width: 2.2rem;
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 99px;
+  background: var(--gold);
+  color: var(--navy);
+  font-size: 0.9rem;
+  text-align: center;
+}
+.bj-total:empty {
+  display: none;
+}
+.bj-motto {
+  margin: 0;
+  color: rgba(234, 197, 49, 0.75);
+  font: 700 0.72rem var(--font-title);
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.bj-cards {
+  display: flex;
+  justify-content: center;
+  min-height: 7.4rem;
+}
+.bj-card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 5.2rem;
+  height: 7.4rem;
+  margin-left: -1.6rem;
+  border-radius: 10px;
+  background: #fbfaf7;
+  color: var(--navy);
+  fill: var(--navy);
+  box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.7);
+  animation: bj-deal 0.35s ease-out backwards;
+}
+.bj-card:first-child {
+  margin-left: 0;
+}
+.bj-card.is-red {
+  color: #d1495b;
+  fill: #d1495b;
+}
+.bj-corner {
+  position: absolute;
+  top: 0.35rem;
+  left: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font: 800 1.05rem/1 var(--font-title);
+}
+.bj-corner svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.bj-corner.is-bottom {
+  top: auto;
+  left: auto;
+  right: 0.45rem;
+  bottom: 0.35rem;
+  transform: rotate(180deg);
+}
+.bj-pip {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+.bj-card.is-back {
+  border: 3px solid #fbfaf7;
+  background:
+    url('../assets/brandak/moon-white.webp') center / 2.2rem no-repeat,
+    repeating-linear-gradient(45deg, #152751 0 6px, #1f47ac 6px 12px);
+}
+@keyframes bj-deal {
+  from {
+    opacity: 0;
+    transform: translate(3rem, -4rem) rotate(12deg);
+  }
+}
+.bj-actions {
+  margin-top: var(--s-2);
+}
+.bj-actions .auto-btn {
+  flex: 1;
+}
+.paytable .bj-rules li {
+  display: block;
+}
+@media (max-width: 480px) {
+  .bj-card {
+    width: 4.2rem;
+    height: 6rem;
+    margin-left: -1.9rem;
+  }
+  .bj-cards {
+    min-height: 6rem;
+  }
+}
+
+/* La grosse vague (js/wave.js) */
+.wave-board {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid #2f4275;
+  border-radius: 12px;
+  background: #0d1a3a;
+}
+.wave-board canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8 / 5;
+}
+.wave-mult {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fff;
+  font: 900 clamp(2rem, 7vw, 3.4rem) var(--font-title);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+.wave-board.is-wipeout {
+  animation: wave-shake 0.5s ease-out;
+}
+.wave-board.is-wipeout .wave-mult {
+  color: #ff8a80;
+}
+@keyframes wave-shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+.spin-btn.is-cashout {
+  background: linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0)) #2ec4b6;
+  box-shadow:
+    0 6px 0 #1a7f76,
+    0 12px 22px -8px rgba(0, 0, 0, 0.6);
+}
+.wave-chip {
+  background: #26345f;
+  color: #c9d2ea;
+}
+.wave-chip.is-high {
+  background: #2ec4b6;
+  color: var(--navy);
+}
+
+/* La traversée de la tortue (js/turtle.js) */
+.turtle-board {
+  overflow-x: auto;
+  border: 2px solid #2f4275;
+  border-radius: 12px;
+  background: #0d1a3a;
+  scrollbar-color: #3a4c7f transparent;
+}
+.turtle-track {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(2.9rem, 1fr);
+  min-width: 34rem;
+  height: 22rem;
+}
+.turtle-cell {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 0.6rem;
+  overflow: hidden;
+}
+.turtle-cell.is-beach {
+  background: linear-gradient(90deg, #e9d3a6, #d9bd85);
+  color: var(--navy);
+}
+.turtle-cell.is-sea {
+  background: linear-gradient(90deg, #1f47ac, #152751);
+  color: #fff;
+}
+.turtle-cell > span:not(.turtle-mult) {
+  font: 800 0.7rem var(--font-title);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  margin-bottom: auto;
+  margin-top: 0.6rem;
+}
+.turtle-lane {
+  background: #17306b;
+  border-left: 2px dashed rgba(255, 255, 255, 0.18);
+}
+.turtle-lane:nth-child(odd) {
+  background: #1a3676;
+}
+.turtle-mult {
+  position: relative;
+  z-index: 1;
+  padding: 0.15rem 0.35rem;
+  border-radius: 99px;
+  background: #26345f;
+  color: #c9d2ea;
+  font: 800 0.7rem var(--font-title);
+  white-space: nowrap;
+}
+.turtle-lane.is-next .turtle-mult {
+  background: var(--gold);
+  color: var(--navy);
+}
+.turtle-lane.is-passed {
+  background: #1d7a46;
+}
+.turtle-lane.is-passed .turtle-mult {
+  background: #4ade80;
+  color: var(--navy);
+}
+/* Les jet-skis ne roulent que dans les couloirs pas encore franchis. */
+.turtle-traffic {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1.6rem;
+  margin-left: -0.8rem;
+  animation: turtle-traffic var(--speed) linear var(--delay) infinite;
+}
+.turtle-lane.is-passed .turtle-traffic,
+.turtle-lane.is-current .turtle-traffic {
+  display: none;
+}
+.turtle-lane.is-crash .turtle-traffic {
+  display: block;
+  animation: turtle-crash 0.45s ease-in forwards;
+}
+.turtle-lane.is-crash {
+  background: #7f1414;
+}
+@keyframes turtle-traffic {
+  from {
+    transform: translateY(-4rem);
+  }
+  to {
+    transform: translateY(24rem);
+  }
+}
+@keyframes turtle-crash {
+  from {
+    transform: translateY(-4rem);
+  }
+  to {
+    transform: translateY(8rem);
+  }
+}
+.turtle-hero {
+  position: absolute;
+  top: calc(50% - 2.4rem);
+  width: 3.2rem;
+  transform: translateX(-50%);
+  transition: left 0.35s ease-out;
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.45));
+}
+.turtle-hero.is-hit {
+  animation: turtle-hit 0.6s 0.35s ease-in forwards;
+}
+.turtle-hero.is-home {
+  animation: turtle-home 0.8s ease-out;
+}
+@keyframes turtle-hit {
+  to {
+    opacity: 0.15;
+    transform: translateX(-50%) rotate(200deg) scale(0.6);
+  }
+}
+@keyframes turtle-home {
+  50% {
+    transform: translateX(-50%) scale(1.35);
+  }
+}
+
+/* La course des canards (js/ducks.js) */
+.duck-river {
+  position: relative;
+  padding: 0.6rem 3.2rem 0.6rem 0.6rem;
+  border: 2px solid #2f4275;
+  border-radius: 12px;
+  background: repeating-linear-gradient(90deg, #17306b 0 46px, #1a3676 46px 92px);
+}
+.duck-lanes {
+  display: grid;
+  gap: 0.35rem;
+}
+.duck-lane {
+  position: relative;
+  height: 3.3rem;
+  border-bottom: 2px dashed rgba(255, 255, 255, 0.15);
+}
+.duck-lane-name {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.25rem;
+  color: rgba(201, 210, 234, 0.55);
+  font: 700 0.7rem var(--font-title);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.duck {
+  position: absolute;
+  left: 0;
+  top: 0.2rem;
+  width: 3.4rem;
+  will-change: transform;
+}
+.duck.is-mine {
+  filter: drop-shadow(0 0 6px rgba(234, 197, 49, 0.95));
+}
+.duck.is-winner svg {
+  animation: duck-win 0.5s ease-out 3;
+}
+@keyframes duck-win {
+  50% {
+    transform: translateY(-8px) rotate(-8deg) scale(1.15);
+  }
+}
+.duck-finish {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 2.8rem;
+  display: grid;
+  place-items: center;
+  border-radius: 0 10px 10px 0;
+  background:
+    repeating-conic-gradient(#fff 0 25%, #0d1a3a 0 50%) left / 0.6rem 0.6rem repeat-y,
+    linear-gradient(90deg, #1f47ac, #152751);
+  background-size:
+    0.6rem 0.6rem,
+    100% 100%;
+}
+.duck-finish span {
+  color: #fff;
+  font: 800 0.7rem var(--font-title);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  writing-mode: vertical-rl;
+}
+.duck-picks {
+  margin: 0 0 var(--s-3);
+  padding: 0;
+  border: 0;
+}
+.duck-pick-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+.duck-pick {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 40px;
+  padding: 0 0.6rem;
+  border: 1.5px solid #3a4c7f;
+  border-radius: 99px;
+  background: #1d3266;
+  color: #fff;
+  font: 700 0.85rem var(--font-title);
+  cursor: pointer;
+}
+.duck-pick[aria-pressed='true'] {
+  border-color: var(--gold-dark);
+  background: var(--gold);
+  color: var(--navy);
+}
+.duck-pick:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.duck-dot {
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 1.5px solid #0d1a3a;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bj-card,
+  .turtle-traffic,
+  .turtle-hero,
+  .duck.is-winner svg,
+  .wave-board.is-wipeout {
+    animation: none;
   }
 }

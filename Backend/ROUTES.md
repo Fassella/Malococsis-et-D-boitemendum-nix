@@ -135,6 +135,36 @@ La bille rebondit sur 12 rangées de clous (gauche ou droite à pile ou face, ti
 
 Anti-spam (machine à sous et pachinko ensemble) : 30 parties d'affilée, puis 4 par seconde et par joueur. Au-delà : `429 { error }`.
 
+## Blackjack, grosse vague, traversée, course de canards
+
+Jeux fictifs en jetons virtuels. Mise : entier de 1 à 1 000 000. Le serveur tire tout (cartes, point de chute, couloirs, ordre d'arrivée) ; le front n'anime que le résultat. Les parties en plusieurs coups sont gardées en base (table `casino_rounds`, une par joueur et par jeu, effacée en fin de partie) car sur Vercel deux requêtes peuvent tomber sur deux instances. Relancer une partie abandonnée la perd (la mise était déjà débitée). Le `GET` de chaque jeu renvoie ses règles et, si on est connecté, `round` : la partie en cours, pour la reprendre après un rechargement.
+
+Toute fin de partie renvoie `{ win, balance, rankPointsEarned, rank, disclaimer }` en plus des champs du jeu. Points Ranked seulement si le gain vaut au moins 2 × la mise. Mouvements de jetons : raison `slot` (affichée « Casino »).
+
+| Route | Corps | Réponse |
+|---|---|---|
+| `GET /api/blackjack` | | `{ minBet, maxBet, dealerStandsOn, blackjackPays, round }` |
+| `POST /api/blackjack/deal` 🔒 | `{ "bet": 10 }` | main : `{ status: "playing" \| "done", bet, staked, player, playerTotal, dealer, dealerTotal, canDouble, balance }` |
+| `POST /api/blackjack/hit` 🔒 | | main (terminée d'office à 21 ou plus) |
+| `POST /api/blackjack/stand` 🔒 | | main terminée + `result` |
+| `POST /api/blackjack/double` 🔒 | | main terminée + `result` (mise doublée, une carte) |
+| `GET /api/crash` | | `{ growth, maxMultiplier, rtp, round: { status: "riding", elapsedMs, multiplier } \| { status: "crashed", crashPoint } \| null }` |
+| `POST /api/crash/start` 🔒 | `{ "bet": 10 }` | `{ status: "riding", bet, elapsedMs, multiplier, balance }` |
+| `POST /api/crash/cashout` 🔒 | | `{ status: "cashed", multiplier, crashPoint, win, ... }` ou `{ status: "crashed", crashPoint, crashAtMs, win: 0, ... }` |
+| `GET /api/crossing` | | `{ lanes, survivePct, multipliers, rtp, round }` |
+| `POST /api/crossing/start` 🔒 | `{ "bet": 10 }` | `{ status: "playing", bet, lane: 0, multiplier, nextMultiplier, cashout, balance }` |
+| `POST /api/crossing/step` 🔒 | | `playing` (couloir franchi), `hit` (+ `hitLane`, mise perdue) ou `cashed` (10e couloir) |
+| `POST /api/crossing/cashout` 🔒 | | `{ status: "cashed", lane, multiplier, win, ... }` (400 si aucun couloir franchi) |
+| `GET /api/duckrace` | | `{ ducks: [{ id, name, color }], payout, rtp }` |
+| `POST /api/duckrace/race` 🔒 | `{ "bet": 10, "duck": 2 }` | `{ bet, duck, order, winner, win, balance, ... }` |
+
+- **Blackjack** : sabot sans fin (chaque carte tirée parmi 52), couleurs `coquillage`, `vague`, `etoile`, `ancre`. La banque tire jusqu'à 16 et reste sur tous les 17. Blackjack payé 3 pour 2 (gain 2,5 × la mise), victoire 2 ×, égalité mise rendue. Doubler seulement sur 2 cartes. Pas de split ni d'assurance. Tant que la main est en cours, `dealer` ne contient que la carte visible. `result` : `blackjack`, `win`, `dealer-bust`, `push`, `lose`, `bust`.
+- **Grosse vague** (crash) : multiplicateur = e^(0,12 × secondes) arrondi au centième inférieur (×2 vers 5,8 s, ×10 vers 19 s). Point de chute tiré au départ : P(chute après ×m) = 0,96 / m, plafonné à ×100 ; 4 % des vagues tombent à ×1,00. L'heure du serveur fait foi à l'encaissement. Le front interroge `GET /api/crash` une fois par seconde pour savoir si la vague est tombée (lecture seule).
+- **Traversée de la tortue** : 10 couloirs, 75 % de chances de passer chacun, multiplicateur après k couloirs = 0,96 / 0,75^k (×1,28 → ×17,04). Le 10e couloir encaisse d'office.
+- **Course de canards** : 6 canards, ordre d'arrivée tiré au hasard ; le bon canard paie 5,7 × la mise (RTP 95 %).
+
+Anti-spam : chaque coup (distribuer, carte, avancer, encaisser…) compte comme une partie, sauf le `GET /api/crash` de suivi.
+
 ## Espace Surfrider (admin) 🔒
 
 Réservé aux comptes `admin` (403 sinon). Filtres facultatifs sur les deux routes : `?from=AAAA-MM-JJ&to=AAAA-MM-JJ&spot_id=N`.

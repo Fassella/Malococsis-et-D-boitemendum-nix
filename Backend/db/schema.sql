@@ -87,3 +87,13 @@ CREATE TABLE IF NOT EXISTS rank_points (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_rank_points_user ON rank_points(user_id);
+
+-- Parties en cours des jeux en plusieurs coups (blackjack, traversée, grosse vague), voir rounds.js.
+-- Une ligne par joueur et par jeu, effacée à la fin de la partie. state : JSON propre à chaque jeu.
+CREATE TABLE IF NOT EXISTS casino_rounds (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  game TEXT NOT NULL CHECK (game IN ('blackjack', 'crossing', 'crash')),
+  state TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, game)
+);

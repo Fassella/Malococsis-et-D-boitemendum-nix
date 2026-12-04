@@ -36,7 +36,7 @@
   const WATER_LABELS = { 1: 'Très sale', 2: 'Sale', 3: 'Moyenne', 4: 'Propre', 5: 'Très propre' };
   const REASON_LABELS = {
     session: 'Session déclarée',
-    slot: 'Machine à sous',
+    slot: 'Casino',
     bet: 'Pari',
     bonus: 'Bonus',
   };

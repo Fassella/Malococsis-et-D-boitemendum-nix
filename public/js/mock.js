@@ -253,6 +253,70 @@
     if (!ok) fail(400, 'Captcha incorrect : demandez-en un nouveau');
   }
 
+
+  /* ---------- Jeux en plusieurs coups (même contrat que Backend/blackjack.js, crossing.js, crash.js, duckrace.js) ---------- */
+  const CARD_RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  const CARD_SUITS = ['coquillage', 'vague', 'etoile', 'ancre'];
+  const drawCard = () => {
+    const n = Math.floor(Math.random() * 52);
+    return { rank: CARD_RANKS[n % 13], suit: CARD_SUITS[Math.floor(n / 13)] };
+  };
+  function handTotal(cards) {
+    let total = 0;
+    let aces = 0;
+    for (const { rank } of cards) {
+      if (rank === 'A') {
+        total += 11;
+        aces++;
+      } else total += ['J', 'Q', 'K'].includes(rank) ? 10 : Number(rank);
+    }
+    while (total > 21 && aces > 0) {
+      total -= 10;
+      aces--;
+    }
+    return total;
+  }
+  const isBlackjack = (cards) => cards.length === 2 && handTotal(cards) === 21;
+  function bjOutcome(player, dealer, staked) {
+    const p = handTotal(player);
+    const d = handTotal(dealer);
+    if (p > 21) return { result: 'bust', win: 0 };
+    if (isBlackjack(player) && !isBlackjack(dealer)) return { result: 'blackjack', win: Math.floor(staked * 2.5) };
+    if (isBlackjack(dealer) && !isBlackjack(player)) return { result: 'lose', win: 0 };
+    if (d > 21) return { result: 'dealer-bust', win: staked * 2 };
+    if (p > d) return { result: 'win', win: staked * 2 };
+    if (p === d) return { result: 'push', win: staked };
+    return { result: 'lose', win: 0 };
+  }
+  function bjView(st, done) {
+    const dealer = done ? st.dealer : st.dealer.slice(0, 1);
+    return {
+      status: done ? 'done' : 'playing',
+      bet: st.bet,
+      staked: st.staked,
+      player: st.player,
+      playerTotal: handTotal(st.player),
+      dealer,
+      dealerTotal: handTotal(dealer),
+      canDouble: !done && st.player.length === 2,
+    };
+  }
+  const CROSSING = {
+    lanes: 10,
+    survivePct: 75,
+    multipliers: Array.from({ length: 10 }, (_, i) => Math.floor(96 / 0.75 ** (i + 1)) / 100),
+    rtp: 96,
+  };
+  const crashMultAt = (ms) => Math.floor(100 * Math.exp((0.12 * Math.max(0, ms)) / 1000)) / 100;
+  const DUCKS = [
+    { id: 0, name: 'Écume', color: '#EAC531' },
+    { id: 1, name: 'Corail', color: '#ff7a59' },
+    { id: 2, name: 'Lagon', color: '#2ec4b6' },
+    { id: 3, name: 'Marée', color: '#1F47AC' },
+    { id: 4, name: 'Galet', color: '#b9bfcd' },
+    { id: 5, name: 'Algue', color: '#4ade80' },
+  ];
+
   /* ---------- Routes ---------- */
   async function handle(method, fullPath, body) {
     await new Promise((r) => setTimeout(r, 80)); // latence simulée
@@ -517,6 +581,169 @@
         db.tokens.push({ user_id: me.id, amount: -cost, reason: 'slot', created_at: now() });
         if (totalWin) db.tokens.push({ user_id: me.id, amount: totalWin, reason: 'slot', created_at: now() });
         out = { bet, balls, cost, drops, totalWin, balance: balance(db, me.id), rankPointsEarned: 0, disclaimer: DISCLAIMER };
+        break;
+      }
+
+      // Blackjack, traversée, grosse vague, course de canards : parties gardées dans db.rounds.
+      case 'GET /api/blackjack': {
+        const st = me && (db.rounds || {})[`${me.id}:blackjack`];
+        out = { minBet: 1, dealerStandsOn: 17, blackjackPays: 1.5, round: st ? bjView(st, false) : null, disclaimer: DISCLAIMER };
+        break;
+      }
+      case 'POST /api/blackjack/deal':
+      case 'POST /api/blackjack/hit':
+      case 'POST /api/blackjack/stand':
+      case 'POST /api/blackjack/double': {
+        needAuth();
+        db.rounds = db.rounds || {};
+        const key = `${me.id}:blackjack`;
+        let st = db.rounds[key];
+        const action = path.split('/').pop();
+        if (action === 'deal') {
+          const bet = body.bet;
+          if (!(Number.isInteger(bet) && bet >= 1)) fail(400, 'Mise invalide');
+          if (balance(db, me.id) < bet) fail(400, 'Solde insuffisant');
+          db.tokens.push({ user_id: me.id, amount: -bet, reason: 'slot', created_at: now() });
+          st = { bet, staked: bet, player: [drawCard(), drawCard()], dealer: [drawCard(), drawCard()] };
+        } else if (!st) {
+          fail(404, 'Aucune main en cours : distribuez d’abord');
+        }
+        if (action === 'hit') st.player.push(drawCard());
+        if (action === 'double') {
+          if (st.player.length !== 2) fail(400, 'On ne double que sur les 2 premières cartes');
+          if (balance(db, me.id) < st.bet) fail(400, 'Solde insuffisant');
+          db.tokens.push({ user_id: me.id, amount: -st.bet, reason: 'slot', created_at: now() });
+          st.staked = st.bet * 2;
+          st.player.push(drawCard());
+        }
+        const done =
+          action === 'stand' ||
+          action === 'double' ||
+          handTotal(st.player) >= 21 ||
+          (action === 'deal' && (isBlackjack(st.player) || isBlackjack(st.dealer)));
+        if (!done) {
+          db.rounds[key] = st;
+          out = { ...bjView(st, false), balance: balance(db, me.id) };
+          break;
+        }
+        delete db.rounds[key];
+        if (handTotal(st.player) <= 21) while (handTotal(st.dealer) < 17) st.dealer.push(drawCard());
+        const { result, win } = bjOutcome(st.player, st.dealer, st.staked);
+        if (win) db.tokens.push({ user_id: me.id, amount: win, reason: 'slot', created_at: now() });
+        out = { ...bjView(st, true), result, win, balance: balance(db, me.id), rankPointsEarned: 0, disclaimer: DISCLAIMER };
+        break;
+      }
+
+      case 'GET /api/crossing': {
+        const st = me && (db.rounds || {})[`${me.id}:crossing`];
+        out = {
+          ...CROSSING,
+          round: st ? { status: 'playing', ...st, multiplier: st.lane ? CROSSING.multipliers[st.lane - 1] : 0, nextMultiplier: CROSSING.multipliers[st.lane], cashout: st.lane ? Math.floor(st.bet * CROSSING.multipliers[st.lane - 1]) : 0 } : null,
+          disclaimer: DISCLAIMER,
+        };
+        break;
+      }
+      case 'POST /api/crossing/start':
+      case 'POST /api/crossing/step':
+      case 'POST /api/crossing/cashout': {
+        needAuth();
+        db.rounds = db.rounds || {};
+        const key = `${me.id}:crossing`;
+        const action = path.split('/').pop();
+        let st = db.rounds[key];
+        const M = CROSSING.multipliers;
+        const view = (status) => ({
+          status,
+          bet: st.bet,
+          lane: st.lane,
+          multiplier: st.lane ? M[st.lane - 1] : 0,
+          nextMultiplier: status === 'playing' ? M[st.lane] : null,
+          cashout: st.lane ? Math.floor(st.bet * M[st.lane - 1]) : 0,
+        });
+        if (action === 'start') {
+          const bet = body.bet;
+          if (!(Number.isInteger(bet) && bet >= 1)) fail(400, 'Mise invalide');
+          if (balance(db, me.id) < bet) fail(400, 'Solde insuffisant');
+          db.tokens.push({ user_id: me.id, amount: -bet, reason: 'slot', created_at: now() });
+          st = db.rounds[key] = { bet, lane: 0 };
+          out = { ...view('playing'), balance: balance(db, me.id) };
+          break;
+        }
+        if (!st) fail(404, 'Aucune traversée en cours');
+        if (action === 'cashout' && st.lane === 0) fail(400, 'Franchissez au moins un couloir avant d’encaisser');
+        if (action === 'step' && Math.random() * 100 >= CROSSING.survivePct) {
+          delete db.rounds[key];
+          out = { ...view('hit'), hitLane: st.lane + 1, win: 0, balance: balance(db, me.id), rankPointsEarned: 0 };
+          break;
+        }
+        if (action === 'step') st.lane++;
+        if (action === 'step' && st.lane < CROSSING.lanes) {
+          out = view('playing');
+          break;
+        }
+        delete db.rounds[key];
+        const win = Math.floor(st.bet * M[st.lane - 1]);
+        db.tokens.push({ user_id: me.id, amount: win, reason: 'slot', created_at: now() });
+        out = { ...view('cashed'), win, balance: balance(db, me.id), rankPointsEarned: 0, disclaimer: DISCLAIMER };
+        break;
+      }
+
+      case 'GET /api/crash': {
+        const st = me && (db.rounds || {})[`${me.id}:crash`];
+        let round = null;
+        if (st) {
+          const elapsedMs = Date.now() - st.startedAt;
+          const multiplier = crashMultAt(elapsedMs);
+          round =
+            multiplier >= st.crashPoint
+              ? { status: 'crashed', bet: st.bet, crashPoint: st.crashPoint }
+              : { status: 'riding', bet: st.bet, elapsedMs, multiplier };
+        }
+        out = { growth: 0.12, maxMultiplier: 100, rtp: 96, minBet: 1, round, disclaimer: DISCLAIMER };
+        break;
+      }
+      case 'POST /api/crash/start': {
+        needAuth();
+        const bet = body.bet;
+        if (!(Number.isInteger(bet) && bet >= 1)) fail(400, 'Mise invalide');
+        if (balance(db, me.id) < bet) fail(400, 'Solde insuffisant');
+        db.tokens.push({ user_id: me.id, amount: -bet, reason: 'slot', created_at: now() });
+        const crashPoint = Math.min(100, Math.max(1, Math.floor(96 / (1 - Math.random())) / 100));
+        db.rounds = db.rounds || {};
+        db.rounds[`${me.id}:crash`] = { bet, startedAt: Date.now(), crashPoint };
+        out = { status: 'riding', bet, elapsedMs: 0, multiplier: 1, balance: balance(db, me.id) };
+        break;
+      }
+      case 'POST /api/crash/cashout': {
+        needAuth();
+        const key = `${me.id}:crash`;
+        const st = (db.rounds || {})[key] || fail(404, 'Aucune vague en cours');
+        delete db.rounds[key];
+        const multiplier = crashMultAt(Date.now() - st.startedAt);
+        if (multiplier >= st.crashPoint) {
+          out = { status: 'crashed', bet: st.bet, crashPoint: st.crashPoint, win: 0, balance: balance(db, me.id), rankPointsEarned: 0 };
+          break;
+        }
+        const win = Math.floor(st.bet * multiplier);
+        db.tokens.push({ user_id: me.id, amount: win, reason: 'slot', created_at: now() });
+        out = { status: 'cashed', bet: st.bet, multiplier, crashPoint: st.crashPoint, win, balance: balance(db, me.id), rankPointsEarned: 0 };
+        break;
+      }
+
+      case 'GET /api/duckrace':
+        out = { ducks: DUCKS, payout: 5.7, rtp: 95, minBet: 1, disclaimer: DISCLAIMER };
+        break;
+      case 'POST /api/duckrace/race': {
+        needAuth();
+        const { bet, duck } = body;
+        if (!(Number.isInteger(bet) && bet >= 1)) fail(400, 'Mise invalide');
+        if (!(Number.isInteger(duck) && duck >= 0 && duck < DUCKS.length)) fail(400, 'Canard invalide');
+        if (balance(db, me.id) < bet) fail(400, 'Solde insuffisant');
+        const order = DUCKS.map((d) => d.id).sort(() => Math.random() - 0.5);
+        const win = order[0] === duck ? Math.floor(bet * 5.7) : 0;
+        db.tokens.push({ user_id: me.id, amount: -bet, reason: 'slot', created_at: now() });
+        if (win) db.tokens.push({ user_id: me.id, amount: win, reason: 'slot', created_at: now() });
+        out = { bet, duck, order, winner: order[0], win, balance: balance(db, me.id), rankPointsEarned: 0, disclaimer: DISCLAIMER };
         break;
       }
 

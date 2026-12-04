@@ -9,7 +9,7 @@ ENV NODE_ENV=production \
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
-COPY server.js instrument.js auth.js spots.js sessions.js tokens.js slot.js pachinko.js ranked.js stats.js bets.js rgpd.js captcha.js maze.js swagger.js metrics.js openapi.json ./
+COPY server.js instrument.js auth.js spots.js sessions.js tokens.js slot.js pachinko.js rounds.js blackjack.js crossing.js crash.js duckrace.js ranked.js stats.js bets.js rgpd.js captcha.js maze.js swagger.js metrics.js openapi.json ./
 COPY db ./db
 COPY services ./services
 

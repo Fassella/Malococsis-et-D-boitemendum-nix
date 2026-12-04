@@ -7,11 +7,16 @@
     <link rel="icon" href="assets/brandak/moon.webp" type="image/webp" />
     <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/style.css?v=10" />
+    <link rel="stylesheet" href="css/style.css?v=11" />
     <script src="js/api.js" defer></script>
-    <script src="js/common.js?v=8" defer></script>
-    <script src="js/games.js?v=12" defer></script>
+    <script src="js/common.js?v=9" defer></script>
+    <script src="js/games.js?v=13" defer></script>
     <script src="js/pachinko.js?v=6" defer></script>
+    <script src="js/casino-kit.js?v=1" defer></script>
+    <script src="js/blackjack.js?v=1" defer></script>
+    <script src="js/wave.js?v=1" defer></script>
+    <script src="js/turtle.js?v=1" defer></script>
+    <script src="js/ducks.js?v=1" defer></script>
   </head>
   <body>
     <main id="main" class="casino-page">
@@ -58,6 +63,58 @@
         >
           <span class="game-tab-name">Pachinko</span>
           <span class="game-tab-meta">Jusqu'à ×33 · 100 billes</span>
+        </button>
+        <button
+          type="button"
+          class="game-tab"
+          role="tab"
+          id="tab-blackjack"
+          data-panel="blackjack"
+          aria-controls="panel-blackjack"
+          aria-selected="false"
+          tabindex="-1"
+        >
+          <span class="game-tab-name">Blackjack</span>
+          <span class="game-tab-meta">Blackjack payé 3 pour 2</span>
+        </button>
+        <button
+          type="button"
+          class="game-tab"
+          role="tab"
+          id="tab-wave"
+          data-panel="wave"
+          aria-controls="panel-wave"
+          aria-selected="false"
+          tabindex="-1"
+        >
+          <span class="game-tab-name">Grosse vague</span>
+          <span class="game-tab-meta">Encaisse avant la chute</span>
+        </button>
+        <button
+          type="button"
+          class="game-tab"
+          role="tab"
+          id="tab-turtle"
+          data-panel="turtle"
+          aria-controls="panel-turtle"
+          aria-selected="false"
+          tabindex="-1"
+        >
+          <span class="game-tab-name">Traversée</span>
+          <span class="game-tab-meta">Jusqu'à ×17 · 10 couloirs</span>
+        </button>
+        <button
+          type="button"
+          class="game-tab"
+          role="tab"
+          id="tab-ducks"
+          data-panel="ducks"
+          aria-controls="panel-ducks"
+          aria-selected="false"
+          tabindex="-1"
+        >
+          <span class="game-tab-name">Course de canards</span>
+          <span class="game-tab-meta">Bon canard ×5,7</span>
         </button>
         <button
           type="button"
@@ -214,6 +271,207 @@
               <p class="paytable-title">Dernières billes</p>
               <div class="pk-recent" id="pk-recent"></div>
               <p class="pk-rules" id="pk-rules"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="machine  game-panel"
+        id="panel-blackjack"
+        role="tabpanel"
+        aria-labelledby="tab-blackjack"
+        hidden
+      >
+        <header class="machine-top">
+          <img src="assets/brandak/moon-white.webp" alt="" width="40" height="40" />
+          <h2>Blackjack du lagon</h2>
+        </header>
+        <div class="game-layout">
+          <div class="bj-table game-stage">
+            <div class="bj-hand">
+              <p class="bj-label">Banque <output class="bj-total" id="bj-dealer-total"></output></p>
+              <div class="bj-cards" id="bj-dealer" aria-label="Cartes de la banque"></div>
+            </div>
+            <p class="bj-motto" aria-hidden="true">La banque tire jusqu'à 16 et reste à 17 · Blackjack payé 3 pour 2</p>
+            <div class="bj-hand">
+              <div class="bj-cards" id="bj-player" aria-label="Vos cartes"></div>
+              <p class="bj-label">Vous <output class="bj-total" id="bj-player-total"></output></p>
+            </div>
+          </div>
+          <div class="game-side">
+            <div class="stake-bar">
+              <label class="stake-field" for="bj-stake-input">
+                <span class="stake-field-label">Mise</span>
+                <input type="number" class="stake-input" id="bj-stake-input" min="1" step="1" value="5" inputmode="numeric" />
+                <span class="stake-field-unit">jetons</span>
+              </label>
+              <div class="stake-chips" role="group" aria-label="Raccourcis de mise">
+                <button type="button" class="stake-chip" id="bj-half" title="Diviser la mise par 2">÷2</button>
+                <button type="button" class="stake-chip" id="bj-double" title="Doubler la mise">×2</button>
+                <button type="button" class="stake-chip is-max" id="bj-max" title="Miser tout le solde">Max</button>
+              </div>
+            </div>
+            <div class="machine-controls">
+              <button type="button" class="spin-btn" id="bj-deal">Distribuer</button>
+            </div>
+            <div class="machine-controls bj-actions">
+              <button type="button" class="auto-btn" id="bj-hit" disabled>Carte</button>
+              <button type="button" class="auto-btn" id="bj-stand" disabled>Rester</button>
+              <button type="button" class="auto-btn" id="bj-double" disabled>Doubler</button>
+            </div>
+            <p class="machine-msg" id="bj-result" role="status"></p>
+            <div class="paytable">
+              <p class="paytable-title">Règles</p>
+              <ul class="bj-rules">
+                <li>Approchez 21 sans dépasser : <strong>×2</strong></li>
+                <li>Blackjack (as + figure ou 10) : <strong>×2,5</strong></li>
+                <li>Égalité : mise rendue</li>
+                <li>Doubler : mise ×2, une seule carte de plus</li>
+              </ul>
+              <p class="pk-rules">Jeu fictif, jetons virtuels.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="machine  game-panel"
+        id="panel-wave"
+        role="tabpanel"
+        aria-labelledby="tab-wave"
+        hidden
+      >
+        <header class="machine-top">
+          <img src="assets/brandak/moon-white.webp" alt="" width="40" height="40" />
+          <h2>La grosse vague</h2>
+        </header>
+        <div class="game-layout">
+          <div class="wave-board game-stage">
+            <canvas
+              id="wave-canvas"
+              role="img"
+              aria-label="La planche monte sur la vague et le multiplicateur grimpe ; encaissez avant la chute"
+            ></canvas>
+            <output class="wave-mult" id="wave-mult" aria-live="off">×1,00</output>
+          </div>
+          <div class="game-side">
+            <div class="stake-bar">
+              <label class="stake-field" for="wave-stake-input">
+                <span class="stake-field-label">Mise</span>
+                <input type="number" class="stake-input" id="wave-stake-input" min="1" step="1" value="5" inputmode="numeric" />
+                <span class="stake-field-unit">jetons</span>
+              </label>
+              <div class="stake-chips" role="group" aria-label="Raccourcis de mise">
+                <button type="button" class="stake-chip" id="wave-half" title="Diviser la mise par 2">÷2</button>
+                <button type="button" class="stake-chip" id="wave-double" title="Doubler la mise">×2</button>
+                <button type="button" class="stake-chip is-max" id="wave-max" title="Miser tout le solde">Max</button>
+              </div>
+            </div>
+            <div class="machine-controls">
+              <button type="button" class="spin-btn" id="wave-go">Prendre la vague</button>
+            </div>
+            <p class="machine-msg" id="wave-result" role="status"></p>
+            <div class="paytable">
+              <p class="paytable-title">Dernières vagues</p>
+              <div class="pk-recent" id="wave-recent"></div>
+              <p class="pk-rules">
+                Le multiplicateur monte tant que vous restez sur la vague. Encaissez avant la chute,
+                sinon la mise est perdue. RTP théorique 96 %. Jeu fictif, jetons virtuels.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="machine  game-panel"
+        id="panel-turtle"
+        role="tabpanel"
+        aria-labelledby="tab-turtle"
+        hidden
+      >
+        <header class="machine-top">
+          <img src="assets/brandak/moon-white.webp" alt="" width="40" height="40" />
+          <h2>La traversée de la tortue</h2>
+        </header>
+        <div class="game-layout">
+          <div class="turtle-board game-stage">
+            <div class="turtle-track" id="turtle-track"></div>
+          </div>
+          <div class="game-side">
+            <div class="stake-bar">
+              <label class="stake-field" for="turtle-stake-input">
+                <span class="stake-field-label">Mise</span>
+                <input type="number" class="stake-input" id="turtle-stake-input" min="1" step="1" value="5" inputmode="numeric" />
+                <span class="stake-field-unit">jetons</span>
+              </label>
+              <div class="stake-chips" role="group" aria-label="Raccourcis de mise">
+                <button type="button" class="stake-chip" id="turtle-half" title="Diviser la mise par 2">÷2</button>
+                <button type="button" class="stake-chip" id="turtle-double" title="Doubler la mise">×2</button>
+                <button type="button" class="stake-chip is-max" id="turtle-max" title="Miser tout le solde">Max</button>
+              </div>
+            </div>
+            <div class="machine-controls">
+              <button type="button" class="spin-btn" id="turtle-go">Partir</button>
+              <button type="button" class="auto-btn" id="turtle-cash" disabled>Encaisser</button>
+            </div>
+            <p class="machine-msg" id="turtle-result" role="status"></p>
+            <div class="paytable">
+              <p class="paytable-title">Règles</p>
+              <p class="pk-rules" id="turtle-rules">
+                La bébé tortue rejoint le large en traversant les couloirs de jet-skis. Chaque couloir
+                franchi fait monter le multiplicateur : encaissez quand vous voulez, mais si un jet-ski
+                la touche, la mise est perdue. Jeu fictif, jetons virtuels.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="machine  game-panel"
+        id="panel-ducks"
+        role="tabpanel"
+        aria-labelledby="tab-ducks"
+        hidden
+      >
+        <header class="machine-top">
+          <img src="assets/brandak/moon-white.webp" alt="" width="40" height="40" />
+          <h2>La course des canards</h2>
+        </header>
+        <div class="game-layout">
+          <div class="duck-river game-stage">
+            <div class="duck-lanes" id="duck-lanes"></div>
+            <div class="duck-finish" aria-hidden="true"><span>Océan</span></div>
+          </div>
+          <div class="game-side">
+            <div class="stake-bar">
+              <label class="stake-field" for="ducks-stake-input">
+                <span class="stake-field-label">Mise</span>
+                <input type="number" class="stake-input" id="ducks-stake-input" min="1" step="1" value="5" inputmode="numeric" />
+                <span class="stake-field-unit">jetons</span>
+              </label>
+              <div class="stake-chips" role="group" aria-label="Raccourcis de mise">
+                <button type="button" class="stake-chip" id="ducks-half" title="Diviser la mise par 2">÷2</button>
+                <button type="button" class="stake-chip" id="ducks-double" title="Doubler la mise">×2</button>
+                <button type="button" class="stake-chip is-max" id="ducks-max" title="Miser tout le solde">Max</button>
+              </div>
+            </div>
+            <fieldset class="duck-picks">
+              <legend class="stake-field-label">Votre canard</legend>
+              <div class="duck-pick-list" id="duck-picks"></div>
+            </fieldset>
+            <div class="machine-controls">
+              <button type="button" class="spin-btn" id="ducks-go">Lâcher les canards</button>
+            </div>
+            <p class="machine-msg" id="ducks-result" role="status"></p>
+            <div class="paytable">
+              <p class="paytable-title">Règles</p>
+              <p class="pk-rules" id="ducks-rules">
+                Six canards en plastique descendent la rivière jusqu'à l'océan. Si le vôtre arrive
+                premier, vous gagnez 5,7 fois la mise. Jeu fictif, jetons virtuels.
+              </p>
             </div>
           </div>
         </div>
