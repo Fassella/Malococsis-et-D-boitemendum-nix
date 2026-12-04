@@ -8,6 +8,59 @@ App.ready.then(async () => {
   const alertBox = $('alert');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* ---------- Onglets des jeux (un seul jeu affiché à la fois) ---------- */
+  const tabs = [...document.querySelectorAll('.game-tab')];
+  function showGame(id, focus = false) {
+    tabs.forEach((tab) => {
+      const on = tab.dataset.panel === id;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+      $(`panel-${tab.dataset.panel}`).hidden = !on;
+      if (on && focus) tab.focus();
+    });
+    try {
+      localStorage.setItem('casino-tab', id);
+    } catch (_) {
+      /* stockage indisponible : on ne retient pas l'onglet */
+    }
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => showGame(tab.dataset.panel));
+    tab.addEventListener('keydown', (e) => {
+      const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      showGame(tabs[(i + step + tabs.length) % tabs.length].dataset.panel, true);
+    });
+  });
+  let savedTab = null;
+  try {
+    savedTab = localStorage.getItem('casino-tab');
+  } catch (_) {
+    /* stockage indisponible */
+  }
+  const wanted = [location.hash.slice(1), savedTab].find((id) => tabs.some((t) => t.dataset.panel === id));
+  showGame(wanted || 'slot');
+
+  /* ---------- Solde en grand dans l'en-tête ---------- */
+  let heroValue = null;
+  function setHero(n) {
+    const delta = heroValue === null ? 0 : n - heroValue;
+    heroValue = n;
+    $('hero-balance').textContent = Number(n).toLocaleString('fr-FR');
+    if (delta > 0 && !reduced) {
+      const el = $('hero-delta');
+      el.textContent = `+${delta.toLocaleString('fr-FR')}`;
+      el.classList.remove('is-shown');
+      void el.offsetWidth; // relance l'animation
+      el.classList.add('is-shown');
+      $('hero-balance').classList.remove('is-bump');
+      void $('hero-balance').offsetWidth;
+      $('hero-balance').classList.add('is-bump');
+    }
+  }
+  document.addEventListener('tokens:change', (e) => setHero(e.detail));
+
   /* ---------- Symboles (SVG dessinés, couleurs du pack) ---------- */
   const N = '#152751',
     G = '#EAC531',
@@ -210,7 +263,9 @@ App.ready.then(async () => {
   const LOOPS = 5;
   const strips = [...document.querySelectorAll('.reel .strip')];
   const shown = [0, 1, 2].map((i) => (i * 2) % ORDER.length);
-  const cellHeight = () => strips[0].querySelector('.cell').getBoundingClientRect().height || 80;
+  // Lu dans le CSS (--cell) : reste juste même quand l'onglet de la machine est masqué.
+  const cellHeight = () =>
+    parseFloat(getComputedStyle(document.querySelector('.reels')).getPropertyValue('--cell')) || 84;
   // La case d'indice `index` dans la bande s'affiche sur la ligne du milieu.
   function place(strip, index, ms) {
     strip.style.transition = ms ? `transform ${ms}ms cubic-bezier(.15,.75,.25,1)` : 'none';
@@ -602,6 +657,7 @@ App.ready.then(async () => {
     const t = await App.refreshTokens();
     if (!t) return;
     currentBalance = t.balance;
+    setHero(t.balance);
     if (!spinning) lcd('lcd-credits', t.balance);
     $('history').innerHTML = t.history.length
       ? `<div class="table-wrap"><table class="compact">
