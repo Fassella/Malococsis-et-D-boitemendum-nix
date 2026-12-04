@@ -186,15 +186,56 @@
   }
 
   function renderFooter() {
+    const shareUrl = encodeURIComponent(location.href);
+    const shareText = encodeURIComponent(
+      `${document.title || 'SurfWatch · Nuit de l’Info 2026'} — Suivi citoyen de la qualité de l’eau`,
+    );
+    const shareCombined = encodeURIComponent(
+      `${document.title || 'SurfWatch · Nuit de l’Info 2026'} ${location.href}`,
+    );
     const footer = document.createElement('footer');
     footer.className = 'site-footer';
     footer.innerHTML = `<div class="inner">
       <span class="n2i"><img src="assets/brandak/lockup-2026.webp" alt="La Nuit de l'Info 2026" width="121" height="48" loading="lazy">
-        <span>Surfrider, suivi des sessions de surf. Prototype réalisé par l'équipe SurfWatch<br>pendant la Nuit de l'Info 2026, pour le défi Surfrider Foundation.</span></span>
-      <span><a href="privacy.html">Confidentialité &amp; mentions légales</a> · <button type="button" class="link-btn" id="consent-prefs">Préférences de stockage</button></span>
+        <span>SurfWatch · Suivi des sessions de surf. Prototype réalisé par l'équipe <strong>Malococsis</strong><br>pendant la Nuit de l'Info 2026 (indépendant de Surfrider Foundation Europe).</span></span>
+      <div class="share-bar" aria-label="Partager cette page sans traceur">
+        <span class="share-label">Partager :</span>
+        <a class="share-btn" href="https://bsky.app/intent/compose?text=${shareCombined}" target="_blank" rel="noopener noreferrer" aria-label="Partager sur Bluesky">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 10.8c-1.1-2.1-4-6-6.7-7.9C2.7 1.1 1.7 1.4 1.1 1.7.4 2 .2 3.1.2 3.8c0 .7.4 5.7.6 6.5.8 2.8 3.7 3.7 6.3 3.3-4.6.7-5.8 3.2-3.3 5.7 4.7 4.7 6.9-1.2 7.5-2.8l.7-1.9.7 1.9c.6 1.6 2.8 7.5 7.5 2.8 2.5-2.5 1.3-5-3.3-5.7 2.6.4 5.5-.5 6.3-3.3.2-.8.6-5.8.6-6.5 0-.7-.2-1.8-.9-2.1-.6-.3-1.6-.6-4.2 1.2-2.7 1.9-5.6 5.8-6.7 7.9Z"/></svg>
+          Bluesky
+        </a>
+        <a class="share-btn" href="https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}" target="_blank" rel="noopener noreferrer" aria-label="Partager sur LinkedIn">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5A2 2 0 1 0 5.26 7.5 2 2 0 0 0 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22 14.37 8.22 13.48 9.21 13.02 9.93V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45 13.42 11.78 14.03 11.09 15.07 11.09 16.41 11.09 17.06 12.11 17.06 13.6V19.5H20.44V13.02Z"/></svg>
+          LinkedIn
+        </a>
+        <a class="share-btn" href="https://twitter.com/intent/tweet?url=${shareUrl}&text=${shareText}" target="_blank" rel="noopener noreferrer" aria-label="Partager sur X">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.24 2.25h3.3l-7.22 8.26L22.8 21.75h-6.64l-5.2-6.8-5.95 6.8H1.7l7.73-8.84L1.25 2.25h6.8l4.7 6.22 5.49-6.22Zm-1.16 17.52h1.83L7.08 4.13H5.12l11.96 15.64Z"/></svg>
+          X
+        </a>
+        <button type="button" class="share-btn share-copy" id="share-copy-btn">Copier le lien</button>
+      </div>
+      <div class="footer-links">
+        <a href="mentions-legales.html">Mentions légales</a> ·
+        <a href="privacy.html">Politique de confidentialité</a> ·
+        <a href="audience.html">Statistiques d'audience</a> ·
+        <button type="button" class="link-btn" id="consent-prefs">Préférences de confidentialité</button>
+      </div>
     </div>`;
     document.body.append(footer);
     footer.querySelector('#consent-prefs').addEventListener('click', () => showConsent(true));
+    document.getElementById('open-consent-prefs')?.addEventListener('click', () => showConsent(true));
+    const copyBtn = footer.querySelector('#share-copy-btn');
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        copyBtn.textContent = 'Lien copié !';
+        setTimeout(() => {
+          copyBtn.textContent = 'Copier le lien';
+        }, 1800);
+      } catch (_) {
+        copyBtn.textContent = location.href;
+      }
+    });
   }
 
   /* ---------- Jetons ---------- */
@@ -341,9 +382,11 @@
     }, 300);
   }
 
-  /* ---------- Consentement ----------
-     Aucun traceur ni mesure d'audience. Le seul cookie est celui de connexion (strictement nécessaire).
-     Les choix sont gardés sur l'appareil : brouillons (stockage local) et géolocalisation. */
+  /* ---------- Consentement CNIL ----------
+     Aucun cookie publicitaire ni traceur tiers.
+     - Cookie sid : strictement nécessaire à la connexion (hors consentement).
+     - Mesure d'audience interne (POST /api/audience/hit) : sans cookie, sans IP, exemptée CNIL, avec droit d'opposition.
+     - Brouillons locaux et géolocalisation navigateur : soumis à consentement préalable. */
   const CONSENT_KEY = 'surfwatch-consent';
   const DRAFT_KEY = 'surfwatch-draft';
   function getConsent() {
@@ -357,6 +400,7 @@
     const c = {
       drafts: false,
       geoloc: false,
+      audience: true,
       ...getConsent(),
       ...changes,
       date: new Date().toISOString(),
@@ -366,31 +410,56 @@
     return c;
   }
   function showConsent(force) {
-    if (!force && getConsent()) return;
+    const existing = getConsent();
+    if (!force && existing) return;
     const old = document.getElementById('consent');
     if (old) old.remove();
+    const cur = { drafts: false, geoloc: false, audience: true, ...existing };
     const box = document.createElement('section');
     box.id = 'consent';
     box.className = 'consent';
     box.setAttribute('aria-labelledby', 'consent-title');
     box.innerHTML = `
-      <div class="consent-head"><span class="ico-disc sm navy">${icon('lock')}</span><h2 id="consent-title">Vos données, votre choix</h2></div>
-      <p>Ce site n'utilise <strong>aucun traceur publicitaire ni mesure d'audience</strong>.
-      Un cookie de connexion, indispensable, est déposé quand vous vous connectez.</p>
-      <p>Voulez-vous qu'on garde le <strong>brouillon de votre déclaration</strong> sur cet appareil si vous quittez la page ?</p>
-      <div class="row">
-        <button type="button" class="btn" data-drafts="1">Oui, garder mes brouillons</button>
-        <button type="button" class="btn btn-ghost" data-drafts="0">Non merci</button>
-        <a href="privacy.html#cookies">En savoir plus</a>
-      </div>`;
+      <div class="consent-head"><span class="ico-disc sm navy">${icon('lock')}</span><h2 id="consent-title">Vos données, votre choix (CNIL)</h2></div>
+      <p>Ce site n'utilise <strong>aucun cookie publicitaire ni traceur tiers</strong> (les boutons de partage sont de simples liens statiques).
+      Un cookie de session (<code>sid</code>), strictement nécessaire, est déposé uniquement à la connexion.</p>
+      <p>Une <strong>mesure d'audience interne anonyme</strong> (0 cookie, 0 IP, exemptée CNIL) compte les pages vues.
+      Choisissez si vous autorisez les <strong>brouillons locaux</strong> et la <strong>géolocalisation navigateur</strong> :</p>
+      <div class="consent-actions">
+        <button type="button" class="btn-consent-eq" data-consent-all="1">Tout accepter</button>
+        <button type="button" class="btn-consent-eq" data-consent-all="0">Tout refuser</button>
+        <button type="button" class="btn btn-soft btn-sm" id="consent-customize" aria-expanded="false">Personnaliser</button>
+      </div>
+      <div class="consent-panel hidden" id="consent-panel">
+        <label class="consent-opt"><input type="checkbox" id="c-drafts" ${cur.drafts ? 'checked' : ''}><span><strong>Brouillons locaux</strong> — conserver votre formulaire en cours sur cet appareil (soumis au consentement).</span></label>
+        <label class="consent-opt"><input type="checkbox" id="c-geoloc" ${cur.geoloc ? 'checked' : ''}><span><strong>Géolocalisation navigateur</strong> — trouver la plage la plus proche (calcul local, jamais envoyée au serveur).</span></label>
+        <label class="consent-opt"><input type="checkbox" id="c-audience" ${cur.audience !== false ? 'checked' : ''}><span><strong>Mesure d'audience interne anonyme</strong> — comptage des vues sans cookie ni IP (exemptée CNIL · décocher pour vous opposer).</span></label>
+        <div class="row mt-sm"><button type="button" class="btn btn-sm" id="consent-save">Enregistrer mes choix</button></div>
+      </div>
+      <p class="hint consent-links"><a href="mentions-legales.html">Mentions légales</a> · <a href="privacy.html#cookies">Politique de confidentialité</a> · <a href="audience.html">Voir les statistiques</a></p>`;
     document.body.append(box);
-    box.querySelectorAll('[data-drafts]').forEach((b) =>
+    box.querySelectorAll('[data-consent-all]').forEach((b) =>
       b.addEventListener('click', () => {
-        setConsent({ drafts: b.dataset.drafts === '1' });
+        const accept = b.dataset.consentAll === '1';
+        setConsent({ drafts: accept, geoloc: accept, audience: accept });
         box.remove();
       }),
     );
-    if (force) box.querySelector('button').focus();
+    const customBtn = box.querySelector('#consent-customize');
+    const panel = box.querySelector('#consent-panel');
+    customBtn.addEventListener('click', () => {
+      const open = panel.classList.toggle('hidden');
+      customBtn.setAttribute('aria-expanded', String(!open));
+    });
+    box.querySelector('#consent-save').addEventListener('click', () => {
+      setConsent({
+        drafts: box.querySelector('#c-drafts').checked,
+        geoloc: box.querySelector('#c-geoloc').checked,
+        audience: box.querySelector('#c-audience').checked,
+      });
+      box.remove();
+    });
+    if (force) box.querySelector('[data-consent-all="1"]').focus();
   }
 
   /* ---------- Mascotte Phoquinette (états : happy, worried, sleep, party) ---------- */
@@ -560,26 +629,42 @@
     if (authGuard) requireAuth(authGuard.role);
   });
 
-  /* ---------- Télémétrie Front-end (sobriété & perfs, aucune donnée personnelle) ---------- */
+  /* ---------- Mesure d'audience interne exemptée CNIL + télémétrie sobriété ---------- */
+  function audienceAllowed() {
+    const c = getConsent();
+    return !c || c.audience !== false;
+  }
+  function recordAudienceHit() {
+    if (API.isMock() || !audienceAllowed()) return;
+    try {
+      fetch('/api/audience/hit', {
+        method: 'POST',
+        credentials: 'omit',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ page: location.pathname || '/' }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch (_) {
+      /* mesure best-effort */
+    }
+  }
   function sendFrontMetric(payload) {
+    if (!audienceAllowed()) return;
     try {
       const json = JSON.stringify(payload);
-      if (navigator.sendBeacon) {
-        navigator.sendBeacon('/api/telemetry/front', new Blob([json], { type: 'application/json' }));
-      } else {
-        fetch('/api/telemetry/front', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: json,
-          keepalive: true,
-        }).catch(() => {});
-      }
+      fetch('/api/telemetry/front', {
+        method: 'POST',
+        credentials: 'omit',
+        headers: { 'Content-Type': 'application/json' },
+        body: json,
+        keepalive: true,
+      }).catch(() => {});
     } catch (_) {
       /* télémétrie best-effort */
     }
   }
   function reportFrontMetrics() {
-    if (API.isMock() || typeof performance === 'undefined') return;
+    if (API.isMock() || !audienceAllowed() || typeof performance === 'undefined') return;
     const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
     const resources = (performance.getEntriesByType && performance.getEntriesByType('resource')) || [];
     const fcp = performance.getEntriesByName && performance.getEntriesByName('first-contentful-paint')[0];
@@ -605,11 +690,14 @@
     });
   }
   window.addEventListener('load', () => {
-    ready.then(() => setTimeout(reportFrontMetrics, 800));
+    ready.then(() => {
+      setTimeout(recordAudienceHit, 200);
+      setTimeout(reportFrontMetrics, 800);
+    });
   });
   let jsErrorCount = 0;
   const reportJsError = () => {
-    if (API.isMock() || jsErrorCount >= 3) return;
+    if (API.isMock() || !audienceAllowed() || jsErrorCount >= 3) return;
     jsErrorCount += 1;
     sendFrontMetric({ page, errors: 1 });
   };
@@ -643,6 +731,7 @@
     showRankUp,
     getConsent,
     setConsent,
+    showConsent,
     fieldError,
     showAlert,
   };

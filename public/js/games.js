@@ -11,7 +11,7 @@ App.ready.then(async () => {
 
   /* ---------- Onglets des jeux (un seul jeu affiché à la fois) ---------- */
   const tabs = [...document.querySelectorAll('.game-tab')];
-  function showGame(id, focus = false) {
+  function showGame(id, focus = false, persist = true) {
     tabs.forEach((tab) => {
       const on = tab.dataset.panel === id;
       tab.setAttribute('aria-selected', String(on));
@@ -19,10 +19,12 @@ App.ready.then(async () => {
       $(`panel-${tab.dataset.panel}`).hidden = !on;
       if (on && focus) tab.focus();
     });
-    try {
-      localStorage.setItem('casino-tab', id);
-    } catch (_) {
-      /* stockage indisponible : on ne retient pas l'onglet */
+    if (persist) {
+      try {
+        localStorage.setItem('casino-tab', id);
+      } catch (_) {
+        /* stockage indisponible : on ne retient pas l'onglet */
+      }
     }
   }
   tabs.forEach((tab, i) => {
@@ -45,7 +47,7 @@ App.ready.then(async () => {
     /* stockage indisponible */
   }
   const wanted = [location.hash.slice(1), savedTab].find((id) => tabs.some((t) => t.dataset.panel === id));
-  showGame(wanted || 'slot');
+  showGame(wanted || 'slot', false, false);
 
   /* ---------- Solde en grand dans l'en-tête ---------- */
   let heroValue = null;

@@ -21,6 +21,7 @@ import { crossingRoutes } from './crossing.js';
 import { crashRoutes } from './crash.js';
 import { duckRaceRoutes } from './duckrace.js';
 import { clamsRoutes } from './clams.js';
+import { audienceRoutes } from './audience.js';
 import { getSurfConditions } from './services/surfConditions.js';
 import { swaggerRoutes } from './swagger.js';
 import { metricsRoutes, recordRequest } from './metrics.js';
@@ -39,6 +40,7 @@ const routes = {
   ...crashRoutes,
   ...duckRaceRoutes,
   ...clamsRoutes,
+  ...audienceRoutes,
   ...statsRoutes,
   ...betRoutes,
   ...rgpdRoutes,

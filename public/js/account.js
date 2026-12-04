@@ -30,16 +30,25 @@ App.ready.then((user) => {
   // Consentements gardés sur cet appareil (le serveur ne stocke ni position ni brouillon).
   const consent = App.getConsent() || {};
   const toggles = {
-    'geo-consent': ['geoloc', 'Géolocalisation autorisée.', 'Géolocalisation retirée.'],
+    'geo-consent': ['geoloc', 'Géolocalisation autorisée.', 'Géolocalisation retirée.', false],
     'draft-consent': [
       'drafts',
       'Brouillons conservés sur cet appareil.',
       'Brouillons désactivés et effacés.',
+      false,
+    ],
+    'audience-consent': [
+      'audience',
+      'Mesure d’audience anonyme activée.',
+      'Opposition enregistrée : vos visites ne seront plus comptées.',
+      true,
     ],
   };
-  Object.entries(toggles).forEach(([id, [key, on, off]]) => {
-    $(id).checked = !!consent[key];
-    $(id).addEventListener('change', (e) => {
+  Object.entries(toggles).forEach(([id, [key, on, off, def]]) => {
+    const el = $(id);
+    if (!el) return;
+    el.checked = key in consent ? !!consent[key] : def;
+    el.addEventListener('change', (e) => {
       App.setConsent({ [key]: e.target.checked });
       $('consent-status').textContent = e.target.checked ? on : off;
     });
@@ -85,9 +94,15 @@ App.ready.then((user) => {
       return;
     }
     // Efface aussi ce qui est gardé sur cet appareil.
-    [App.DRAFT_KEY, 'surfwatch-consent', 'surfwatch-maze'].forEach((k) =>
-      localStorage.removeItem(k),
-    );
+    [
+      App.DRAFT_KEY,
+      'surfwatch-consent',
+      'surfwatch-maze',
+      'casino-sound-muted',
+      'casino-tab',
+      'maze-sound-muted',
+      'maze-mode',
+    ].forEach((k) => localStorage.removeItem(k));
     sessionStorage.clear();
     document.querySelector('.site-header').remove();
     const main = document.querySelector('main');

@@ -97,3 +97,18 @@ CREATE TABLE IF NOT EXISTS casino_rounds (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (user_id, game)
 );
+
+-- Mesure d'audience interne exemptée CNIL : uniquement chemin normalisé et compteurs agrégés (0 IP, 0 cookie, 0 user_id).
+CREATE TABLE IF NOT EXISTS audience_daily (
+  day TEXT NOT NULL,
+  page TEXT NOT NULL,
+  views INTEGER NOT NULL DEFAULT 0,
+  last_hit_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (day, page)
+);
+
+CREATE TABLE IF NOT EXISTS audience_recent (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  page TEXT NOT NULL,
+  visited_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

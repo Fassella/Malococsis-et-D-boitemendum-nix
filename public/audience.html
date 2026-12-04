@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Statistiques d'audience (CNIL) · SurfWatch</title>
+    <link rel="icon" href="assets/brandak/moon.webp" type="image/webp" />
+    <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/style.css?v=17" />
+    <script src="js/api.js" defer></script>
+    <script src="js/common.js?v=11" defer></script>
+    <script src="js/audience.js?v=1" defer></script>
+  </head>
+  <body>
+    <main id="main" class="prose">
+      <div class="page-head">
+        <h1>Statistiques d'audience (en direct)</h1>
+        <p class="hint">
+          Mesure d'audience interne exemptée CNIL : aucun cookie, aucune adresse IP, aucun User-Agent,
+          aucun traceur tiers. Actualisation automatique toutes les 10 secondes.
+        </p>
+      </div>
+
+      <div id="aud-alert"></div>
+
+      <section class="card aud-privacy">
+        <strong>Garanties techniques vérifiables</strong>
+        <p>
+          Chaque visite de page déclenche uniquement <code>POST /api/audience/hit</code> avec
+          <code>credentials: 'omit'</code> et le chemin normalisé (ex. <code>/spots.html</code>).
+          Les données ci-dessous sont servies en lecture seule par
+          <a href="/api/audience"><code>GET /api/audience</code></a> sans authentification requise.
+        </p>
+        <div class="row">
+          <button type="button" class="btn btn-sm" id="aud-refresh">Actualiser maintenant</button>
+          <a class="btn btn-soft btn-sm" href="privacy.html#cookies">Politique de confidentialité</a>
+          <a class="btn btn-soft btn-sm" href="mentions-legales.html">Mentions légales</a>
+        </div>
+      </section>
+
+      <section class="aud-grid" aria-label="Totaux d'audience">
+        <article class="card aud-kpi">
+          <span class="aud-kpi-label">Vues totales</span>
+          <strong class="aud-kpi-val" id="aud-total">—</strong>
+        </article>
+        <article class="card aud-kpi">
+          <span class="aud-kpi-label">Vues aujourd'hui (<span id="aud-day">—</span>)</span>
+          <strong class="aud-kpi-val" id="aud-today">—</strong>
+        </article>
+        <article class="card aud-kpi">
+          <span class="aud-kpi-label">Pages suivies</span>
+          <strong class="aud-kpi-val" id="aud-pages-count">—</strong>
+        </article>
+      </section>
+
+      <section class="card">
+        <h2>Fréquentation par page</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Page</th>
+                <th scope="col">Aujourd'hui</th>
+                <th scope="col">Total</th>
+                <th scope="col">Dernière visite (UTC)</th>
+              </tr>
+            </thead>
+            <tbody id="aud-by-page">
+              <tr>
+                <td colspan="4" class="hint">Chargement…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>30 dernières visites témoins (journal anonyme)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Horodatage (heure de Paris)</th>
+                <th scope="col">Page visitée</th>
+              </tr>
+            </thead>
+            <tbody id="aud-recent">
+              <tr>
+                <td colspan="2" class="hint">Chargement…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mentions légales · SurfWatch (Équipe Malococsis)</title>
+    <link rel="icon" href="assets/brandak/moon.webp" type="image/webp" />
+    <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/style.css?v=17" />
+    <script src="js/api.js" defer></script>
+    <script src="js/common.js?v=11" defer></script>
+  </head>
+  <body>
+    <main id="main" class="prose">
+      <h1>Mentions légales</h1>
+      <p class="hint">
+        Dernière mise à jour : 4 décembre 2026 · URL du site :
+        <a href="https://malococsis-backend.vercel.app">https://malococsis-backend.vercel.app</a>
+      </p>
+
+      <nav class="card" aria-label="Sommaire">
+        <strong>Sommaire</strong>
+        <ol>
+          <li><a href="#editeur">Éditeur du site</a></li>
+          <li><a href="#hebergement">Hébergement et sous-traitants techniques</a></li>
+          <li><a href="#propriete">Propriété intellectuelle et ressources</a></li>
+          <li><a href="#jeux">Jeux fictifs et responsabilité</a></li>
+          <li><a href="#donnees">Données personnelles et mesure d'audience</a></li>
+        </ol>
+      </nav>
+
+      <h2 id="editeur">1. Éditeur du site</h2>
+      <p>
+        Le présent site web (<strong>SurfWatch</strong>) est un prototype applicatif conçu et édité
+        par l'équipe étudiante <strong>Malococsis</strong> dans le cadre de la
+        <strong>Nuit de l'Info 2026</strong>, en réponse au défi proposé autour du suivi citoyen de
+        la qualité de l'eau des spots de surf.
+      </p>
+      <ul>
+        <li><strong>Éditeur &amp; responsable de publication :</strong> Équipe Malococsis (Nuit de l'Info 2026).</li>
+        <li>
+          <strong>Contact :</strong>
+          <a href="mailto:contact@malococsis.example">contact@malococsis.example</a> (et demandes RGPD :
+          <a href="mailto:rgpd@malococsis.example">rgpd@malococsis.example</a>).
+        </li>
+        <li>
+          <strong>Code source :</strong>
+          <a href="https://github.com/Fassella/Malococsis-et-D-boitemendum-nix" target="_blank" rel="noopener noreferrer"
+            >github.com/Fassella/Malococsis-et-D-boitemendum-nix</a
+          >.
+        </li>
+        <li>
+          <strong>Indépendance :</strong> ce prototype n'est ni édité ni exploité officiellement par
+          Surfrider Foundation Europe.
+        </li>
+      </ul>
+
+      <h2 id="hebergement">2. Hébergement et sous-traitants techniques</h2>
+      <p>
+        Le site vitrine statique (<code>public/</code>) et l'API serverless Node.js (<code>api/</code>)
+        sont hébergés par :
+      </p>
+      <ul>
+        <li>
+          <strong>Vercel Inc.</strong> — 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis
+          (<a href="https://vercel.com" target="_blank" rel="noopener noreferrer">vercel.com</a>). Les
+          fonctions serverless sont exécutées dans la région Europe (Paris, <code>cdg1</code>) avec
+          réseau de diffusion CDN.
+        </li>
+        <li>
+          <strong>Upstash Inc.</strong> (via l'intégration Redis REST) — conservation chiffrée et
+          compressée de l'état SQLite partagé entre instances serverless.
+        </li>
+        <li>
+          <strong>Functional Software, Inc. (Sentry)</strong> — journalisation d'erreurs techniques
+          strictement côté serveur (<code>sendDefaultPii: false</code>, aucun script Sentry embarqué
+          dans le navigateur des visiteurs).
+        </li>
+        <li>
+          <strong>Open-Meteo</strong> — fournisseur des prévisions marines et météo consultées
+          uniquement côté serveur (<code>GET /api/conditions</code>) à partir des coordonnées d'un spot,
+          sans transmission de donnée personnelle utilisateur.
+        </li>
+      </ul>
+
+      <h2 id="propriete">3. Propriété intellectuelle et ressources locales</h2>
+      <p>
+        Les polices d'écriture (<code>Manrope</code>, <code>Inter</code>), les icônes SVG et les
+        illustrations du pack graphique Brandak sont hébergés <strong>localement</strong> sur le
+        même domaine (<code>/assets/</code>), sans aucun appel vers des CDN externes (Google Fonts,
+        bibliothèques de scripts tiers ou réseaux sociaux).
+      </p>
+
+      <h2 id="jeux">4. Jeux fictifs et responsabilité</h2>
+      <p>
+        Les mini-jeux proposés sur <a href="games.html">Casino de la vague</a> et
+        <a href="labyrinthe.html">Le labyrinthe des portes</a> reposent sur des
+        <strong>jetons 100 % virtuels sans aucune valeur monétaire</strong>. Aucun paiement réel,
+        aucun achat de jeton et aucun gain financier ne sont possibles.
+      </p>
+
+      <h2 id="donnees">5. Données personnelles et mesure d'audience</h2>
+      <p>
+        Le site applique une approche stricte de minimisation des données (aucun e-mail, nom réel ou
+        numéro de téléphone collecté). Consultez notre
+        <a href="privacy.html">Politique de confidentialité &amp; registre des traitements</a> ainsi que
+        nos <a href="audience.html">statistiques d'audience publiques en lecture seule</a>.
+      </p>
+    </main>
+  </body>
+</html>

@@ -3,212 +3,245 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Confidentialité et mentions légales · Surfrider</title>
+    <title>Politique de confidentialité · SurfWatch (Équipe Malococsis)</title>
     <link rel="icon" href="assets/brandak/moon.webp" type="image/webp" />
     <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/style.css?v=13" />
+    <link rel="stylesheet" href="css/style.css?v=17" />
     <script src="js/api.js" defer></script>
-    <script src="js/common.js?v=10" defer></script>
+    <script src="js/common.js?v=11" defer></script>
   </head>
   <body>
     <main id="main" class="prose">
       <h1>Politique de confidentialité</h1>
       <p class="hint">
-        Dernière mise à jour : 3 décembre 2026. Projet réalisé pendant la Nuit de l'Info 2026 ; les
-        champs entre crochets sont à compléter avant toute mise en production.
+        Dernière mise à jour : 4 décembre 2026 · Éditeur : équipe Malococsis ·
+        <a href="mentions-legales.html">Mentions légales</a> ·
+        <a href="audience.html">Statistiques d'audience</a>
       </p>
 
       <nav class="card" aria-label="Sommaire">
         <strong>Sommaire</strong>
         <ol>
-          <li><a href="#donnees">Quelles données, pourquoi</a></li>
-          <li><a href="#droits">Vos droits</a></li>
-          <li><a href="#cookies">Cookies et stockage local</a></li>
+          <li><a href="#donnees">Données collectées et finalités</a></li>
+          <li><a href="#soustraitants">Sous-traitants et transferts hors UE</a></li>
+          <li><a href="#droits">Vos droits RGPD</a></li>
+          <li><a href="#cookies">Cookies, traceurs, partage social et mesure d'audience</a></li>
           <li><a href="#registre">Registre des traitements</a></li>
-          <li><a href="#mentions">Mentions légales</a></li>
         </ol>
       </nav>
 
-      <h2 id="donnees">1. Quelles données, pourquoi</h2>
+      <h2 id="donnees">1. Données collectées et finalités</h2>
       <p>
-        <strong>Responsable du traitement :</strong> équipe SurfWatch (projet étudiant fictif), 12
-        rue des Embruns, 64200 Biarritz, contact :
-        <a href="mailto:contact@surfwatch.example">contact@surfwatch.example</a>.
+        <strong>Responsable du traitement :</strong> Équipe Malococsis (Nuit de l'Info 2026),
+        contact : <a href="mailto:rgpd@malococsis.example">rgpd@malococsis.example</a>.
       </p>
       <p>
-        Nous appliquons le principe de <strong>minimisation</strong> : nous ne collectons que ce qui
-        sert à suivre la qualité de l'eau.
+        Nous appliquons le principe de <strong>minimisation des données</strong> : nous ne collectons
+        ni adresse e-mail, ni nom civil, ni numéro de téléphone, ni donnée bancaire.
       </p>
       <ul>
         <li>
-          <strong>Compte :</strong> un pseudonyme et un mot de passe (stocké uniquement sous forme
-          hachée). Pas d'e-mail, pas de nom, pas de téléphone.
+          <strong>Compte utilisateur :</strong> pseudonyme (3 à 30 caractères), mot de passe haché
+          côté serveur (<code>crypto.scrypt</code> avec sel aléatoire) et rôle (<code>surfer</code> ou
+          <code>admin</code>).
         </li>
         <li>
-          <strong>Sessions :</strong> date, durée, spot, ressenti de l'eau (note de 1 à 5),
-          pollutions observées. Les champs de la fiche Surfrider (horaires, activité, fréquentation,
-          produits utilisés) sont facultatifs.
+          <strong>Sessions de surf :</strong> spot, date, durée, note de ressenti de l'eau (1 à 5)
+          et pollutions constatées (plastique, hydrocarbures, eaux usées, algues, mousse, odeur,
+          autre).
         </li>
         <li>
-          <strong>Symptômes (donnée de santé) :</strong> facultatifs, envoyés uniquement si vous les
-          indiquez <em>et</em> cochez la case de consentement prévue sous le formulaire
-          (consentement explicite, art. 9.2.a RGPD). Surfrider n'y accède que sous forme agrégée.
+          <strong>Symptômes (donnée de santé — art. 9.2.a RGPD) :</strong> strictement facultatifs,
+          transmis uniquement si vous remplissez le champ <em>et</em> cochez explicitement la case de
+          consentement dédiée sous le formulaire de déclaration.
         </li>
         <li>
-          <strong>Vérification anti-robot :</strong> le labyrinthe (ou la question) de l'inscription
-          est vérifié puis oublié par le serveur ; il n'est lié à aucune donnée personnelle.
+          <strong>Anti-robot à l'inscription :</strong> jeton de captcha à usage unique vérifié puis
+          supprimé côté serveur, sans lien avec l'identité.
         </li>
         <li>
-          <strong>Position :</strong> utilisée uniquement si vous l'autorisez, au moment de la
-          déclaration, pour proposer le spot le plus proche. Le calcul se fait dans votre navigateur
-          : la position n'est jamais envoyée au serveur ni conservée.
+          <strong>Géolocalisation navigateur :</strong> utilisée uniquement sur consentement pour
+          calculer localement le spot le plus proche. Les coordonnées ne quittent jamais votre appareil.
         </li>
         <li>
-          <strong>Jetons et paris :</strong> historique de vos jetons virtuels. Jeu fictif : aucun
-          argent réel, aucune donnée bancaire.
+          <strong>Jeux fictifs &amp; classements :</strong> historique de jetons virtuels, paris sur la
+          qualité de l'eau, manches de jeu en cours, points Ranked et scores du Labyrinthe des portes.
+        </li>
+        <li>
+          <strong>Mesure d'audience interne anonyme :</strong> chemin de page normalisé
+          (ex. <code>/spots.html</code>) et compteurs agrégés quotidiens sans IP ni cookie (voir § 4).
+        </li>
+      </ul>
+
+      <h2 id="soustraitants">2. Destinataires, sous-traitants et transferts hors UE</h2>
+      <p>Aucune donnée n'est vendue, louée ou cédée à des régies publicitaires ou courtiers de données.</p>
+      <ul>
+        <li>
+          <strong>Vercel Inc. (États-Unis — exécution sur région Paris <code>cdg1</code>) :</strong>
+          hébergement du front-end statique et de l'API Node.js.
+        </li>
+        <li>
+          <strong>Upstash Inc. (États-Unis / infra cloud) :</strong> persistance Redis REST de la base
+          SQLite compressée (données applicatives et statistiques agrégées d'audience).
+        </li>
+        <li>
+          <strong>Functional Software, Inc. — Sentry :</strong> télémétrie technique d'erreurs côté
+          serveur uniquement (<code>sendDefaultPii: false</code>, aucun SDK navigateur).
+        </li>
+        <li>
+          <strong>Open-Meteo :</strong> requêtes météo/houle effectuées côté serveur à partir des
+          coordonnées d'un spot public, sans identifiant utilisateur.
         </li>
       </ul>
       <p>
-        <strong>Base légale :</strong> votre consentement, donné à l'inscription et retirable à tout
-        moment. <strong>Durée de conservation :</strong> jusqu'à la suppression de votre compte, ou
-        3 ans après votre dernière connexion. <strong>Destinataires :</strong> l'équipe Surfrider
-        habilitée, pour des statistiques. Aucune vente de données. Le serveur d'API est hébergé par
-        Vercel Inc. (États-Unis) : ce transfert hors de l'Union européenne est encadré par les
-        clauses contractuelles types de la Commission européenne.
+        Les transferts éventuels vers des prestataires américains sont encadrés par les
+        <strong>Clauses Contractuelles Types (CCT)</strong> de la Commission européenne.
       </p>
 
-      <h2 id="droits">2. Vos droits</h2>
-      <p>Vous pouvez à tout moment, depuis <a href="account.html">Mon compte</a> :</p>
+      <h2 id="droits">3. Vos droits RGPD</h2>
+      <p>Depuis la page <a href="account.html">Mon compte</a> (ou par e-mail à <a href="mailto:rgpd@malococsis.example">rgpd@malococsis.example</a>), vous disposez immédiatement :</p>
       <ul>
         <li>
-          <strong>accéder à vos données et les récupérer</strong> (droit d'accès et à la
-          portabilité) : bouton « Télécharger mes données », fichier JSON ;
+          <strong>Droit d'accès et à la portabilité :</strong> bouton « Télécharger mes données »
+          (<code>GET /api/me/export</code>) générant un fichier JSON complet de votre compte.
         </li>
         <li>
-          <strong>les effacer</strong> (droit à l'effacement) : bouton « Supprimer mon compte », qui
-          efface aussi vos sessions, jetons et paris ;
+          <strong>Droit à l'effacement :</strong> bouton « Supprimer mon compte »
+          (<code>DELETE /api/me</code>), supprimant en cascade toutes vos sessions, pollutions,
+          jetons, paris, points Ranked, scores de labyrinthe ainsi que vos préférences locales.
         </li>
         <li>
-          <strong>retirer votre consentement</strong> à la géolocalisation ou au stockage des
-          brouillons.
+          <strong>Droit de retrait du consentement et droit d'opposition :</strong> modifiez vos choix
+          à tout moment depuis <a href="account.html">Mon compte</a> ou le bouton ci-dessous.
         </li>
       </ul>
       <p>
-        Pour toute autre demande (rectification, opposition) :
-        <a href="mailto:rgpd@surfwatch.example">rgpd@surfwatch.example</a>. Délégué à la protection
-        des données : Hugo Lemaire. Vous pouvez aussi saisir la CNIL (<a href="https://www.cnil.fr"
-          >cnil.fr</a
-        >).
+        <button type="button" class="btn btn-soft btn-sm" id="open-consent-prefs">
+          Gérer mes préférences de confidentialité et d'opposition
+        </button>
+      </p>
+      <p class="hint">
+        Vous pouvez également introduire une réclamation auprès de la CNIL (<a href="https://www.cnil.fr" target="_blank" rel="noopener noreferrer">cnil.fr</a>).
       </p>
 
-      <h2 id="cookies">3. Cookies et stockage local</h2>
+      <h2 id="cookies">4. Cookies, partage social et mesure d'audience (CNIL)</h2>
       <ul>
         <li>
-          <strong>Cookie de session</strong> : strictement nécessaire pour rester connecté, il ne
-          demande pas d'accord.
+          <strong>Cookie de session <code>sid</code> (strictement nécessaire — hors consentement) :</strong>
+          cookie <code>HttpOnly; SameSite=Lax; Path=/</code> déposé uniquement lorsque vous vous
+          connectez ou créez un compte (durée max. 7 jours). Aucun autre cookie n'est déposé.
         </li>
         <li>
-          <strong>Brouillon de déclaration</strong> (stockage local) : uniquement si vous
-          l'acceptez.
+          <strong>Aucun traceur soumis à consentement avant votre choix :</strong> au premier chargement,
+          seules les données strictement nécessaires fonctionnent. Aucun traceur tiers, aucun pixel
+          publicitaire, aucune police externe.
         </li>
         <li>
-          <strong>Vos choix de consentement</strong> (stockage local) : pour ne pas vous reposer la
-          question.
+          <strong>Partage sur les réseaux sociaux (Bluesky, LinkedIn, X) :</strong> les boutons de
+          partage situés en pied de page sont de <strong>simples liens HTML statiques</strong>
+          (<code>rel="noopener noreferrer"</code>) sans aucun script ni SDK tiers. Aucune requête n'est
+          émise vers ces plateformes tant que vous ne cliquez pas volontairement sur un bouton.
         </li>
         <li>
-          <strong>Scores du labyrinthe</strong> (stockage local) : pseudo de jeu et score, gardés
-          sur cet appareil pour le classement ; effacés avec votre compte.
+          <strong>Mesure d'audience interne anonyme (exemptée CNIL — délibération n° 2020-091) :</strong>
+          un compteur maison côté serveur (<code>POST /api/audience/hit</code> avec
+          <code>credentials: 'omit'</code>) enregistre uniquement le chemin normalisé de la page visitée
+          et la date du jour, <strong>sans cookie, sans adresse IP, sans User-Agent, sans empreinte
+          navigateur et sans identifiant de compte</strong>. Les statistiques publiques sont
+          consultables en lecture seule sur <a href="audience.html">audience.html</a>
+          (<a href="/api/audience">API JSON</a>). Vous pouvez vous y opposer à tout moment via « Tout
+          refuser », « Personnaliser » ou votre page <a href="account.html">Mon compte</a>.
         </li>
         <li>
-          <strong>Aucun</strong> traceur publicitaire, aucune mesure d'audience, aucun réseau
-          social, aucune police ni script tiers.
+          <strong>Stockages locaux navigateur (<code>localStorage</code> / <code>sessionStorage</code>) :</strong>
+          <code>surfwatch-consent</code> mémorise votre choix de confidentialité (indispensable pour ne
+          pas vous reposer la question) ; <code>surfwatch-draft</code> (brouillons) et la
+          géolocalisation ne sont activés qu'après votre consentement explicite ; les préférences
+          d'interface (<code>casino-sound-muted</code>, <code>casino-tab</code> sur clic,
+          <code>maze-mode</code>, <code>maze-sound-muted</code>) restent strictement locales.
         </li>
       </ul>
 
-      <h2 id="registre">4. Registre des traitements</h2>
+      <h2 id="registre">5. Registre des traitements (art. 30 RGPD)</h2>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th scope="col">Traitement</th>
               <th scope="col">Finalité</th>
-              <th scope="col">Données</th>
+              <th scope="col">Catégories de données</th>
               <th scope="col">Base légale</th>
-              <th scope="col">Durée</th>
+              <th scope="col">Durée de conservation</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td>Gestion des comptes</td>
-              <td>Authentification</td>
-              <td>Pseudonyme, hash du mot de passe, rôle</td>
+              <td>Authentification sécurisée</td>
+              <td>Pseudonyme, hash scrypt, rôle</td>
               <td>Consentement</td>
-              <td>Vie du compte</td>
+              <td>Vie du compte (suppression immédiate sur demande) ou 3 ans d'inactivité</td>
+            </tr>
+            <tr>
+              <td>Anti-robot (Captcha)</td>
+              <td>Prévention des inscriptions automatisées</td>
+              <td>Défi éphémère en mémoire serveur</td>
+              <td>Intérêt légitime (sécurité)</td>
+              <td>Quelques minutes (non persisté)</td>
             </tr>
             <tr>
               <td>Déclarations de sessions</td>
-              <td>Suivi de la qualité de l'eau</td>
-              <td>Date, durée, spot, note de l'eau, pollutions</td>
+              <td>Suivi citoyen de la qualité de l'eau</td>
+              <td>Spot, date, durée, note de l'eau, pollutions</td>
               <td>Consentement</td>
-              <td>Vie du compte (3 ans max. d'inactivité)</td>
+              <td>Vie du compte</td>
             </tr>
             <tr>
-              <td>Symptômes</td>
+              <td>Symptômes de santé</td>
               <td>Lien pollution / santé des usagers</td>
-              <td>Symptômes déclarés (santé)</td>
-              <td>Consentement explicite</td>
+              <td>Symptômes déclarés (texte libre facultatif)</td>
+              <td>Consentement explicite (art. 9.2.a)</td>
               <td>Vie du compte</td>
             </tr>
             <tr>
-              <td>Géolocalisation</td>
-              <td>Proposer le spot le plus proche</td>
-              <td>Position ponctuelle (traitée dans le navigateur)</td>
+              <td>Géolocalisation navigateur</td>
+              <td>Proposer la plage la plus proche</td>
+              <td>Position ponctuelle dans le navigateur</td>
               <td>Consentement</td>
-              <td>Non conservée</td>
+              <td>Non conservée (jamais envoyée au serveur)</td>
             </tr>
             <tr>
-              <td>Jeux fictifs</td>
-              <td>Encourager les déclarations</td>
-              <td>Jetons, paris</td>
+              <td>Brouillons locaux</td>
+              <td>Conserver un formulaire inachevé</td>
+              <td>Champs de brouillon (<code>localStorage</code>)</td>
+              <td>Consentement</td>
+              <td>Jusqu'à envoi, retrait ou suppression du compte</td>
+            </tr>
+            <tr>
+              <td>Jeux fictifs, paris &amp; Ranked</td>
+              <td>Animation ludique sans argent réel</td>
+              <td>Jetons virtuels, paris, parties, scores labyrinthe, points Ranked</td>
               <td>Consentement</td>
               <td>Vie du compte</td>
             </tr>
             <tr>
-              <td>Statistiques Surfrider</td>
-              <td>Alerte et plaidoyer</td>
-              <td>Agrégats et export sans pseudonyme</td>
+              <td>Mesure d'audience interne &amp; sobriété</td>
+              <td>Statistiques de fréquentation et écoconception</td>
+              <td>Chemin de page normalisé, horodatage, métriques perfs (0 cookie, 0 IP)</td>
+              <td>Intérêt légitime (exemptée CNIL + droit d'opposition)</td>
+              <td>13 mois max. pour les agrégats / 30 derniers passages glissants</td>
+            </tr>
+            <tr>
+              <td>Statistiques environnementales agrégées</td>
+              <td>Indicateurs publics de pollution par spot</td>
+              <td>Agrégats sans pseudonyme</td>
               <td>Intérêt légitime</td>
-              <td>5 ans (données agrégées)</td>
+              <td>5 ans (données anonymisées)</td>
             </tr>
           </tbody>
         </table>
       </div>
-
-      <h2 id="mentions">5. Mentions légales</h2>
-      <p>
-        <strong>Éditeur :</strong> équipe SurfWatch, projet réalisé dans le cadre de la Nuit de
-        l'Info 2026, 12 rue des Embruns, 64200 Biarritz,
-        <a href="mailto:contact@surfwatch.example">contact@surfwatch.example</a>.
-      </p>
-      <p>
-        <strong>Équipe :</strong> Léa Marchand (cheffe de projet), Hugo Lemaire, Inès Barthe, Tom
-        Ravel, Chloé Dumas. <strong>Directrice de la publication :</strong> Léa Marchand.
-      </p>
-      <p>
-        <strong>Hébergement :</strong> le site est servi par un conteneur nginx opéré par l'équipe
-        SurfWatch ; l'API est hébergée par Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723,
-        États-Unis (<a href="https://vercel.com">vercel.com</a>).
-      </p>
-      <p class="hint">
-        Projet de démonstration : les noms des membres et les adresses de l'équipe sont fictifs. Ce
-        site est un prototype réalisé par l'équipe SurfWatch pour le défi proposé par Surfrider
-        Foundation : il n'est pas édité par Surfrider Foundation.
-      </p>
-      <p>
-        <strong>Jeux :</strong> les jeux proposés sont <strong>entièrement fictifs</strong>. Les
-        jetons n'ont aucune valeur monétaire, ne s'achètent pas et ne s'échangent pas.
-      </p>
     </main>
   </body>
 </html>

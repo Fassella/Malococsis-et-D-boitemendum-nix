@@ -7,10 +7,10 @@
     <link rel="icon" href="assets/brandak/moon.webp" type="image/webp" />
     <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/style.css?v=13" />
+    <link rel="stylesheet" href="css/style.css?v=17" />
     <script src="js/api.js" defer></script>
-    <script src="js/common.js?v=10" defer></script>
-    <script src="js/account.js?v=5" defer></script>
+    <script src="js/common.js?v=11" defer></script>
+    <script src="js/account.js?v=6" defer></script>
   </head>
   <body>
     <main id="main" class="prose">
@@ -45,6 +45,13 @@
           <label for="draft-consent"
             >Garder le brouillon de ma déclaration sur cet appareil (stockage local du
             navigateur).</label
+          >
+        </div>
+        <div class="check">
+          <input type="checkbox" id="audience-consent" />
+          <label for="audience-consent"
+            >Participer à la mesure d'audience interne anonyme (exemptée CNIL, sans cookie ni IP —
+            décocher pour vous opposer).</label
           >
         </div>
         <p class="hint">
