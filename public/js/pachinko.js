@@ -14,7 +14,7 @@ App.ready.then(async () => {
     multipliers: [33, 11, 4, 2, 1.2, 0.5, 0.2, 0.5, 1.2, 2, 4, 11, 33],
     rtp: 95.3,
     minBet: 1,
-    maxBalls: 10,
+    maxBalls: 100,
   };
   try {
     rules = { ...rules, ...(await API.get('/api/pachinko')) };
@@ -306,7 +306,9 @@ App.ready.then(async () => {
   }
 
   /* ---------- Lâcher ---------- */
-  let requesting = false;
+  // On peut cliquer en rafale : chaque clic part tout de suite, sans attendre les billes déjà en chute.
+  let sentSeq = 0; // numéro du dernier lâcher envoyé
+  let appliedSeq = 0; // numéro de la réponse la plus récente prise en compte pour le solde
   let auto = false;
   let autoTimer = null;
   const dropBtn = $('pk-drop');
@@ -314,7 +316,7 @@ App.ready.then(async () => {
   const result = $('pachinko-result');
 
   function syncControls() {
-    dropBtn.disabled = requesting || auto;
+    dropBtn.disabled = auto;
     autoBtn.setAttribute('aria-pressed', String(auto));
     autoBtn.textContent = auto ? 'Stop' : 'Auto';
   }
@@ -325,31 +327,33 @@ App.ready.then(async () => {
   }
 
   async function drop() {
-    if (requesting) return;
     setStake($('pk-stake-input').value);
-    requesting = true;
-    syncControls();
+    const seq = ++sentSeq;
     let res;
     try {
       res = await API.post('/api/pachinko/drop', { bet: stake, balls: ballsPerDrop });
     } catch (err) {
       result.textContent = err.message;
       result.classList.remove('win');
-      requesting = false;
       stopAuto();
       return;
     }
-    requesting = false;
-    syncControls();
 
-    serverBalance = res.balance;
+    // Les réponses peuvent arriver dans le désordre : seul le solde le plus récent compte.
+    if (seq > appliedSeq) {
+      appliedSeq = seq;
+      serverBalance = res.balance;
+    }
+    if (!balls.length) {
+      roundWin = 0; // le compteur de gain repart à zéro quand le plateau était vide
+      lcd('pk-win', 0);
+    }
     unlanded += res.totalWin;
-    roundWin = 0;
     showCredits();
-    lcd('pk-win', 0);
 
     const start = performance.now();
-    const gap = reduced ? 60 : 170;
+    // Écart entre deux billes d'un même lâcher : plus il y a de billes, plus elles se suivent vite.
+    const gap = reduced ? 30 : Math.max(35, Math.min(170, Math.round(1700 / res.drops.length)));
     res.drops.forEach((d, i) => balls.push({ ...d, start: start + i * gap }));
     animate();
 

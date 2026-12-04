@@ -3145,18 +3145,15 @@ body.konami-image > img {
   font-size: 0.82rem;
 }
 
-/* ---------- Pachinko des marées (js/pachinko.js) ---------- */
-.pachinko {
-  margin-top: var(--s-4);
-}
-.pachinko-layout {
+/* ---------- Pachinko des marées (js/pachinko.js) et colonnes communes aux jeux ---------- */
+.game-layout {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   gap: var(--s-4);
   align-items: start;
 }
 @media (max-width: 860px) {
-  .pachinko-layout {
+  .game-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -3288,5 +3285,269 @@ body.konami-image > img {
   .pk-float,
   .pk-chip {
     animation-duration: 0.01s;
+  }
+}
+
+/* ---------- Page casino : en-tête, onglets des jeux, panneaux ---------- */
+.casino-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-3) var(--s-4);
+  margin-bottom: var(--s-3);
+  padding: var(--s-4);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 88% -30%, rgba(234, 197, 49, 0.3), transparent 55%),
+    linear-gradient(135deg, var(--navy) 0%, #0d1a3a 100%);
+  color: #fff;
+  box-shadow: var(--shadow);
+}
+.casino-kicker {
+  margin: 0;
+  color: var(--gold);
+  font: 700 0.75rem var(--font-title);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.casino-hero h1 {
+  margin: 0.15rem 0 0.35rem;
+  color: #fff;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+}
+.casino-sub {
+  max-width: 34rem;
+  margin: 0;
+  color: #c9d2ea;
+}
+.casino-wallet {
+  position: relative;
+  min-width: 12rem;
+  padding: 0.8rem 1.2rem;
+  border: 1.5px solid rgba(234, 197, 49, 0.55);
+  border-radius: 14px;
+  background: rgba(13, 15, 21, 0.45);
+  text-align: right;
+}
+.casino-wallet-label {
+  display: block;
+  color: #93a0c4;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.casino-wallet-value {
+  display: block;
+  color: var(--gold);
+  font: 900 2.4rem/1.1 var(--font-title);
+  font-variant-numeric: tabular-nums;
+}
+.casino-wallet-value.is-bump {
+  animation: wallet-bump 0.45s ease-out;
+}
+.casino-wallet-delta {
+  position: absolute;
+  top: -0.3rem;
+  right: 1.2rem;
+  color: #4ade80;
+  font: 900 1.1rem var(--font-title);
+  opacity: 0;
+  pointer-events: none;
+}
+.casino-wallet-delta.is-shown {
+  animation: wallet-delta 1.1s ease-out;
+}
+@keyframes wallet-bump {
+  40% {
+    transform: scale(1.08);
+    text-shadow: 0 0 18px rgba(234, 197, 49, 0.85);
+  }
+}
+@keyframes wallet-delta {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-22px);
+  }
+}
+.casino-hero .casino-rank {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.casino-hero .casino-rank strong {
+  color: #fff;
+}
+.casino-hero .casino-rank .hint {
+  color: #93a0c4;
+}
+.casino-hero .casino-rank .hint strong {
+  color: var(--gold);
+}
+.casino-hero .rank-progress {
+  border-color: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.12);
+}
+@media (max-width: 640px) {
+  .casino-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--s-3);
+  }
+  .casino-wallet {
+    text-align: left;
+  }
+  .casino-wallet-delta {
+    right: auto;
+    left: 9rem;
+  }
+}
+
+.game-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-2);
+  margin-bottom: var(--s-3);
+}
+.game-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  padding: 0.75rem 1rem;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--navy);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    transform 0.15s;
+}
+.game-tab:hover {
+  border-color: var(--blue);
+  transform: translateY(-1px);
+}
+.game-tab:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.game-tab[aria-selected='true'] {
+  border-color: var(--gold);
+  background: var(--ink-dark);
+  color: #fff;
+  box-shadow:
+    inset 0 -3px 0 var(--gold),
+    0 10px 24px -12px rgba(13, 15, 21, 0.6);
+}
+.game-tab-name {
+  font: 800 1rem var(--font-title);
+}
+.game-tab-meta {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.game-tab[aria-selected='true'] .game-tab-meta {
+  color: var(--gold);
+}
+@media (max-width: 560px) {
+  .game-tab {
+    padding: 0.6rem 0.65rem;
+  }
+  .game-tab-name {
+    font-size: 0.88rem;
+  }
+  .game-tab-meta {
+    display: none;
+  }
+}
+
+.game-panel {
+  margin-bottom: var(--s-4);
+  animation: panel-in 0.25s ease-out;
+}
+.game-panel[hidden] {
+  display: none;
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.game-side .lcds {
+  margin-top: 0;
+}
+
+.bets-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--s-4);
+}
+.bets-layout > div:last-child h3 {
+  margin-top: 0;
+}
+@media (max-width: 860px) {
+  .bets-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.casino-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s-3);
+}
+.casino-history h2 {
+  margin-top: 0;
+  font-size: 1.15rem;
+}
+.casino-promo {
+  margin-bottom: 0;
+}
+@media (max-width: 860px) {
+  .casino-bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-panel,
+  .casino-wallet-value.is-bump {
+    animation: none;
+  }
+}
+
+/* input[type='number'] des formulaires écrasait la petite case de mise du pari. */
+.slip-stake .bet-stake-input {
+  flex: none;
+  width: 5.5rem;
+  min-height: 0;
+}
+.casino-promo > .ico {
+  flex: none;
+}
+
+@media (max-width: 480px) {
+  /* Sur téléphone : le gros bouton sur toute la largeur, les petites touches en dessous. */
+  .game-side .machine-controls .spin-btn {
+    flex: 1 1 100%;
+    order: -1;
+  }
+  .game-side .machine-controls .auto-btn {
+    flex: 1;
   }
 }

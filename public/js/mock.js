@@ -35,7 +35,7 @@
     multipliers: [33, 11, 4, 2, 1.2, 0.5, 0.2, 0.5, 1.2, 2, 4, 11, 33],
     rtp: 95.3,
     minBet: 1,
-    maxBalls: 10,
+    maxBalls: 100,
     disclaimer: 'Jeu fictif : jetons virtuels, aucun argent réel.',
   };
   const SLOT = {
