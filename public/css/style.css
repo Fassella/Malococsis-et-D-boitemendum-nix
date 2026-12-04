@@ -1973,9 +1973,38 @@ body.konami-image > img {
 }
 
 /* Labyrinthe des portes */
+.mz-hero {
+  position: relative;
+  margin-bottom: var(--s-4);
+  padding: var(--s-4);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 88% -25%, rgba(234, 197, 49, 0.28), transparent 55%),
+    linear-gradient(135deg, var(--navy) 0%, #0b1430 100%);
+  color: #fff;
+  box-shadow: var(--shadow);
+}
+.mz-kicker {
+  margin: 0;
+  color: var(--gold);
+  font: 700 0.75rem var(--font-title);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.mz-hero h1 {
+  margin: 0.15rem 0 0.35rem;
+  color: #fff;
+  font-size: clamp(1.7rem, 3.6vw, 2.35rem);
+}
+.mz-sub {
+  max-width: 42rem;
+  margin: 0;
+  color: #c9d2ea;
+}
 .mz-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 18rem;
+  grid-template-columns: minmax(0, 1fr) 18.5rem;
   gap: var(--s-4);
   align-items: start;
 }
@@ -1987,16 +2016,19 @@ body.konami-image > img {
 .mz-stage {
   position: relative;
   padding: 8px;
-  background: var(--ink-dark);
-  border: 2px solid var(--gold);
-  border-radius: 14px;
+  background: linear-gradient(180deg, #0b1430 0%, #070d20 100%);
+  border: 2px solid rgba(234, 197, 49, 0.85);
+  border-radius: 16px;
+  box-shadow:
+    0 18px 40px rgba(11, 20, 48, 0.35),
+    0 0 28px rgba(234, 197, 49, 0.14);
 }
 #mz-canvas {
   display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 21 / 15;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 .mz-overlay {
   position: absolute;
@@ -2005,17 +2037,88 @@ body.konami-image > img {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.6rem;
-  padding: var(--s-4);
+  gap: 0.55rem;
+  padding: var(--s-3) var(--s-4);
+  overflow-y: auto;
   text-align: center;
-  border-radius: 6px;
-  background: rgba(11, 20, 48, 0.9);
+  border-radius: 8px;
+  background: rgba(8, 15, 36, 0.86);
+  backdrop-filter: blur(8px);
   color: #fff;
+}
+.mz-moon-logo {
+  filter: drop-shadow(0 0 14px rgba(234, 197, 49, 0.45));
 }
 .mz-overlay h2 {
   color: #fff;
   margin: 0;
-  font-size: 1.7rem;
+  font-size: 1.55rem;
+}
+.mz-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  width: min(32rem, 100%);
+  margin: 0.15rem 0;
+}
+@media (max-width: 520px) {
+  .mz-modes {
+    grid-template-columns: 1fr;
+  }
+}
+.mz-mode {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.18rem;
+  padding: 0.5rem 0.65rem;
+  border: 1.5px solid rgba(201, 210, 234, 0.2);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #e2e8f8;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+.mz-mode:hover {
+  border-color: rgba(234, 197, 49, 0.6);
+  background: rgba(255, 255, 255, 0.1);
+}
+.mz-mode[aria-checked='true'] {
+  border-color: var(--gold);
+  background: rgba(234, 197, 49, 0.16);
+  box-shadow: 0 0 0 1px rgba(234, 197, 49, 0.35);
+}
+.mz-mode-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.mz-mode-head strong {
+  color: #fff;
+  font: 800 0.9rem var(--font-title);
+}
+.mz-mode-tag {
+  padding: 0.08rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(234, 197, 49, 0.2);
+  color: var(--gold);
+  font: 800 0.72rem var(--font-title);
+}
+.mz-mode-desc {
+  color: #b7c3e0;
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+.mz-end-mode {
+  margin: 0;
+  padding: 0.18rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(234, 197, 49, 0.16);
+  border: 1px solid rgba(234, 197, 49, 0.4);
+  color: var(--gold);
+  font: 700 0.8rem var(--font-title);
 }
 .mz-overlay .hint {
   color: #c9d2ea;
@@ -2120,8 +2223,46 @@ body.konami-image > img {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
 }
+.mz-hud-mode {
+  margin-bottom: var(--s-2);
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(21, 39, 81, 0.08);
+  color: var(--navy);
+  font: 800 0.78rem var(--font-title);
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
 .mz-hud .lcds {
-  margin: 0 0 var(--s-3);
+  margin: 0 0 var(--s-2);
+}
+.mz-phase {
+  margin: 0 0 var(--s-2);
+}
+.mz-phase-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin-bottom: 0.25rem;
+}
+.mz-phase-head strong {
+  color: var(--navy);
+}
+.mz-phase-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(21, 39, 81, 0.1);
+  overflow: hidden;
+}
+.mz-phase-bar i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--blue), var(--gold));
+  transition: width 0.12s linear;
 }
 .mz-hud .lcd {
   background: var(--navy);
@@ -2191,9 +2332,15 @@ body.konami-image > img {
   border-color: var(--gold);
   background: #fdf8e1;
 }
-#mz-mute {
-  width: 100%;
+.mz-hud-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
   margin-top: var(--s-3);
+}
+.mz-hud-actions .btn {
+  width: 100%;
+  justify-content: center;
 }
 .mz-bottom {
   display: grid;

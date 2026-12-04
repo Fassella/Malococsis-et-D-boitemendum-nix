@@ -1,39 +1,155 @@
-/* Le labyrinthe des portes (Front 3).
-   - Carte 2D générée (js/maze.js), brouillard : on ne voit qu'autour de soi.
-   - Portes à effets : points ±, points inversés, commandes inversées ou perdues, téléportation,
-     tirs différents, accessoires, sons… La couleur dit la vérité au début seulement :
-     toutes les 25 s (« phase »), l'effet de chaque porte change. Les portes grises ne révèlent rien.
-   - Suites de portes secrètes (combos).
-   - Tir (Espace) : casse les murs fissurés (raccourcis) ; un mur solide coûte 3 s.
-   - Bots « nappes de pétrole » qui se déplacent et tirent.
-   - Contre la montre, pseudo, classements serveur, jetons gagnés selon le score. */
+/* Le labyrinthe des portes :
+   - 4 modes de jeu (Classique, Turbo, Abysses, Chaos total) aux thèmes et multiplicateurs propres.
+   - Rendu Canvas 2D enrichi (murs 3D biseautés, éclairage torche, lune auréolée, traînée d'écume,
+     particules, textes flottants, plancton ambiant, tremblement d'écran).
+   - Moteur audio Web Audio complet avec compresseur, bruit blanc filtré et persistance muet. */
 App.ready.then(async (user) => {
   if (!App.requireAuth()) return;
   const $ = (id) => document.getElementById(id);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- Constantes ---------- */
+  /* ---------- Constantes & Modes ---------- */
   const T = 32,
     CW = 10,
     CH = 7,
     TW = CW * 2 + 1,
     TH = CH * 2 + 1;
-  const DURATION = 150,
-    PHASE = 25,
-    DOORS = 18,
-    BOTS = 3;
+  const MUTE_KEY = 'maze-sound-muted';
+  const MODE_KEY = 'maze-mode';
+
   const C = {
     navy: '#152751',
     gold: '#EAC531',
     blue: '#1F47AC',
     red: '#D9553B',
     grey: '#8A94AD',
-    floor: '#F5F7FC',
     oil: '#1b1b22',
   };
   const DOOR_COLOR = { or: C.gold, bleu: C.blue, rouge: C.red, mystere: C.grey };
   const NATURE_COLOR = { bon: 'or', neutre: 'bleu', mauvais: 'rouge' };
   const DIRS = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
   const OPP = { N: 'S', S: 'N', E: 'W', W: 'E' };
+  const FACE_ANGLE = { E: 0, S: Math.PI / 2, W: Math.PI, N: -Math.PI / 2 };
+
+  const MODES = {
+    classique: {
+      id: 'classique',
+      label: 'Classique',
+      badge: '×1',
+      duration: 150,
+      phase: 25,
+      doors: 18,
+      bots: 3,
+      radius: 4,
+      wallResets: true,
+      scoreMult: 1,
+      botTick: 0.45,
+      startAcc: [],
+      startWeapon: null,
+      theme: {
+        bg: '#071026',
+        wall: '#162b5c',
+        wallTop: '#24407d',
+        wallEdge: '#0b1736',
+        floorA: '#eef3fc',
+        floorB: '#e3ecfa',
+        grid: 'rgba(21,39,81,0.06)',
+        glow: 'rgba(234,197,49,0.28)',
+        accent: '#EAC531',
+        fogTint: 'rgba(7,16,38,0.88)',
+      },
+    },
+    chrono: {
+      id: 'chrono',
+      label: 'Turbo',
+      badge: '×1,5',
+      duration: 75,
+      phase: 15,
+      doors: 20,
+      bots: 3,
+      radius: 5,
+      wallResets: false,
+      scoreMult: 1.5,
+      botTick: 0.42,
+      startAcc: ['palmes'],
+      startWeapon: null,
+      theme: {
+        bg: '#061c26',
+        wall: '#0f4c5c',
+        wallTop: '#197082',
+        wallEdge: '#082d38',
+        floorA: '#eefaf9',
+        floorB: '#def4f2',
+        grid: 'rgba(15,76,92,0.08)',
+        glow: 'rgba(46,196,182,0.3)',
+        accent: '#2ec4b6',
+        fogTint: 'rgba(6,28,38,0.84)',
+      },
+    },
+    nocturne: {
+      id: 'nocturne',
+      label: 'Abysses',
+      badge: '×1,8',
+      duration: 135,
+      phase: 20,
+      doors: 22,
+      bots: 5,
+      radius: 2.6,
+      wallResets: false,
+      scoreMult: 1.8,
+      botTick: 0.36,
+      startAcc: [],
+      startWeapon: null,
+      theme: {
+        bg: '#050816',
+        wall: '#18183b',
+        wallTop: '#2c2c66',
+        wallEdge: '#0a0a21',
+        floorA: '#dce6ff',
+        floorB: '#cddbff',
+        grid: 'rgba(44,44,102,0.1)',
+        glow: 'rgba(96,165,250,0.34)',
+        accent: '#60a5fa',
+        fogTint: 'rgba(5,8,22,0.95)',
+      },
+    },
+    chaos: {
+      id: 'chaos',
+      label: 'Chaos total',
+      badge: '×2',
+      duration: 110,
+      phase: 10,
+      doors: 26,
+      bots: 5,
+      radius: 4.5,
+      wallResets: true,
+      scoreMult: 2,
+      botTick: 0.34,
+      startAcc: [],
+      startWeapon: { mode: 'percant', t: 25 },
+      theme: {
+        bg: '#180812',
+        wall: '#4a1728',
+        wallTop: '#73243d',
+        wallEdge: '#290b15',
+        floorA: '#fdf1ee',
+        floorB: '#f9e3dc',
+        grid: 'rgba(74,23,40,0.08)',
+        glow: 'rgba(255,122,89,0.34)',
+        accent: '#ff7a59',
+        fogTint: 'rgba(24,8,18,0.88)',
+      },
+    },
+  };
+
+  let selectedMode = 'classique';
+  try {
+    const savedMode = localStorage.getItem(MODE_KEY);
+    if (savedMode && MODES[savedMode]) selectedMode = savedMode;
+  } catch (_) {
+    /* stockage indisponible */
+  }
+
   const KEYMAP = {
     ArrowUp: 'N',
     ArrowRight: 'E',
@@ -59,75 +175,241 @@ App.ready.then(async (user) => {
   const rand = (n) => Math.floor(Math.random() * n);
   const key = (x, y) => x + ',' + y;
 
-  /* ---------- Sons (Web Audio, aucun fichier) ---------- */
-  let actx = null,
+  /* ---------- Moteur sonore Web Audio ---------- */
+  let actx = null;
+  let master = null;
+  let noiseBuf = null;
+  let muted = false;
+  try {
+    muted = localStorage.getItem(MUTE_KEY) === '1';
+  } catch (_) {
     muted = false;
-  function tone(freq, dur = 0.12, type = 'square', vol = 0.04, slide = 0) {
-    if (muted) return;
+  }
+
+  function ensureAudio() {
+    if (muted) return null;
     try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      const t = actx.currentTime,
-        o = actx.createOscillator(),
-        gn = actx.createGain();
-      o.type = type;
-      o.frequency.setValueAtTime(freq, t);
-      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
-      gn.gain.setValueAtTime(vol, t);
-      gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(gn).connect(actx.destination);
-      o.start(t);
-      o.stop(t + dur);
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!actx) {
+        actx = new AC();
+        const comp = actx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.knee.value = 18;
+        comp.ratio.value = 6;
+        comp.attack.value = 0.003;
+        comp.release.value = 0.14;
+        master = actx.createGain();
+        master.gain.value = 0.42;
+        comp.connect(master);
+        master.connect(actx.destination);
+      }
+      if (actx.state === 'suspended') actx.resume().catch(() => {});
+      return actx;
     } catch (_) {
-      /* pas de son, tant pis */
+      return null;
     }
   }
+
+  function unlockAudio() {
+    if (!muted) ensureAudio();
+  }
+  window.addEventListener('pointerdown', unlockAudio, { passive: true });
+  window.addEventListener('keydown', unlockAudio, { passive: true });
+
+  function getNoise(c) {
+    if (noiseBuf && noiseBuf.sampleRate === c.sampleRate) return noiseBuf;
+    const len = c.sampleRate;
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    noiseBuf = buf;
+    return buf;
+  }
+
+  function tone(freq, dur = 0.12, type = 'triangle', vol = 0.14, slideTo = null, delay = 0) {
+    const c = ensureAudio();
+    if (!c) return;
+    const t = c.currentTime + delay;
+    const o = c.createOscillator();
+    const gn = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(Math.max(30, freq), t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t + dur);
+    gn.gain.setValueAtTime(0.0001, t);
+    gn.gain.linearRampToValueAtTime(vol, t + Math.min(0.01, dur * 0.25));
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(gn).connect(master || c.destination);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+
+  function noise({ dur = 0.1, filter = 'bandpass', freq = 1000, freqEnd = null, q = 1.2, vol = 0.14, delay = 0 } = {}) {
+    const c = ensureAudio();
+    if (!c) return;
+    const t = c.currentTime + delay;
+    const src = c.createBufferSource();
+    src.buffer = getNoise(c);
+    const flt = c.createBiquadFilter();
+    flt.type = filter;
+    flt.Q.value = q;
+    flt.frequency.setValueAtTime(freq, t);
+    if (freqEnd) flt.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), t + dur);
+    const gn = c.createGain();
+    gn.gain.setValueAtTime(0.0001, t);
+    gn.gain.linearRampToValueAtTime(vol, t + Math.min(0.01, dur * 0.25));
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(flt).connect(gn).connect(master || c.destination);
+    src.start(t);
+    src.stop(t + dur + 0.02);
+  }
+
   const SFX = {
-    step: () => tone(220, 0.03, 'triangle', 0.015),
-    door: (n) =>
-      tone(
-        n === 'mauvais' ? 180 : n === 'bon' ? 660 : 440,
-        0.15,
-        'square',
-        0.04,
-        n === 'bon' ? 300 : -60,
-      ),
-    shot: () => tone(900, 0.07, 'square', 0.03, -500),
-    breakWall: () => tone(120, 0.25, 'sawtooth', 0.05, -60),
-    thud: () => tone(70, 0.2, 'sine', 0.08),
-    hurt: () => tone(160, 0.3, 'sawtooth', 0.05, -100),
-    hit: () => tone(520, 0.12, 'triangle', 0.05, 400),
-    phase: () => {
-      tone(330, 0.12, 'triangle', 0.04);
-      setTimeout(() => tone(495, 0.18, 'triangle', 0.04), 120);
+    click: () => tone(920, 0.045, 'triangle', 0.11, 1280),
+    start: () => [392, 523.25, 659.25].forEach((f, i) => tone(f, 0.14, 'triangle', 0.14, null, i * 0.065)),
+    step: (fast = false) => {
+      tone(fast ? 290 : 210, 0.035, 'triangle', 0.055, fast ? 340 : 180);
+      noise({ dur: 0.025, filter: 'lowpass', freq: fast ? 1400 : 850, vol: 0.045 });
     },
-    secret: () =>
-      [523, 659, 784, 1046].forEach((f, i) =>
-        setTimeout(() => tone(f, 0.15, 'triangle', 0.05), i * 90),
-      ),
-    horn: () => tone(95, 0.9, 'sawtooth', 0.06, -35),
-    seal: () =>
-      [700, 900, 600, 1100].forEach((f, i) =>
-        setTimeout(() => tone(f, 0.08, 'square', 0.03), i * 70),
-      ),
+    bump: () => {
+      tone(120, 0.075, 'sine', 0.13, 72);
+      noise({ dur: 0.04, filter: 'lowpass', freq: 420, vol: 0.08 });
+    },
+    door: (nature) => {
+      if (nature === 'bon') {
+        tone(587.33, 0.1, 'triangle', 0.14, 784);
+        tone(880, 0.14, 'sine', 0.12, null, 0.06);
+      } else if (nature === 'mauvais') {
+        tone(220, 0.14, 'sawtooth', 0.1, 145);
+        tone(165, 0.18, 'triangle', 0.11, 110, 0.07);
+      } else {
+        tone(440, 0.11, 'triangle', 0.12, 520);
+      }
+    },
+    pickup: () => [659.25, 880, 1174.66].forEach((f, i) => tone(f, 0.11, 'sine', 0.12, null, i * 0.05)),
+    shield: () => {
+      tone(440, 0.08, 'sine', 0.14, 660);
+      tone(880, 0.15, 'triangle', 0.12, 1320, 0.05);
+    },
+    teleport: () => {
+      tone(320, 0.18, 'sine', 0.14, 1280);
+      noise({ dur: 0.18, filter: 'bandpass', freq: 600, freqEnd: 2400, q: 2, vol: 0.12 });
+    },
+    shot: (mode = 'normal') => {
+      if (mode === 'percant') {
+        tone(1180, 0.09, 'sawtooth', 0.1, 420);
+        tone(1760, 0.06, 'sine', 0.08, 900);
+      } else if (mode === 'rebond') {
+        tone(760, 0.09, 'triangle', 0.12, 1120);
+      } else {
+        tone(880, 0.07, 'square', 0.085, 340);
+      }
+    },
+    empty: () => tone(260, 0.04, 'square', 0.06, 180),
+    bounce: () => tone(620, 0.06, 'sine', 0.09, 980),
+    breakWall: () => {
+      noise({ dur: 0.24, filter: 'bandpass', freq: 950, freqEnd: 180, q: 1, vol: 0.24 });
+      tone(150, 0.2, 'sawtooth', 0.15, 52);
+    },
+    thud: () => {
+      tone(95, 0.22, 'sine', 0.22, 42);
+      noise({ dur: 0.16, filter: 'lowpass', freq: 520, freqEnd: 120, vol: 0.18 });
+    },
+    botShot: () => tone(340, 0.08, 'sawtooth', 0.06, 170),
+    hurt: () => {
+      tone(190, 0.28, 'sawtooth', 0.15, 65);
+      noise({ dur: 0.2, filter: 'lowpass', freq: 900, freqEnd: 220, vol: 0.18 });
+    },
+    hit: () => {
+      tone(523.25, 0.09, 'triangle', 0.15, 880);
+      noise({ dur: 0.09, filter: 'bandpass', freq: 1600, freqEnd: 700, vol: 0.12 });
+    },
+    phase: () => {
+      tone(329.63, 0.14, 'triangle', 0.13);
+      tone(493.88, 0.22, 'triangle', 0.14, null, 0.11);
+    },
+    secret: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.16, 'triangle', 0.15, null, i * 0.075)),
+    tick: () => tone(1040, 0.04, 'sine', 0.08),
+    win: () => {
+      [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) =>
+        tone(f, 0.24, 'triangle', 0.16, null, i * 0.075),
+      );
+    },
+    lose: () => {
+      [311.13, 261.63, 207.65].forEach((f, i) => tone(f, 0.22, 'sawtooth', 0.11, null, i * 0.12));
+    },
+    horn: () => tone(95, 0.75, 'sawtooth', 0.16, 62),
+    seal: () => [700, 900, 600, 1100].forEach((f, i) => tone(f, 0.09, 'triangle', 0.12, null, i * 0.07)),
   };
+
+  /* ---------- Particules, textes flottants & plancton ---------- */
+  const ambient = Array.from({ length: 28 }, () => ({
+    x: Math.random() * TW * T,
+    y: Math.random() * TH * T,
+    r: 0.9 + Math.random() * 1.9,
+    vx: (Math.random() - 0.5) * 8,
+    vy: -4 - Math.random() * 10,
+    a: 0.16 + Math.random() * 0.32,
+  }));
+
+  function burst(x, y, color, count = 12, speed = 75) {
+    if (!g || reduced) return;
+    const room = Math.max(0, 160 - g.particles.length);
+    const n = Math.min(count, room);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = (0.35 + Math.random() * 0.85) * speed;
+      const life = 0.35 + Math.random() * 0.35;
+      g.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, max: life, r: 2 + Math.random() * 2.5, color });
+    }
+  }
+
+  function floatText(x, y, text, color = C.gold) {
+    if (!g || reduced) return;
+    if (g.floats.length >= 16) g.floats.shift();
+    g.floats.push({ x, y, text, color, life: 0.9, max: 0.9 });
+  }
 
   /* ---------- Effets des portes ---------- */
   let g = null;
   const timer = (name, s) => {
     g.timers[name] = s;
   };
-  const active = (name) => (g.timers[name] || 0) > 0;
+  const active = (name) => Boolean(g && (g.timers[name] || 0) > 0);
   function addPoints(n) {
-    if (active('invPoints')) n = -n;
-    if (active('double')) n *= 2;
-    g.score += n;
-    return n;
+    let val = Math.round(n * g.mode.scoreMult);
+    if (active('invPoints')) val = -val;
+    if (active('double')) val *= 2;
+    g.score += val;
+    return val;
   }
   const signed = (n) => (n >= 0 ? '+' : '−') + Math.abs(n);
+
   const EFFECTS = {
-    plus50: { nature: 'bon', run: () => `${signed(addPoints(50))} points.` },
-    plus20: { nature: 'bon', run: () => `${signed(addPoints(20))} points.` },
-    moins30: { nature: 'mauvais', run: () => `${signed(addPoints(-30))} points.` },
+    plus50: {
+      nature: 'bon',
+      run: () => {
+        const pts = addPoints(50);
+        floatText(g.p.x * T + T / 2, g.p.y * T, `${signed(pts)}`, C.gold);
+        return `${signed(pts)} points.`;
+      },
+    },
+    plus20: {
+      nature: 'bon',
+      run: () => {
+        const pts = addPoints(20);
+        floatText(g.p.x * T + T / 2, g.p.y * T, `${signed(pts)}`, '#4ade80');
+        return `${signed(pts)} points.`;
+      },
+    },
+    moins30: {
+      nature: 'mauvais',
+      run: () => {
+        const pts = addPoints(-30);
+        floatText(g.p.x * T + T / 2, g.p.y * T, `${signed(pts)}`, C.red);
+        return `${signed(pts)} points.`;
+      },
+    },
     invPoints: {
       nature: 'mauvais',
       run: () => {
@@ -160,6 +442,8 @@ App.ready.then(async (user) => {
       nature: 'bon',
       run: () => {
         g.time += 10;
+        SFX.pickup();
+        floatText(g.p.x * T + T / 2, g.p.y * T, '+10s', '#4ade80');
         return '+10 secondes.';
       },
     },
@@ -167,6 +451,7 @@ App.ready.then(async (user) => {
       nature: 'mauvais',
       run: () => {
         g.time -= 10;
+        floatText(g.p.x * T + T / 2, g.p.y * T, '−10s', C.red);
         return '−10 secondes.';
       },
     },
@@ -174,6 +459,7 @@ App.ready.then(async (user) => {
       nature: 'bon',
       run: () => {
         g.weapon = { mode: 'percant', t: 20 };
+        SFX.pickup();
         return 'Tir perçant pendant 20 s : il traverse deux murs fissurés.';
       },
     },
@@ -202,6 +488,7 @@ App.ready.then(async (user) => {
       nature: 'bon',
       run: () => {
         g.acc.add('lampe');
+        SFX.pickup();
         return 'Accessoire : lampe frontale, vous voyez plus loin.';
       },
     },
@@ -209,6 +496,7 @@ App.ready.then(async (user) => {
       nature: 'bon',
       run: () => {
         g.acc.add('combinaison');
+        SFX.pickup();
         return 'Accessoire : combinaison, elle bloque le prochain malus.';
       },
     },
@@ -216,6 +504,7 @@ App.ready.then(async (user) => {
       nature: 'bon',
       run: () => {
         g.acc.add('palmes');
+        SFX.pickup();
         return 'Accessoire : palmes, vous allez plus vite.';
       },
     },
@@ -231,6 +520,7 @@ App.ready.then(async (user) => {
       run: () => {
         SFX.horn();
         const n = addPoints(rand(2) ? 25 : -25);
+        floatText(g.p.x * T + T / 2, g.p.y * T, `${signed(n)}`, C.gold);
         return `Une corne de brume retentit… ${signed(n)} points.`;
       },
     },
@@ -239,6 +529,7 @@ App.ready.then(async (user) => {
       run: () => {
         SFX.seal();
         timer('double', 8);
+        floatText(g.p.x * T + T / 2, g.p.y * T, '×2 !', C.gold);
         return 'Un phoque chante : points doublés pendant 8 s.';
       },
     },
@@ -277,7 +568,7 @@ App.ready.then(async (user) => {
   ];
 
   /* ---------- Création d'une partie ---------- */
-  function buildMazeLayout() {
+  function buildMazeLayout(doorCount = 18) {
     const m = Maze.generate(Math.floor(Math.random() * 1e9), CW, CH);
     const grid = Array.from({ length: TH }, () => Array(TW).fill(1));
     for (let cy = 0; cy < CH; cy++)
@@ -287,7 +578,6 @@ App.ready.then(async (user) => {
         if (!(v & 2)) grid[2 * cy + 1][2 * cx + 2] = 0;
         if (!(v & 4)) grid[2 * cy + 2][2 * cx + 1] = 0;
       }
-    // Murs intérieurs destructibles (2) ; la plupart sont fissurés, pas tous.
     const cracks = new Set();
     for (let y = 1; y < TH - 1; y++)
       for (let x = 1; x < TW - 1; x++) {
@@ -296,7 +586,6 @@ App.ready.then(async (user) => {
           if (Math.random() < 0.7) cracks.add(key(x, y));
         }
       }
-    // Portes sur les passages entre deux cases.
     const cand = [];
     for (let y = 1; y < TH - 1; y++)
       for (let x = 1; x < TW - 1; x++) {
@@ -307,7 +596,7 @@ App.ready.then(async (user) => {
       [cand[i], cand[j]] = [cand[j], cand[i]];
     }
     const doors = new Map();
-    cand.slice(0, DOORS).forEach(([x, y]) => {
+    cand.slice(0, doorCount).forEach(([x, y]) => {
       const seed = rand(1000);
       const color =
         Math.random() < 0.25
@@ -318,39 +607,49 @@ App.ready.then(async (user) => {
     return { grid, cracks, doors };
   }
 
-  function newGame(name) {
-    const { grid, cracks, doors } = buildMazeLayout();
+  function newGame(name, modeId = selectedMode) {
+    const mode = MODES[modeId] || MODES.classique;
+    const { grid, cracks, doors } = buildMazeLayout(mode.doors);
     g = {
       name,
+      mode,
       grid,
       cracks,
       doors,
       exit: [TW - 2, TH - 2],
-      p: { x: 1, y: 1, face: 'E', inv: 0 },
+      p: { x: 1, y: 1, vx: 1, vy: 1, face: 'E', angle: 0, inv: 0 },
       held: null,
       moveCd: 0,
       shotCd: 0,
       score: 0,
-      time: DURATION,
+      time: mode.duration,
       elapsed: 0,
       phase: 0,
       doorCount: 0,
       timers: {},
-      weapon: null,
-      acc: new Set(),
+      weapon: mode.startWeapon ? { ...mode.startWeapon } : null,
+      acc: new Set(mode.startAcc),
       seq: [],
       secrets: new Set(),
       bullets: [],
       bots: [],
+      particles: [],
+      floats: [],
+      trail: [],
       botTick: 0,
       bulletTick: 0,
+      lastTickSec: null,
       seen: new Set(),
       flash: 0,
+      shake: 0,
       state: 'playing',
     };
-    for (let i = 0; i < BOTS; i++) spawnBot();
+    for (let i = 0; i < mode.bots; i++) spawnBot();
     $('mz-log').innerHTML = '';
-    log('Trouvez la lune, en bas à droite. Bonne chance !', 'neutre');
+    log(
+      `Mode ${mode.label} (${mode.badge} points) — Trouvez la lune en bas à droite !`,
+      'neutre',
+    );
   }
 
   function freeTiles(minDist) {
@@ -375,9 +674,14 @@ App.ready.then(async (user) => {
   function teleport() {
     const t = freeTiles(6);
     if (!t.length) return;
+    burst(g.p.vx * T + T / 2, g.p.vy * T + T / 2, g.mode.theme.accent, 18, 95);
     const [x, y] = t[rand(t.length)];
     g.p.x = x;
     g.p.y = y;
+    g.p.vx = x;
+    g.p.vy = y;
+    burst(x * T + T / 2, y * T + T / 2, '#93c5fd', 22, 110);
+    SFX.teleport();
   }
 
   /* ---------- Journal & HUD ---------- */
@@ -407,12 +711,21 @@ App.ready.then(async (user) => {
     combinaison: ['verified', 'Combinaison'],
     palmes: ['nearMe', 'Palmes'],
   };
+
   let hudT = 0;
   function hud() {
+    if (!g) return;
+    $('hud-mode').textContent = `Mode ${g.mode.label} · ${g.mode.badge}`;
     $('hud-score').innerHTML = App.seg7(Math.max(-999, Math.min(9999, g.score)), 4);
     $('hud-time').innerHTML = App.seg7(Math.max(0, Math.ceil(g.time)), 3);
     $('hud-doors').innerHTML = App.seg7(g.doorCount, 2);
     $('hud-time').classList.toggle('low', g.time <= 20);
+
+    const phaseDur = g.mode.phase;
+    const remPhase = Math.max(0, phaseDur - (g.elapsed % phaseDur));
+    $('hud-phase-txt').textContent = `${Math.ceil(remPhase)} s`;
+    $('hud-phase-fill').style.width = `${Math.max(0, Math.min(100, (remPhase / phaseDur) * 100))}%`;
+
     const eff = Object.entries(g.timers)
       .filter(([, v]) => v > 0)
       .map(([k, v]) => `<li class="chip bad-${k}">${LABELS[k]} · ${Math.ceil(v)} s</li>`);
@@ -428,27 +741,34 @@ App.ready.then(async (user) => {
 
   /* ---------- Déplacements ---------- */
   function resetMazeOnWallHit() {
-    const { grid, cracks, doors } = buildMazeLayout();
+    const { grid, cracks, doors } = buildMazeLayout(g.mode.doors);
     g.grid = grid;
     g.cracks = cracks;
     g.doors = doors;
     g.p.x = 1;
     g.p.y = 1;
+    g.p.vx = 1;
+    g.p.vy = 1;
     g.p.face = 'E';
+    g.p.angle = 0;
     g.bullets = [];
     g.bots = [];
+    g.trail = [];
     g.seen = new Set();
     g.seq = [];
     heldDirs.length = 0;
     g.held = null;
     g.moveCd = 0.35;
-    g.flash = 0.25;
-    for (let i = 0; i < BOTS; i++) spawnBot();
+    g.flash = 0.28;
+    g.shake = 0.25;
+    for (let i = 0; i < g.mode.bots; i++) spawnBot();
     SFX.thud();
+    burst(T * 1.5, T * 1.5, C.red, 16, 80);
     log('Mur touché ! Retour au départ avec un nouveau labyrinthe.', 'mauvais');
     hud();
     draw();
   }
+
   function tryMove(dir) {
     if (g.state !== 'playing' || active('frozen')) return;
     const d = active('invControls') ? OPP[dir] : dir;
@@ -456,14 +776,25 @@ App.ready.then(async (user) => {
     const nx = g.p.x + DIRS[d][0],
       ny = g.p.y + DIRS[d][1];
     if (g.grid[ny][nx] !== 0) {
-      resetMazeOnWallHit();
+      if (g.mode.wallResets) {
+        resetMazeOnWallHit();
+      } else {
+        SFX.bump();
+        g.shake = Math.max(g.shake, 0.12);
+        burst(nx * T + T / 2, ny * T + T / 2, g.mode.theme.accent, 6, 45);
+      }
       return;
+    }
+    if (!reduced) {
+      g.trail.push({ x: g.p.x * T + T / 2, y: g.p.y * T + T / 2, life: 0.35 });
+      if (g.trail.length > 14) g.trail.shift();
     }
     g.p.x = nx;
     g.p.y = ny;
-    SFX.step();
+    SFX.step(g.acc.has('palmes'));
     enterTile();
   }
+
   function enterTile() {
     const door = g.doors.get(key(g.p.x, g.p.y));
     if (door) {
@@ -475,17 +806,25 @@ App.ready.then(async (user) => {
       if (door.usedPhase !== g.phase) {
         door.usedPhase = g.phase;
         const eff = EFFECTS[effectOf(door)];
+        let nature = eff.nature;
         if (eff.nature === 'mauvais' && g.acc.has('combinaison')) {
           g.acc.delete('combinaison');
+          SFX.shield();
+          nature = 'bon';
+          burst(g.p.x * T + T / 2, g.p.y * T + T / 2, '#60a5fa', 16, 85);
           log('La combinaison vous protège : effet annulé.', 'bon');
-        } else log(eff.run(), eff.nature);
-        SFX.door(eff.nature);
+        } else {
+          log(eff.run(), eff.nature);
+          SFX.door(eff.nature);
+        }
+        burst(g.p.x * T + T / 2, g.p.y * T + T / 2, DOOR_COLOR[door.color], 14, 75);
         g.seq.push(door.color);
         for (const c of COMBOS) {
           if (g.seq.slice(-c.seq.length).join() === c.seq.join()) {
             g.secrets.add(c.id);
             log(c.run(), 'secret');
             SFX.secret();
+            burst(g.p.x * T + T / 2, g.p.y * T + T / 2, C.gold, 28, 120);
             g.seq = [];
             break;
           }
@@ -497,16 +836,23 @@ App.ready.then(async (user) => {
     });
     if (g.p.x === g.exit[0] && g.p.y === g.exit[1]) end(true);
   }
+
   function hurt(n, why) {
     if (g.p.inv > 0) return;
     g.p.inv = 1.5;
     if (g.acc.has('combinaison')) {
       g.acc.delete('combinaison');
+      SFX.shield();
+      burst(g.p.x * T + T / 2, g.p.y * T + T / 2, '#60a5fa', 14, 80);
       log(`${why}, mais la combinaison encaisse.`, 'bon');
       return;
     }
     g.score -= n;
+    g.flash = 0.25;
+    g.shake = 0.24;
     SFX.hurt();
+    burst(g.p.x * T + T / 2, g.p.y * T + T / 2, C.red, 16, 90);
+    floatText(g.p.x * T + T / 2, g.p.y * T, `−${n}`, C.red);
     log(`${why} : −${n} points.`, 'mauvais');
   }
 
@@ -515,6 +861,7 @@ App.ready.then(async (user) => {
     if (g.state !== 'playing' || g.shotCd > 0) return;
     const mode = g.weapon && g.weapon.t > 0 ? g.weapon.mode : 'normal';
     if (mode === 'aucun') {
+      SFX.empty();
       log('Clic… plus de munitions.', 'mauvais');
       g.shotCd = 0.5;
       return;
@@ -525,13 +872,15 @@ App.ready.then(async (user) => {
       y: g.p.y,
       d,
       owner: 'p',
+      mode,
       range: 9,
       pierce: mode === 'percant' ? 2 : 0,
       bounce: mode === 'rebond' ? 1 : 0,
     });
     g.shotCd = 0.35;
-    SFX.shot();
+    SFX.shot(mode);
   }
+
   function stepBullets() {
     g.bullets = g.bullets.filter((b) => {
       const nx = b.x + DIRS[b.d][0],
@@ -544,6 +893,8 @@ App.ready.then(async (user) => {
           g.grid[ny][nx] = 0;
           g.cracks.delete(key(nx, ny));
           SFX.breakWall();
+          g.shake = Math.max(g.shake, 0.16);
+          burst(nx * T + T / 2, ny * T + T / 2, C.gold, 20, 100);
           log('Mur détruit : raccourci ouvert !', 'bon');
           if (b.pierce > 0) {
             b.pierce--;
@@ -556,11 +907,15 @@ App.ready.then(async (user) => {
         if (b.bounce > 0) {
           b.bounce--;
           b.d = OPP[b.d];
+          SFX.bounce();
+          burst(nx * T + T / 2, ny * T + T / 2, '#c084fc', 8, 60);
           return true;
         }
         g.time -= 3;
         g.flash = 0.25;
+        g.shake = Math.max(g.shake, 0.18);
         SFX.thud();
+        floatText(nx * T + T / 2, ny * T + T / 2, '−3s', C.red);
         log('Mur solide : −3 secondes.', 'mauvais');
         return false;
       }
@@ -572,6 +927,8 @@ App.ready.then(async (user) => {
           bot.dead = 4;
           const n = addPoints(25);
           SFX.hit();
+          burst(nx * T + T / 2, ny * T + T / 2, '#4ade80', 18, 95);
+          floatText(nx * T + T / 2, ny * T, `${signed(n)}`, '#4ade80');
           log(`Nappe de pétrole nettoyée : ${signed(n)} points.`, 'bon');
           return false;
         }
@@ -593,6 +950,7 @@ App.ready.then(async (user) => {
     for (let i = 1; i < dist; i++) if (g.grid[a.y + dy * i][a.x + dx * i] !== 0) return null;
     return Object.keys(DIRS).find((k) => DIRS[k][0] === dx && DIRS[k][1] === dy);
   }
+
   function stepBots() {
     g.bots.forEach((b) => {
       if (b.dead > 0) return;
@@ -613,9 +971,48 @@ App.ready.then(async (user) => {
     const dt = Math.min(0.1, (now - last) / 1000 || 0);
     last = now;
     if (g.state === 'playing') update(dt);
-    draw();
-    raf = requestAnimationFrame(loop);
+    else updateParticles(dt);
+    draw(now);
+    requestAnimationFrame(loop);
   }
+
+  function updateParticles(dt) {
+    if (!g) return;
+    const k = Math.min(1, 1 - Math.exp(-22 * dt));
+    g.p.vx += (g.p.x - g.p.vx) * k;
+    g.p.vy += (g.p.y - g.p.vy) * k;
+    const targetAng = FACE_ANGLE[g.p.face];
+    let diff = targetAng - g.p.angle;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    g.p.angle += diff * k;
+
+    for (let i = g.particles.length - 1; i >= 0; i--) {
+      const p = g.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.92;
+      p.vy *= 0.92;
+      p.life -= dt;
+      if (p.life <= 0) g.particles.splice(i, 1);
+    }
+    for (let i = g.floats.length - 1; i >= 0; i--) {
+      const f = g.floats[i];
+      f.y -= 26 * dt;
+      f.life -= dt;
+      if (f.life <= 0) g.floats.splice(i, 1);
+    }
+    for (let i = g.trail.length - 1; i >= 0; i--) {
+      g.trail[i].life -= dt;
+      if (g.trail[i].life <= 0) g.trail.splice(i, 1);
+    }
+    for (const a of ambient) {
+      a.x = (a.x + a.vx * dt + TW * T) % (TW * T);
+      a.y = (a.y + a.vy * dt + TH * T) % (TH * T);
+    }
+    if (g.shake > 0) g.shake = Math.max(0, g.shake - dt);
+  }
+
   function update(dt) {
     g.elapsed += dt;
     g.time -= dt;
@@ -626,30 +1023,41 @@ App.ready.then(async (user) => {
     g.p.inv -= dt;
     g.shotCd -= dt;
     g.flash -= dt;
-    const phase = Math.floor(g.elapsed / PHASE);
+
+    updateParticles(dt);
+
+    const sec = Math.ceil(g.time);
+    if (g.time > 0 && g.time <= 10 && sec !== g.lastTickSec) {
+      g.lastTickSec = sec;
+      SFX.tick();
+    }
+
+    const phase = Math.floor(g.elapsed / g.mode.phase);
     if (phase !== g.phase) {
       g.phase = phase;
       SFX.phase();
       log("Les portes ont changé d'effet !", 'secret');
     }
-    // Déplacement maintenu
+
     g.moveCd -= dt;
     if (g.held && g.moveCd <= 0) {
       tryMove(g.held);
       g.moveCd = g.acc.has('palmes') ? 0.09 : 0.14;
     }
-    // Tirs
+
     g.bulletTick += dt;
     while (g.bulletTick >= 0.05) {
       g.bulletTick -= 0.05;
       stepBullets();
     }
-    // Bots
+
     g.botTick += dt;
-    if (g.botTick >= 0.45) {
+    if (g.botTick >= g.mode.botTick) {
       g.botTick = 0;
       stepBots();
     }
+
+    const radius = active('fog') ? 2 : g.acc.has('lampe') ? Math.max(6.5, g.mode.radius + 2) : g.mode.radius;
     g.bots.forEach((b) => {
       if (b.dead > 0) {
         b.dead -= dt;
@@ -664,9 +1072,11 @@ App.ready.then(async (user) => {
       const dir = b.cd <= 0 && clearLine(b, g.p);
       if (dir) {
         g.bullets.push({ x: b.x, y: b.y, d: dir, owner: 'b', range: 7 });
-        b.cd = 2.2 + Math.random() * 1.5;
+        b.cd = 2.1 + Math.random() * 1.4;
+        if (Math.hypot(b.x - g.p.x, b.y - g.p.y) <= radius) SFX.botShot();
       }
     });
+
     if (g.time <= 0) {
       g.time = 0;
       end(false);
@@ -678,12 +1088,12 @@ App.ready.then(async (user) => {
     }
   }
 
-  /* ---------- Rendu ---------- */
+  /* ---------- Rendu Canvas 2D ---------- */
   const canvas = $('mz-canvas'),
     ctx = canvas.getContext('2d');
   const moon = new Image();
   moon.src = 'assets/brandak/moon.webp';
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = TW * T * dpr;
   canvas.height = TH * T * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -692,104 +1102,248 @@ App.ready.then(async (user) => {
     ctx.beginPath();
     ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
   }
-  function draw() {
+
+  function draw(now = performance.now()) {
     if (!g) return;
-    const radius = active('fog') ? 2 : g.acc.has('lampe') ? 6.5 : 4;
-    ctx.fillStyle = '#0b1430';
+    const theme = g.mode.theme;
+    const radius = active('fog')
+      ? 2
+      : g.acc.has('lampe')
+        ? Math.max(6.5, g.mode.radius + 2)
+        : g.mode.radius;
+    const phaseLeft = g.mode.phase - (g.elapsed % g.mode.phase);
+    const pulse = 0.5 + 0.5 * Math.sin(now / 260);
+
+    ctx.save();
+    if (g.shake > 0 && !reduced) {
+      const amp = g.shake * 14;
+      ctx.translate((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp);
+    }
+
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, TW * T, TH * T);
-    for (let y = 0; y < TH; y++)
+
+    // Cases visibles ou mémorisées
+    for (let y = 0; y < TH; y++) {
       for (let x = 0; x < TW; x++) {
         const k = key(x, y);
-        const visible = Math.hypot(x - g.p.x, y - g.p.y) <= radius;
-        if (visible) g.seen.add(k);
-        if (!g.seen.has(k) && !(x === g.exit[0] && y === g.exit[1])) continue;
+        const dist = Math.hypot(x - g.p.vx, y - g.p.vy);
+        const visible = dist <= radius;
+        if (Math.hypot(x - g.p.x, y - g.p.y) <= radius) g.seen.add(k);
+        const isExit = x === g.exit[0] && y === g.exit[1];
+        if (!g.seen.has(k) && !isExit) continue;
+
         const X = x * T,
           Y = y * T,
           tile = g.grid[y][x];
         if (tile === 0) {
-          ctx.fillStyle = C.floor;
+          ctx.fillStyle = (x + y) % 2 === 0 ? theme.floorA : theme.floorB;
           ctx.fillRect(X, Y, T, T);
+          ctx.strokeStyle = theme.grid;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(X + 0.5, Y + 0.5, T - 1, T - 1);
+
+          // Ombre portée douce des murs nord/ouest
+          if (y > 0 && g.grid[y - 1][x] !== 0) {
+            ctx.fillStyle = 'rgba(7,16,38,0.12)';
+            ctx.fillRect(X, Y, T, 5);
+          }
+          if (x > 0 && g.grid[y][x - 1] !== 0) {
+            ctx.fillStyle = 'rgba(7,16,38,0.08)';
+            ctx.fillRect(X, Y, 4, T);
+          }
+
           const door = g.doors.get(k);
           if (door) {
-            ctx.globalAlpha = door.usedPhase === g.phase ? 0.35 : 1;
-            ctx.fillStyle = DOOR_COLOR[door.color];
-            roundRect(X + 5, Y + 3, T - 10, T - 6, 6);
+            const used = door.usedPhase === g.phase;
+            ctx.save();
+            ctx.globalAlpha = used ? 0.35 : phaseLeft <= 3 ? 0.72 + pulse * 0.28 : 1;
+            const col = DOOR_COLOR[door.color];
+            if (!used) {
+              ctx.fillStyle = col;
+              ctx.globalAlpha *= 0.22;
+              roundRect(X + 2, Y + 1, T - 4, T - 2, 9);
+              ctx.fill();
+              ctx.globalAlpha = phaseLeft <= 3 ? 0.75 + pulse * 0.25 : 1;
+            }
+            ctx.fillStyle = col;
+            roundRect(X + 6, Y + 3, T - 12, T - 6, 7);
             ctx.fill();
-            ctx.fillStyle = 'rgba(255,255,255,.75)';
-            ctx.fillRect(X + T - 12, Y + T / 2 - 1, 3, 3);
+            ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+            ctx.fillStyle = '#fff9d6';
+            ctx.beginPath();
+            ctx.arc(X + T - 10, Y + T / 2 + 1, 2, 0, Math.PI * 2);
+            ctx.fill();
             if (door.color === 'mystere') {
               ctx.fillStyle = '#fff';
-              ctx.font = 'bold 16px Manrope, sans-serif';
+              ctx.font = '800 15px Manrope, sans-serif';
               ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
               ctx.fillText('?', X + T / 2 - 1, Y + T / 2 + 1);
             }
-            ctx.globalAlpha = 1;
+            ctx.restore();
           }
         } else {
-          ctx.fillStyle = C.navy;
+          // Mur 3D biseauté
+          ctx.fillStyle = theme.wallEdge;
           ctx.fillRect(X, Y, T, T);
+          ctx.fillStyle = theme.wall;
+          roundRect(X + 1, Y + 1, T - 2, T - 3, 4);
+          ctx.fill();
+          ctx.fillStyle = theme.wallTop;
+          roundRect(X + 3, Y + 2, T - 6, T - 10, 3);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.08)';
+          ctx.fillRect(X + 4, Y + 2, T - 8, 2);
+
           if (tile === 2 && g.cracks.has(k)) {
-            ctx.strokeStyle = 'rgba(234,197,49,.55)';
-            ctx.lineWidth = 2;
+            ctx.strokeStyle = `rgba(234,197,49,${0.55 + pulse * 0.35})`;
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
             ctx.beginPath();
-            ctx.moveTo(X + 6, Y + 4);
-            ctx.lineTo(X + 14, Y + 14);
-            ctx.lineTo(X + 10, Y + 20);
-            ctx.lineTo(X + 20, Y + 28);
-            ctx.moveTo(X + 14, Y + 14);
-            ctx.lineTo(X + 26, Y + 10);
+            ctx.moveTo(X + 7, Y + 5);
+            ctx.lineTo(X + 15, Y + 14);
+            ctx.lineTo(X + 11, Y + 21);
+            ctx.lineTo(X + 21, Y + 27);
+            ctx.moveTo(X + 15, Y + 14);
+            ctx.lineTo(X + 25, Y + 9);
             ctx.stroke();
           }
         }
-        if (x === g.exit[0] && y === g.exit[1]) {
+
+        if (isExit) {
+          const ex = X + T / 2,
+            ey = Y + T / 2;
+          const halo = ctx.createRadialGradient(ex, ey, 3, ex, ey, T * 0.95);
+          halo.addColorStop(0, `rgba(234,197,49,${0.55 + pulse * 0.25})`);
+          halo.addColorStop(1, 'rgba(234,197,49,0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(ex, ey, T * 0.95, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = `rgba(234,197,49,${0.4 + pulse * 0.4})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(ex, ey, 14 + pulse * 3, 0, Math.PI * 2);
+          ctx.stroke();
+
+          if (!reduced) {
+            for (let s = 0; s < 3; s++) {
+              const a = now / 900 + (s * Math.PI * 2) / 3;
+              ctx.fillStyle = '#fff3b0';
+              ctx.beginPath();
+              ctx.arc(ex + Math.cos(a) * 16, ey + Math.sin(a) * 16, 1.8, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
           if (moon.complete) ctx.drawImage(moon, X + 2, Y + 2, T - 4, T - 4);
         }
+
         if (!visible) {
-          ctx.fillStyle = 'rgba(11,20,48,.62)';
+          ctx.fillStyle = theme.fogTint;
           ctx.fillRect(X, Y, T, T);
         }
       }
-    const vis = (o) => Math.hypot(o.x - g.p.x, o.y - g.p.y) <= radius;
-    // Bots
-    g.bots.forEach((b) => {
+    }
+
+    // Halo de torche doux centré sur le joueur
+    const px = g.p.vx * T + T / 2,
+      py = g.p.vy * T + T / 2;
+    const torch = ctx.createRadialGradient(px, py, T * 0.5, px, py, radius * T);
+    torch.addColorStop(0, theme.glow);
+    torch.addColorStop(0.6, 'rgba(255,255,255,0.03)');
+    torch.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = torch;
+    ctx.beginPath();
+    ctx.arc(px, py, radius * T, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Plancton / bulles ambiantes dans la zone visible
+    if (!reduced) {
+      for (const a of ambient) {
+        if (Math.hypot(a.x - px, a.y - py) > radius * T) continue;
+        ctx.fillStyle = `rgba(255,255,255,${a.a})`;
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Traînée d'écume du joueur
+    for (const tr of g.trail) {
+      const k = Math.max(0, tr.life / 0.35);
+      ctx.fillStyle = `rgba(255,255,255,${k * 0.35})`;
+      ctx.beginPath();
+      ctx.arc(tr.x, tr.y, 4 + (1 - k) * 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const vis = (o) => Math.hypot(o.x - g.p.vx, o.y - g.p.vy) <= radius;
+
+    // Bots « nappes de pétrole »
+    g.bots.forEach((b, i) => {
       if (b.dead > 0 || !vis(b)) return;
       const cx = b.x * T + T / 2,
         cy = b.y * T + T / 2;
+      const wob = Math.sin(now / 190 + i * 2) * 1.5;
+      ctx.fillStyle = 'rgba(139,92,246,0.22)';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 2, 15, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.fillStyle = C.oil;
       ctx.beginPath();
-      ctx.ellipse(cx, cy + 3, 12, 9, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy + 3, 12 + wob * 0.5, 9 - wob * 0.3, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.beginPath();
-      ctx.ellipse(cx - 6, cy - 3, 6, 6, 0, 0, Math.PI * 2);
-      ctx.ellipse(cx + 5, cy - 4, 7, 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx - 6, cy - 3 + wob * 0.4, 6, 6, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 5, cy - 4 - wob * 0.4, 7, 7, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(cx - 6, cy - 2, 3, 3);
-      ctx.fillRect(cx + 3, cy - 2, 3, 3);
-      ctx.fillStyle = 'rgba(120,80,200,.35)';
-      ctx.fillRect(cx - 9, cy + 6, 18, 2);
+
+      const lookX = Math.sign(g.p.x - b.x) * 1.4;
+      const lookY = Math.sign(g.p.y - b.y) * 1.2;
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(cx - 6 + lookX, cy - 2 + lookY, 3, 3);
+      ctx.fillRect(cx + 3 + lookX, cy - 2 + lookY, 3, 3);
     });
+
     // Tirs
     g.bullets.forEach((b) => {
       if (!vis(b)) return;
-      ctx.fillStyle = b.owner === 'p' ? C.gold : C.oil;
+      const bx = b.x * T + T / 2,
+        by = b.y * T + T / 2;
+      const color =
+        b.owner === 'b'
+          ? '#84cc16'
+          : b.mode === 'percant'
+            ? '#38bdf8'
+            : b.mode === 'rebond'
+              ? '#c084fc'
+              : C.gold;
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 10;
       ctx.beginPath();
-      ctx.arc(b.x * T + T / 2, b.y * T + T / 2, b.owner === 'p' ? 5 : 6, 0, Math.PI * 2);
+      ctx.arc(bx, by, b.owner === 'p' ? 5 : 6, 0, Math.PI * 2);
       ctx.fill();
+      ctx.shadowBlur = 0;
       if (b.owner === 'p') {
         ctx.strokeStyle = C.navy;
         ctx.lineWidth = 1.5;
         ctx.stroke();
       }
     });
-    // Joueur : la planche, orientée
+
+    // Joueur : la planche, interpolée et orientée
     if (!(g.p.inv > 0 && Math.floor(g.p.inv * 10) % 2)) {
-      const cx = g.p.x * T + T / 2,
-        cy = g.p.y * T + T / 2;
       ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate({ E: 0, S: Math.PI / 2, W: Math.PI, N: -Math.PI / 2 }[g.p.face]);
+      ctx.translate(px, py);
+      ctx.rotate(g.p.angle);
+      ctx.shadowColor = active('invControls') ? C.red : theme.accent;
+      ctx.shadowBlur = 10;
       ctx.fillStyle = active('invControls') ? C.red : C.gold;
       ctx.strokeStyle = C.navy;
       ctx.lineWidth = 2.5;
@@ -799,28 +1353,53 @@ App.ready.then(async (user) => {
       ctx.quadraticCurveTo(-15, 0, -12, 6);
       ctx.quadraticCurveTo(4, 8, 14, 0);
       ctx.fill();
+      ctx.shadowBlur = 0;
       ctx.stroke();
       ctx.beginPath();
       ctx.moveTo(-9, 0);
       ctx.lineTo(9, 0);
       ctx.stroke();
       ctx.restore();
+
       if (g.acc.has('combinaison')) {
-        ctx.strokeStyle = 'rgba(31,71,172,.6)';
+        ctx.strokeStyle = 'rgba(56,189,248,.75)';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(cx, cy, 15, 0, Math.PI * 2);
+        ctx.arc(px, py, 16, 0, Math.PI * 2);
         ctx.stroke();
       }
     }
+
+    // Particules & textes flottants
+    for (const p of g.particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.max);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.font = '800 13px Manrope, sans-serif';
+    ctx.textAlign = 'center';
+    for (const f of g.floats) {
+      ctx.globalAlpha = Math.max(0, f.life / f.max);
+      ctx.fillStyle = '#071026';
+      ctx.fillText(f.text, f.x + 1, f.y + 1);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+
     if (g.flash > 0) {
-      ctx.fillStyle = 'rgba(217,85,59,.18)';
+      ctx.fillStyle = 'rgba(217,85,59,.2)';
       ctx.fillRect(0, 0, TW * T, TH * T);
     }
     if (active('frozen')) {
       ctx.fillStyle = 'rgba(138,148,173,.25)';
       ctx.fillRect(0, 0, TW * T, TH * T);
     }
+    ctx.restore();
   }
 
   /* ---------- Fin de partie & classements ---------- */
@@ -831,12 +1410,16 @@ App.ready.then(async (user) => {
     g.held = null;
     let bonus = 0;
     if (finished) {
-      bonus = Math.ceil(g.time) * 2;
+      bonus = Math.round(Math.ceil(g.time) * 2 * g.mode.scoreMult);
       g.score += bonus;
-      SFX.secret();
-    } else SFX.horn();
+      SFX.win();
+      burst(g.exit[0] * T + T / 2, g.exit[1] * T + T / 2, C.gold, 36, 130);
+    } else {
+      SFX.lose();
+    }
     hud();
     $('mz-end-title').textContent = finished ? 'Sortie trouvée !' : 'Temps écoulé…';
+    $('mz-end-mode').textContent = `Mode ${g.mode.label} · ${g.mode.badge}`;
     const t = Math.round(g.elapsed);
     $('mz-final').innerHTML = `
       <div><span>Score</span><strong>${g.score}</strong></div>
@@ -850,9 +1433,9 @@ App.ready.then(async (user) => {
     try {
       const r = await API.post('/api/maze/score', {
         name: g.name,
-        score: g.score,
-        timeMs: Math.round(g.elapsed * 1000),
-        doors: g.doorCount,
+        score: Math.max(-999, Math.min(2000, Math.round(g.score))),
+        timeMs: Math.max(0, Math.min(160000, Math.round(g.elapsed * 1000))),
+        doors: Math.max(0, Math.min(40, g.doorCount)),
         finished,
       });
       const rank = r.rank
@@ -893,11 +1476,50 @@ App.ready.then(async (user) => {
         .map((x) => `<li><span>${App.esc(x.name)}</span><strong>${val(x)}</strong></li>`)
         .join('') || '<li class="hint">Personne pour l\'instant : soyez le premier !</li>';
   }
-  document
-    .querySelectorAll('[data-board]')
-    .forEach((b) => b.addEventListener('click', () => loadBoard(b.dataset.board)));
+  document.querySelectorAll('[data-board]').forEach((b) =>
+    b.addEventListener('click', () => {
+      SFX.click();
+      loadBoard(b.dataset.board);
+    }),
+  );
 
-  /* ---------- Entrées ---------- */
+  /* ---------- Sélection de mode & Entrées ---------- */
+  const modeBtns = [...document.querySelectorAll('.mz-mode')];
+  function syncModeButtons() {
+    modeBtns.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === selectedMode)));
+  }
+  modeBtns.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const m = btn.dataset.mode;
+      if (!MODES[m]) return;
+      selectedMode = m;
+      try {
+        localStorage.setItem(MODE_KEY, m);
+      } catch (_) {
+        /* stockage indisponible */
+      }
+      syncModeButtons();
+      SFX.click();
+      newGame($('mz-name').value.trim() || user.username, selectedMode);
+      g.state = 'idle';
+      hud();
+      draw();
+    }),
+  );
+
+  function openModePicker() {
+    SFX.click();
+    heldDirs.length = 0;
+    $('mz-end').classList.add('hidden');
+    $('mz-start').classList.remove('hidden');
+    newGame($('mz-name').value.trim() || user.username, selectedMode);
+    g.state = 'idle';
+    hud();
+    draw();
+  }
+  $('mz-modes').addEventListener('click', openModePicker);
+  $('mz-change-mode').addEventListener('click', openModePicker);
+
   function start(e) {
     if (e) e.preventDefault();
     const name = $('mz-name').value.trim() || user.username;
@@ -906,7 +1528,8 @@ App.ready.then(async (user) => {
     heldDirs.length = 0;
     $('mz-start').classList.add('hidden');
     $('mz-end').classList.add('hidden');
-    newGame(name);
+    newGame(name, selectedMode);
+    SFX.start();
     hud();
     draw();
     canvas.focus({ preventScroll: true });
@@ -960,6 +1583,7 @@ App.ready.then(async (user) => {
     heldDirs.length = 0;
     if (g) g.held = null;
   });
+
   // Commandes tactiles
   document.querySelectorAll('.mz-pad [data-d]').forEach((b) => {
     b.addEventListener('pointerdown', (e) => {
@@ -980,14 +1604,25 @@ App.ready.then(async (user) => {
     if (g) shoot();
   });
 
-  function toggleMute() {
-    muted = !muted;
+  function syncMuteBtn() {
     $('mz-mute').textContent = 'Son : ' + (muted ? 'coupé' : 'activé');
   }
+  function toggleMute() {
+    muted = !muted;
+    try {
+      localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+    } catch (_) {
+      /* stockage indisponible */
+    }
+    syncMuteBtn();
+    if (!muted) SFX.click();
+  }
+  syncMuteBtn();
   $('mz-mute').addEventListener('click', toggleMute);
 
-  // Aperçu derrière l'écran de départ
-  newGame(user.username);
+  // Aperçu initial
+  syncModeButtons();
+  newGame(user.username, selectedMode);
   g.state = 'idle';
   hud();
   draw();
