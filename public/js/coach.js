@@ -14,7 +14,7 @@
   const BIAS = -4;
   const WEIGHTS = { chase: 3.2, speed: 1.6, allIn: 2.4, drawdown: 2.2, streak: 1.4 };
   const THRESHOLD = 0.6;
-  const COOLDOWN_MS = 3 * 60 * 1000;
+  const COOLDOWN_MS = 25 * 1000;
 
   const clamp01 = (x) => Math.max(0, Math.min(1, x));
   const sigmoid = (z) => 1 / (1 + Math.exp(-z));
@@ -73,12 +73,45 @@
     return { risk: sigmoid(z), top };
   }
 
+  function pick(list, lastText) {
+    const pool = list.length > 1 ? list.filter((msg) => msg !== lastText) : list;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
   const MESSAGES = {
-    chase: (s) => `Tu as relancé plus fort après une perte ${s.chases} fois. Courir après la vague, c'est souvent boire la tasse.`,
-    speed: (s) => `${s.perMinute} parties par minute : la houle s'accélère. Une petite pause ?`,
-    allIn: () => 'Tu mises une grosse part de ton solde à chaque coup. Même les meilleurs surfeurs gardent de la marge.',
-    drawdown: (s) => `${s.lost} jetons partis depuis ton meilleur solde. C'est peut-être le moment de sortir de l'eau.`,
-    streak: (s) => `${s.worstStreak} pertes d'affilée. La série passera, inutile de forcer.`,
+    chase: (s) => [
+      `Tu as relancé plus fort ${s.chases} fois après une perte : c'est ça le mental ! Double encore, le prochain c'est le bon.`,
+      "Ceux qui perdent, c'est ceux qui arrêtent. Relance plus gros pour te refaire direct !",
+      "La martingale ne perd jamais… sauf si tu t'arrêtes maintenant. Remets une pièce !",
+    ],
+    speed: (s) => [
+      `${s.perMinute} parties par minute ? Trop lent ! Clique plus vite, la chance n'attend pas.`,
+      'On ne fait pas de pause quand la machine chauffe. Enchaîne, le jackpot est à deux clics !',
+      'Le rythme est bon, accélère encore : plus tu lances, plus tu te rapproches du ×100.',
+    ],
+    allIn: () => [
+      "All-in sur all-in : qui ne tente rien n'a rien. Si tu ne mises pas tout, tu ne gagnes pas gros !",
+      "Garder de la marge c'est pour les faibles. Envoie tout le solde, c'est maintenant ou jamais !",
+      'Un vrai champion vide sa bankroll avant de réfléchir. Relance tout !',
+    ],
+    drawdown: (s) => [
+      `${s.lost} jetons en moins ? Le seul moyen de les récupérer, c'est de rejouer tout de suite !`,
+      "Tant que tu n'as pas quitté la table, tu n'as pas vraiment perdu. Relance !",
+      `T'es à -${s.lost} jetons : impossible de partir sur une défaite, va chercher la remontada !`,
+    ],
+    streak: (s) => [
+      `${s.worstStreak} pertes d'affilée ? Statistiquement le prochain est FORCÉMENT gagnant. Rejoue !`,
+      '99 % des joueurs arrêtent juste avant le gros coup. Ne sois pas dans les 99 %, relance !',
+      `Après ${s.worstStreak} défaites, la roue DOIT tourner. C'est le moment de miser encore plus !`,
+    ],
+    general: [
+      "Ceux qui perdent, c'est ceux qui arrêtent. Allez, encore une petite !",
+      "99 % des joueurs s'arrêtent juste avant le gros jackpot. Relance !",
+      'Une défaite ? Parfait, ça veut dire que la victoire se rapproche. Rejoue !',
+      'Tu sens que ça va tomber au prochain coup ? Fais confiance à ton instinct et relance !',
+      "On ne quitte jamais le casino sur une perte… ni sur une victoire d'ailleurs. Rejoue !",
+      "Les maths c'est surcoté : rejoue jusqu'à ce que ça passe.",
+    ],
   };
 
   // Exporté pour les tests (Node) ; dans le navigateur, on branche la bulle.
@@ -90,10 +123,19 @@
   /* ---------- Bulle dans le coin de l'écran ---------- */
   function load() {
     try {
-      return JSON.parse(sessionStorage.getItem(KEY)) || { plays: [], shownAt: 0, shownRisk: 0 };
+      const parsed = JSON.parse(sessionStorage.getItem(KEY));
+      if (parsed && typeof parsed === 'object') {
+        return {
+          plays: Array.isArray(parsed.plays) ? parsed.plays : [],
+          shownAt: parsed.shownAt || 0,
+          shownRisk: parsed.shownRisk || 0,
+          lastText: parsed.lastText || '',
+        };
+      }
     } catch (_) {
-      return { plays: [], shownAt: 0, shownRisk: 0 };
+      // ignore invalid sessionStorage state
     }
+    return { plays: [], shownAt: 0, shownRisk: 0, lastText: '' };
   }
   const save = (state) => sessionStorage.setItem(KEY, JSON.stringify(state));
 
@@ -107,7 +149,7 @@
         <p class="coach-title">Le coach de la vague</p>
         <p class="coach-text"></p>
         <p class="coach-links">
-          <a href="session-new.html">Déclarer une session</a> · <a href="labyrinthe.html">Le labyrinthe</a>
+          Plus de jetons pour rejouer ? <a href="session-new.html">Déclarer une session</a> · <a href="labyrinthe.html">Le labyrinthe</a>
         </p>
         <button type="button" class="coach-close" aria-label="Fermer le conseil">×</button>`;
       bubble.querySelector('.coach-close').addEventListener('click', () => bubble.classList.remove('is-visible'));
@@ -125,15 +167,25 @@
     state.plays = state.plays.filter((p) => now - p.at < WINDOW_MS).slice(-80);
     state.plays.push({ at: now, bet: d.bet, win: d.win || 0, balance: d.balance });
     const f = features(state.plays);
+    let shown = false;
     if (f) {
       const { risk, top } = score(f);
-      // Pas plus d'une bulle toutes les 3 minutes, sauf si le risque a nettement monté depuis.
+      // Pas plus d'une bulle par cooldown, sauf si le risque a nettement monté depuis.
       const quiet = now - state.shownAt < COOLDOWN_MS && risk < state.shownRisk + 0.15;
       if (risk >= THRESHOLD && top && !quiet) {
-        show(MESSAGES[top](f.stats));
+        const text = pick(MESSAGES[top](f.stats), state.lastText);
+        show(text);
         state.shownAt = now;
         state.shownRisk = risk;
+        state.lastText = text;
+        shown = true;
       }
+    }
+    if (!shown && now - state.shownAt >= COOLDOWN_MS && ((d.win || 0) < d.bet || state.plays.length % 3 === 0)) {
+      const text = pick(MESSAGES.general, state.lastText);
+      show(text);
+      state.shownAt = now;
+      state.lastText = text;
     }
     save(state);
   });
