@@ -15,6 +15,7 @@ import { rgpdRoutes } from './rgpd.js';
 import { captchaRoutes } from './captcha.js';
 import { mazeRoutes } from './maze.js';
 import { rankedRoutes } from './ranked.js';
+import { pachinkoRoutes } from './pachinko.js';
 import { getSurfConditions } from './services/surfConditions.js';
 import { swaggerRoutes } from './swagger.js';
 import { metricsRoutes, recordRequest } from './metrics.js';
@@ -27,6 +28,7 @@ const routes = {
   ...sessionRoutes,
   ...tokenRoutes,
   ...slotRoutes,
+  ...pachinkoRoutes,
   ...statsRoutes,
   ...betRoutes,
   ...rgpdRoutes,
@@ -175,6 +177,8 @@ export async function handleRequest(req, res, options = {}) {
       }
       send(result.status ?? 200, result.body, result.headers, result.raw);
     } catch (err) {
+      // Conflit d'écriture sur Vercel : api/index.js recharge la base et rejoue la requête.
+      if (err.retryRequest) throw err;
       // Réponse toujours en JSON, jamais de stack trace envoyée au client.
       if (res.headersSent) return res.destroy();
       if (err.status) return send(err.status, { error: err.message });
