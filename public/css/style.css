@@ -896,6 +896,7 @@ td.minus {
 .lcd {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: 0.2rem;
   padding: 0.4rem 0.6rem;
   border-radius: 6px;
@@ -912,6 +913,10 @@ td.minus {
   font-size: 1.9rem;
   line-height: 1;
   text-align: right;
+}
+.lcd output svg {
+  max-width: 100%;
+  height: 1.5rem;
 }
 
 /* Touches carrées (machine, mises, captcha) */
@@ -3005,4 +3010,72 @@ body.konami-image > img {
   .rankup-spark {
     display: none;
   }
+}
+
+/* ---------- Saisie libre des mises illimitées ---------- */
+.stake-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: var(--s-2);
+}
+.stake-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 0.7rem;
+  border-radius: 10px;
+  border: 1.5px solid #3a4c7f;
+  background: #0d1a3a;
+  color: var(--gold);
+  font: 700 1rem var(--font-mono);
+  text-align: right;
+}
+.stake-input:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+.stake-input:disabled {
+  opacity: 0.55;
+}
+.stake-chip {
+  height: 40px;
+  padding: 0 0.7rem;
+  border-radius: 10px;
+  border: 1.5px solid #3a4c7f;
+  background: #1d3266;
+  color: #fff;
+  font: 700 0.85rem var(--font-mono);
+  cursor: pointer;
+}
+.stake-chip:hover {
+  background: #26407f;
+}
+.stake-chip.is-max {
+  background: var(--gold);
+  color: var(--navy);
+  border-color: var(--gold-dark);
+}
+.stake-chip.is-max:hover {
+  filter: brightness(1.06);
+}
+.stake-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.bet-stake-input {
+  width: 5.5rem;
+  height: 36px;
+  padding: 0 0.45rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--navy);
+  font: 700 0.95rem var(--font-mono);
+  text-align: center;
+}
+.bet-max-btn {
+  width: auto;
+  padding: 0 0.65rem;
+  font-size: 0.82rem;
 }

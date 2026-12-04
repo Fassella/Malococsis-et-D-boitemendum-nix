@@ -20,7 +20,8 @@ export const LEFT_PAIR_MULT = 1; // 2 symboles identiques alignés à gauche (ro
 export const COMBO_STEPS = [1, 2, 3, 5];
 export const THEORETICAL_RTP = 93.3; // % (avantage maison ~6,7 %)
 export const MIN_BET = 1;
-export const MAX_BET = 100;
+export const MAX_BET = null;
+const MAX_SAFE_BET = Math.floor(Number.MAX_SAFE_INTEGER / 500);
 const DISCLAIMER = 'Jeu fictif : jetons virtuels, aucun argent réel.';
 
 const TOTAL_WEIGHT = SYMBOLS.reduce((sum, s) => sum + SYMBOL_WEIGHTS[s], 0);
@@ -75,8 +76,8 @@ export const slotRoutes = {
   async 'POST /api/slot/spin'({ req, body }) {
     const user = currentUser(req) ?? fail(401, 'Non connecté');
     const { bet } = body;
-    if (!Number.isInteger(bet) || bet < MIN_BET || bet > MAX_BET) {
-      fail(400, `bet doit être un entier entre ${MIN_BET} et ${MAX_BET}`);
+    if (!Number.isSafeInteger(bet) || bet < MIN_BET || bet > MAX_SAFE_BET) {
+      fail(400, `bet doit être un entier supérieur ou égal à ${MIN_BET}`);
     }
     const db = getDatabase();
     // Transaction : vérifier le solde, débiter et créditer d'un bloc, pour qu'un double clic ne passe pas en négatif.

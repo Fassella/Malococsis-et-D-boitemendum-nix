@@ -5,8 +5,9 @@ import { addRankPoints, BET_WIN_RANK_POINTS } from './ranked.js';
 
 // Paris fictifs en jetons virtuels sur la qualité de l'eau d'un spot. Aucun argent réel.
 export const MIN_BET = 1;
-export const MAX_BET = 100;
+export const MAX_BET = null;
 export const BET_PAYOUT = 2; // un pari gagné rapporte 2 × la mise
+const MAX_SAFE_BET = Math.floor(Number.MAX_SAFE_INTEGER / BET_PAYOUT);
 export const SESSIONS_TO_RESOLVE = 3; // le pari se résout seul après 3 sessions déclarées sur le spot
 const DISCLAIMER = 'Jeu fictif : jetons virtuels, aucun argent réel.';
 
@@ -66,8 +67,8 @@ export const betRoutes = {
     const { spot_id, prediction, amount } = body;
     if (!Number.isInteger(spot_id)) fail(400, 'spot_id doit être un entier');
     if (!['propre', 'polluee'].includes(prediction)) fail(400, "prediction doit valoir 'propre' ou 'polluee'");
-    if (!Number.isInteger(amount) || amount < MIN_BET || amount > MAX_BET) {
-      fail(400, `amount doit être un entier entre ${MIN_BET} et ${MAX_BET}`);
+    if (!Number.isSafeInteger(amount) || amount < MIN_BET || amount > MAX_SAFE_BET) {
+      fail(400, `amount doit être un entier supérieur ou égal à ${MIN_BET}`);
     }
     const db = getDatabase();
     if (!db.prepare('SELECT 1 FROM spots WHERE id = ?').get(spot_id)) fail(400, 'Spot introuvable');

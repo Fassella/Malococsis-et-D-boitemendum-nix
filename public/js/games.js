@@ -54,15 +54,39 @@ App.ready.then(async () => {
     streak: 0,
     nextMultiplier: 1,
     minBet: 1,
-    maxBet: 100,
+    maxBet: null,
   };
   try {
     slot = { ...slot, ...(await API.get('/api/slot')) };
   } catch (_) {
     /* valeurs par défaut */
   }
-  let STAKES = [1, 2, 5, 10, 25, 50, 100].filter((v) => v >= slot.minBet && v <= slot.maxBet);
-  if (!STAKES.length) STAKES = [slot.minBet];
+  const minBet = Math.max(1, Number(slot.minBet) || 1);
+  let currentBalance = 0;
+
+  function cleanStake(val, fallback = 5) {
+    const n = Math.floor(Number(val));
+    return Number.isFinite(n) && n >= minBet ? n : Math.max(minBet, fallback);
+  }
+  function stepUp(val) {
+    const cur = cleanStake(val, minBet);
+    const pow = Math.pow(10, Math.floor(Math.log10(cur)));
+    for (const m of [1, 2, 2.5, 5, 10]) {
+      const c = Math.round(m * pow);
+      if (c > cur) return c;
+    }
+    return pow * 10;
+  }
+  function stepDown(val) {
+    const cur = cleanStake(val, minBet);
+    if (cur <= minBet) return minBet;
+    const pow = Math.pow(10, Math.floor(Math.log10(cur)));
+    for (const m of [10, 5, 2.5, 2, 1, 0.5, 0.25, 0.2, 0.1]) {
+      const c = Math.round(m * pow);
+      if (c >= minBet && c < cur) return c;
+    }
+    return minBet;
+  }
 
   /* ---------- Barre Ranked au Casino ---------- */
   function renderCasinoRank(rankInfo) {
@@ -151,17 +175,33 @@ App.ready.then(async () => {
     el.innerHTML = App.seg7(value, 4);
     el.setAttribute('aria-label', `${el.dataset.label} : ${value}`);
   }
-  let stakeIdx = Math.min(2, STAKES.length - 1);
-  const showStake = () => lcd('lcd-stake', STAKES[stakeIdx]);
-  $('stake-down').addEventListener('click', () => {
-    stakeIdx = Math.max(0, stakeIdx - 1);
-    showStake();
-  });
-  $('stake-up').addEventListener('click', () => {
-    stakeIdx = Math.min(STAKES.length - 1, stakeIdx + 1);
-    showStake();
-  });
-  showStake();
+  let currentStake = Math.max(minBet, 5);
+  function setStake(next, fromInput = false) {
+    currentStake = cleanStake(next, minBet);
+    lcd('lcd-stake', currentStake);
+    const inp = $('stake-input');
+    if (inp && !fromInput) inp.value = String(currentStake);
+  }
+  $('stake-down').addEventListener('click', () => setStake(stepDown(currentStake)));
+  $('stake-up').addEventListener('click', () => setStake(stepUp(currentStake)));
+  if ($('stake-half')) {
+    $('stake-half').addEventListener('click', () => setStake(Math.max(minBet, Math.floor(currentStake / 2))));
+  }
+  if ($('stake-double')) {
+    $('stake-double').addEventListener('click', () => setStake(currentStake * 2));
+  }
+  if ($('stake-max')) {
+    $('stake-max').addEventListener('click', () => setStake(Math.max(minBet, currentBalance)));
+  }
+  if ($('stake-input')) {
+    $('stake-input').min = String(minBet);
+    $('stake-input').addEventListener('input', (e) => {
+      const n = Math.floor(Number(e.target.value));
+      if (Number.isFinite(n) && n >= minBet) setStake(n, true);
+    });
+    $('stake-input').addEventListener('change', (e) => setStake(e.target.value, false));
+  }
+  setStake(currentStake);
   lcd('lcd-win', 0);
   lcd('lcd-credits', '');
 
@@ -305,9 +345,13 @@ App.ready.then(async () => {
   }
 
   function syncControls() {
-    $('spin').disabled = spinning || autoSpin;
-    $('stake-down').disabled = spinning || autoSpin;
-    $('stake-up').disabled = spinning || autoSpin;
+    const locked = spinning || autoSpin;
+    $('spin').disabled = locked;
+    $('stake-down').disabled = locked;
+    $('stake-up').disabled = locked;
+    for (const id of ['stake-input', 'stake-half', 'stake-double', 'stake-max']) {
+      if ($(id)) $(id).disabled = locked;
+    }
     if (autoBtn) {
       autoBtn.textContent = autoSpin ? 'Stop' : 'Auto';
       autoBtn.setAttribute('aria-pressed', String(autoSpin));
@@ -336,7 +380,8 @@ App.ready.then(async () => {
     App.showAlert(alertBox, '', '');
     $('slot-result').textContent = '';
 
-    const bet = STAKES[stakeIdx];
+    const bet = cleanStake($('stake-input') ? $('stake-input').value : currentStake, currentStake);
+    setStake(bet);
     let res;
     try {
       res = await API.post('/api/slot/spin', { bet });
@@ -369,6 +414,7 @@ App.ready.then(async () => {
 
     lcd('lcd-win', res.win);
     lcd('lcd-credits', res.balance);
+    currentBalance = res.balance;
     App.setTokens(res.balance);
     renderCombo(res.streak || 0, res.nextMultiplier || 1);
     if (res.rank) {
@@ -400,7 +446,7 @@ App.ready.then(async () => {
     loadHistory();
 
     if (autoSpin) {
-      if (res.balance < STAKES[stakeIdx]) {
+      if (res.balance < currentStake) {
         stopAuto();
         $('slot-result').textContent = 'Solde insuffisant pour relancer automatiquement.';
         $('slot-result').classList.remove('win');
@@ -445,20 +491,23 @@ App.ready.then(async () => {
   syncControls();
 
   /* ---------- Paris ---------- */
-  let betIdx = Math.min(3, STAKES.length - 1);
-  const showBet = () => {
-    $('bet-stake').textContent = STAKES[betIdx];
-    $('bet-gain').textContent = STAKES[betIdx] * 2;
-  };
-  $('bet-down').addEventListener('click', () => {
-    betIdx = Math.max(0, betIdx - 1);
-    showBet();
+  let currentBet = 10;
+  function setBet(next, fromInput = false) {
+    currentBet = cleanStake(next, 1);
+    if (!fromInput) $('bet-stake').value = String(currentBet);
+    $('bet-gain').textContent = currentBet * 2;
+  }
+  $('bet-down').addEventListener('click', () => setBet(stepDown(currentBet)));
+  $('bet-up').addEventListener('click', () => setBet(stepUp(currentBet)));
+  if ($('bet-max')) {
+    $('bet-max').addEventListener('click', () => setBet(Math.max(1, currentBalance)));
+  }
+  $('bet-stake').addEventListener('input', (e) => {
+    const n = Math.floor(Number(e.target.value));
+    if (Number.isFinite(n) && n >= 1) setBet(n, true);
   });
-  $('bet-up').addEventListener('click', () => {
-    betIdx = Math.min(STAKES.length - 1, betIdx + 1);
-    showBet();
-  });
-  showBet();
+  $('bet-stake').addEventListener('change', (e) => setBet(e.target.value, false));
+  setBet(currentBet);
 
   const PRED = { propre: 'Eau propre', polluee: 'Eau polluée' };
   async function loadBets() {
@@ -506,10 +555,12 @@ App.ready.then(async () => {
     const btn = e.target.querySelector('[type=submit]');
     btn.disabled = true;
     try {
+      const amount = cleanStake($('bet-stake').value, currentBet);
+      setBet(amount);
       const b = await API.post('/api/bets', {
         spot_id: Number($('bet-spot').value),
         prediction: document.querySelector('[name=pred]:checked').value,
-        amount: STAKES[betIdx],
+        amount,
       });
       App.showAlert(
         alertBox,
@@ -517,6 +568,7 @@ App.ready.then(async () => {
         `Ticket enregistré. Il sera résolu après ${b.sessions_needed} déclarations sur ce spot.`,
       );
       if (b.balance != null) {
+        currentBalance = b.balance;
         App.setTokens(b.balance);
         lcd('lcd-credits', b.balance);
       }
@@ -532,6 +584,7 @@ App.ready.then(async () => {
   async function loadHistory() {
     const t = await App.refreshTokens();
     if (!t) return;
+    currentBalance = t.balance;
     if (!spinning) lcd('lcd-credits', t.balance);
     $('history').innerHTML = t.history.length
       ? `<div class="table-wrap"><table class="compact">

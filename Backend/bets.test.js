@@ -45,6 +45,7 @@ try {
     { spot_id: 999, prediction: 'polluee', amount: 10 },
     { spot_id: spotA, prediction: 'sale', amount: 10 },
     { spot_id: spotA, prediction: 'propre', amount: 0 },
+    { spot_id: spotA, prediction: 'propre', amount: -5 },
     { spot_id: spotA, prediction: 'propre', amount: 101 },
   ]) {
     assert.equal((await call('POST', '/api/bets', bad, alice)).status, 400, JSON.stringify(bad));
@@ -90,6 +91,12 @@ try {
   assert.equal((await call('POST', `/api/admin/resolve-bet/${forced}`, { outcome: 'propre' }, admin)).status, 409);
   assert.equal((await call('POST', `/api/admin/resolve-bet/${betBob}`, {}, admin)).status, 409);
   assert.equal((await call('POST', '/api/admin/resolve-bet/999', {}, admin)).status, 404);
+
+  // Mise supérieure à 100 autorisée si le solde suffit
+  const bigBet = await call('POST', '/api/bets', { spot_id: spotB, prediction: 'propre', amount: 150 }, alice);
+  assert.equal(bigBet.status, 201);
+  assert.equal(bigBet.data.amount, 150);
+  assert.equal(await balance(alice), 70);
 } finally {
   server.close();
   closeDatabase();

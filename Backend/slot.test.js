@@ -75,9 +75,9 @@ try {
   assert.equal(r.data.balance, 100);
   assert.equal(r.data.history[0].reason, 'bonus');
 
-  assert.equal((await call('GET', '/api/slot')).data.maxBet, 100);
+  assert.equal((await call('GET', '/api/slot')).data.maxBet, null);
   assert.equal((await call('POST', '/api/slot/spin', { bet: 10 })).status, 401);
-  for (const bet of [0, 101, 2.5, '10', undefined]) {
+  for (const bet of [0, -5, 101, 2.5, '10', undefined]) {
     assert.equal((await call('POST', '/api/slot/spin', { bet }, cookie)).status, 400, String(bet));
   }
 
@@ -131,6 +131,11 @@ try {
   assert.equal(r.data.added, 2000);
   assert.equal(r.data.balance, balance + 2000);
   assert.equal((await call('GET', '/api/tokens', undefined, cookie)).data.balance, balance + 2000);
+
+  // Mise élevée (> 100) autorisée sans plafond
+  r = await call('POST', '/api/slot/spin', { bet: 500 }, cookie);
+  assert.equal(r.status, 200);
+  assert.equal(r.data.bet, 500);
 } finally {
   server.close();
   closeDatabase();
