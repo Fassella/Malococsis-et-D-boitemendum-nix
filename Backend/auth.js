@@ -149,7 +149,7 @@ export function currentUser(req) {
 
   const db = getDatabase();
   let row = db.prepare('SELECT id, username, role FROM users WHERE id = ?').get(payload.uid) ?? null;
-  if (row && row.username.toLowerCase() === payload.u.toLowerCase()) {
+  if (row && (row.username.toLowerCase() === payload.u.toLowerCase() || row.role === payload.r)) {
     return row;
   }
 
@@ -204,5 +204,30 @@ export const authRoutes = {
     const user = currentUser(req);
     if (!user) fail(401, 'Non connecté');
     return { body: user };
+  },
+
+  async 'POST /api/admin/users/rename'({ req, body }) {
+    const user = currentUser(req) ?? fail(401, 'Non connecté');
+    if (user.role !== 'admin') fail(403, 'Réservé aux administrateurs Surfrider');
+    const oldUsername = typeof body.oldUsername === 'string' ? body.oldUsername.trim() : '';
+    const newUsername = typeof body.newUsername === 'string' ? body.newUsername.trim() : '';
+    if (!oldUsername) fail(400, 'Ancien pseudo requis');
+    if (!/^[\w.-]{3,30}$/.test(newUsername)) {
+      fail(400, 'Nouveau pseudo invalide : 3 à 30 caractères (lettres, chiffres, . _ -)');
+    }
+    const db = getDatabase();
+    const target = db.prepare('SELECT id, username FROM users WHERE lower(username) = lower(?)').get(oldUsername);
+    if (!target) fail(404, 'Utilisateur introuvable');
+    const conflict = db.prepare('SELECT id FROM users WHERE lower(username) = lower(?) AND id <> ?').get(newUsername, target.id);
+    if (conflict) fail(409, 'Ce pseudo est déjà pris');
+    db.transaction(() => {
+      db.prepare('UPDATE users SET username = ? WHERE id = ?').run(newUsername, target.id);
+      db.prepare('UPDATE maze_scores SET name = ? WHERE user_id = ? AND lower(name) = lower(?)').run(
+        newUsername,
+        target.id,
+        target.username,
+      );
+    })();
+    return { body: { id: target.id, previousUsername: target.username, username: newUsername } };
   },
 };

@@ -68,6 +68,28 @@ try {
   assert.equal((await call('GET', '/api/auth/me', undefined, cookie2)).status, 401);
   assert.equal((await call('GET', '/api/auth/me')).status, 401);
   assert.equal((await call('GET', '/api/inconnue')).status, 404);
+
+  // Renommage admin (POST /api/admin/users/rename)
+  assert.equal((await call('POST', '/api/admin/users/rename', { oldUsername: 'vague42', newUsername: 'surf42' })).status, 401);
+  assert.equal((await call('POST', '/api/admin/users/rename', { oldUsername: 'vague42', newUsername: 'surf42' }, cookie)).status, 403);
+
+  const adminReg = await call('POST', '/api/auth/register', { username: 'chefadmin', password: 'motdepasse' });
+  assert.equal(adminReg.status, 201);
+  getDatabase().prepare("UPDATE users SET role = 'admin' WHERE username = 'chefadmin'").run();
+  const adminCookie = cookieOf(await call('POST', '/api/auth/login', { username: 'chefadmin', password: 'motdepasse' }));
+
+  assert.equal((await call('POST', '/api/admin/users/rename', { oldUsername: '', newUsername: 'surf42' }, adminCookie)).status, 400);
+  assert.equal((await call('POST', '/api/admin/users/rename', { oldUsername: 'vague42', newUsername: 'ab' }, adminCookie)).status, 400);
+  assert.equal((await call('POST', '/api/admin/users/rename', { oldUsername: 'inconnu', newUsername: 'surf42' }, adminCookie)).status, 404);
+  assert.equal((await call('POST', '/api/admin/users/rename', { oldUsername: 'vague42', newUsername: 'chefadmin' }, adminCookie)).status, 409);
+
+  res = await call('POST', '/api/admin/users/rename', { oldUsername: 'vague42', newUsername: 'Azrodel' }, adminCookie);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { id: 1, previousUsername: 'vague42', username: 'Azrodel' });
+  res = await call('GET', '/api/auth/me', undefined, cookie);
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).username, 'Azrodel');
+  assert.equal((await call('POST', '/api/auth/login', { username: 'Azrodel', password: 'motdepasse' })).status, 200);
 } finally {
   server.close();
   closeDatabase();

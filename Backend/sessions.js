@@ -99,4 +99,22 @@ export const sessionRoutes = {
     if (!row || (row.user_id !== user.id && user.role !== 'admin')) fail(404, 'Session introuvable');
     return { body: withPollutions(row) };
   },
+
+  async 'POST /api/admin/sessions/prune'({ req, body }) {
+    const user = requireUser(req);
+    if (user.role !== 'admin') fail(403, 'Réservé aux administrateurs Surfrider');
+    const { before } = body;
+    const dt = typeof before === 'string' && before.trim() ? new Date(before) : null;
+    if (!dt || Number.isNaN(dt.getTime())) {
+      fail(400, 'before invalide : format ISO 8601 requis (ex: 2026-12-03T23:00:00+01:00)');
+    }
+    const cutoffUtc = dt.toISOString().slice(0, 19).replace('T', ' ');
+    const cutoffDateParis = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(dt);
+    const db = getDatabase();
+    const info = db
+      .prepare('DELETE FROM sessions WHERE created_at < ? OR date < ?')
+      .run(cutoffUtc, cutoffDateParis);
+    const remaining = db.prepare('SELECT COUNT(*) AS n FROM sessions').get().n;
+    return { body: { deleted: info.changes, remaining, cutoffUtc, cutoffDateParis } };
+  },
 };

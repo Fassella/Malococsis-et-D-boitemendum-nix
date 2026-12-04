@@ -92,6 +92,23 @@ try {
   assert.deepEqual(r.data.pollutions.map((p) => p.type).sort(), ['mousse', 'plastique']);
   assert.equal((await call('GET', '/api/spots/999')).status, 404);
   assert.ok((await call('GET', '/api/pollution-types')).data.includes('hydrocarbures'));
+
+  // Purge admin par date (POST /api/admin/sessions/prune)
+  assert.equal((await call('POST', '/api/admin/sessions/prune', { before: '2026-12-03T23:00:00+01:00' })).status, 401);
+  assert.equal((await call('POST', '/api/admin/sessions/prune', { before: '2026-12-03T23:00:00+01:00' }, alice)).status, 403);
+
+  await call('POST', '/api/auth/register', { username: 'admin_sess', password: 'motdepasse' });
+  db.prepare("UPDATE users SET role = 'admin' WHERE username = 'admin_sess'").run();
+  const adminSess = (await call('POST', '/api/auth/login', { username: 'admin_sess', password: 'motdepasse' })).cookie;
+
+  assert.equal((await call('POST', '/api/admin/sessions/prune', { before: 'pas-une-date' }, adminSess)).status, 400);
+  const recentToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+  await call('POST', '/api/sessions', { ...session, spot_id: spotA, date: recentToday }, alice);
+
+  r = await call('POST', '/api/admin/sessions/prune', { before: '2026-12-03T23:00:00+01:00' }, adminSess);
+  assert.equal(r.status, 200);
+  assert.equal(r.data.deleted, 2);
+  assert.equal(r.data.remaining, 1);
 } finally {
   server.close();
   closeDatabase();
