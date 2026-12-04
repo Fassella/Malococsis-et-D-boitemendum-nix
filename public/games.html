@@ -7,10 +7,10 @@
     <link rel="icon" href="assets/brandak/moon.webp" type="image/webp" />
     <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/style.css?v=7" />
+    <link rel="stylesheet" href="css/style.css?v=8" />
     <script src="js/api.js" defer></script>
     <script src="js/common.js?v=6" defer></script>
-    <script src="js/games.js?v=8" defer></script>
+    <script src="js/games.js?v=9" defer></script>
   </head>
   <body>
     <main id="main">
@@ -69,11 +69,16 @@
             </div>
           </div>
           <div class="stake-bar">
-            <label class="sr-only" for="stake-input">Montant de la mise</label>
-            <input type="number" class="stake-input" id="stake-input" min="1" step="1" value="5" inputmode="numeric" />
-            <button type="button" class="stake-chip" id="stake-half" title="Diviser la mise par 2">÷2</button>
-            <button type="button" class="stake-chip" id="stake-double" title="Doubler la mise">×2</button>
-            <button type="button" class="stake-chip is-max" id="stake-max" title="Miser tout le solde">Max</button>
+            <label class="stake-field" for="stake-input">
+              <span class="stake-field-label">Mise</span>
+              <input type="number" class="stake-input" id="stake-input" min="1" step="1" value="5" inputmode="numeric" />
+              <span class="stake-field-unit">jetons</span>
+            </label>
+            <div class="stake-chips" role="group" aria-label="Raccourcis de mise">
+              <button type="button" class="stake-chip" id="stake-half" title="Diviser la mise par 2">÷2</button>
+              <button type="button" class="stake-chip" id="stake-double" title="Doubler la mise">×2</button>
+              <button type="button" class="stake-chip is-max" id="stake-max" title="Miser tout le solde">Max</button>
+            </div>
           </div>
           <div class="machine-controls">
             <button type="button" class="key" id="stake-down" aria-label="Baisser la mise">

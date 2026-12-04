@@ -280,7 +280,7 @@ App.ready.then(async () => {
             ? 'Super gain !'
             : totalMult >= 2
               ? 'Beau gain !'
-              : 'Remboursé';
+              : 'Mise remboursée';
 
     const isTriple = reels[0] === reels[1] && reels[1] === reels[2];
     const pairSym = reels[0] === reels[1] ? reels[0] : reels[1] === reels[2] ? reels[1] : reels[0] === reels[2] ? reels[0] : null;
@@ -424,11 +424,21 @@ App.ready.then(async () => {
 
     const totalMult = res.totalMultiplier || (res.win > 0 ? Math.max(1, Math.round(res.win / bet)) : 0);
     const names = esc(res.reels.map(label).join(', '));
-    $('slot-result').innerHTML =
-      res.win > 0
-        ? `${App.icon('sparkle')} ${names} (×${totalMult}) : vous gagnez ${res.win} jetons${res.rankPointsEarned ? ` et +${res.rankPointsEarned} pts Ranked` : ''}.`
-        : `${names} : perdu.`;
-    $('slot-result').classList.toggle('win', res.win > 0);
+    const [r1, r2, r3] = res.reels;
+    const hasPair = r1 === r2 || r2 === r3 || r1 === r3;
+    const rankNote = res.rankPointsEarned ? ` et +${res.rankPointsEarned} pts Ranked` : '';
+    let message;
+    if (res.win > bet) {
+      message = `${App.icon('sparkle')} ${names} (×${totalMult}) : vous gagnez ${res.win} jetons, soit +${res.win - bet} net${rankNote}.`;
+    } else if (res.win === bet) {
+      message = `${names} : paire alignée à gauche, mise remboursée (gain net 0)${rankNote}.`;
+    } else if (hasPair) {
+      message = `${names} : paire hors rouleaux 1 et 2, pas de gain. Seuls le phoque et le dauphin paient partout.`;
+    } else {
+      message = `${names} : perdu.`;
+    }
+    $('slot-result').innerHTML = message;
+    $('slot-result').classList.toggle('win', res.win > bet);
 
     const promoted = Boolean(res.rank && res.rank.promoted);
     if (res.win > 0) {
