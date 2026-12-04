@@ -10,7 +10,7 @@ export const ROWS = 12;
 // Une case par nombre de rebonds à droite (0 à 12). Symétrique, RTP théorique ~95,3 %.
 export const MULTIPLIERS = [33, 11, 4, 2, 1.2, 0.5, 0.2, 0.5, 1.2, 2, 4, 11, 33];
 export const MIN_BET = 1;
-export const MAX_BALLS = 10;
+export const MAX_BALLS = 100;
 const MAX_SAFE_BET = Math.floor(Number.MAX_SAFE_INTEGER / (MULTIPLIERS[0] * MAX_BALLS));
 const DISCLAIMER = 'Jeu fictif : jetons virtuels, aucun argent réel.';
 

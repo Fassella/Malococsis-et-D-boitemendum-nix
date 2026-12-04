@@ -7,173 +7,160 @@
     <link rel="icon" href="assets/brandak/moon.webp" type="image/webp" />
     <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/style.css?v=9" />
+    <link rel="stylesheet" href="css/style.css?v=10" />
     <script src="js/api.js" defer></script>
     <script src="js/common.js?v=7" defer></script>
-    <script src="js/games.js?v=10" defer></script>
-    <script src="js/pachinko.js?v=1" defer></script>
+    <script src="js/games.js?v=11" defer></script>
+    <script src="js/pachinko.js?v=3" defer></script>
   </head>
   <body>
-    <main id="main">
-      <div class="page-head">
-        <h1>Casino de la vague</h1>
-        <p class="fictif-line">
-          Les jetons se gagnent en déclarant vos sessions ou en jouant au labyrinthe.
-        </p>
-      </div>
-      <div id="alert"></div>
-      <section class="casino-rank card" id="casino-rank" aria-live="polite"></section>
-      <a class="promo" href="labyrinthe.html">
-        <span class="ico-disc gold"
-          ><svg class="ico" aria-hidden="true">
-            <use href="assets/brandak/icons.svg#i-explore" /></svg
-        ></span>
-        <span
-          ><strong>Envie d'un autre jeu ?</strong> Le labyrinthe des portes : trouvez la sortie et
-          grimpez au classement.</span
-        >
-        <svg class="ico" aria-hidden="true">
-          <use href="assets/brandak/icons.svg#i-arrowRight" />
-        </svg>
-      </a>
-
-      <div class="casino">
-        <section class="machine" aria-labelledby="machine-title">
-          <header class="machine-top">
-            <img src="assets/brandak/moon-white.webp" alt="" width="40" height="40" />
-            <h2 id="machine-title">Machine de la vague</h2>
-          </header>
-          <div class="combo-bar" id="combo-bar" aria-live="polite">
-            <div class="combo-steps" id="combo-steps">
-              <span class="combo-pill is-current" data-mult="1">×1</span>
-              <span class="combo-pill" data-mult="2">×2</span>
-              <span class="combo-pill" data-mult="3">×3</span>
-              <span class="combo-pill is-fever" data-mult="5">×5</span>
-            </div>
-            <p class="combo-hint" id="combo-hint">Enchaîne les gains pour booster ton multiplicateur</p>
-          </div>
-          <div class="reels" aria-hidden="true">
-            <div class="reel"><div class="strip"></div></div>
-            <div class="reel"><div class="strip"></div></div>
-            <div class="reel"><div class="strip"></div></div>
-            <div class="payline"></div>
-          </div>
-          <div class="lcds">
-            <div class="lcd">
-              <span>Crédits</span><output id="lcd-credits" data-label="Crédits"></output>
-            </div>
-            <div class="lcd">
-              <span>Mise</span><output id="lcd-stake" data-label="Mise"></output>
-            </div>
-            <div class="lcd">
-              <span>Gain</span><output id="lcd-win" data-label="Dernier gain"></output>
-            </div>
-          </div>
-          <div class="stake-bar">
-            <label class="stake-field" for="stake-input">
-              <span class="stake-field-label">Mise</span>
-              <input type="number" class="stake-input" id="stake-input" min="1" step="1" value="5" inputmode="numeric" />
-              <span class="stake-field-unit">jetons</span>
-            </label>
-            <div class="stake-chips" role="group" aria-label="Raccourcis de mise">
-              <button type="button" class="stake-chip" id="stake-half" title="Diviser la mise par 2">÷2</button>
-              <button type="button" class="stake-chip" id="stake-double" title="Doubler la mise">×2</button>
-              <button type="button" class="stake-chip is-max" id="stake-max" title="Miser tout le solde">Max</button>
-            </div>
-          </div>
-          <div class="machine-controls">
-            <button type="button" class="key" id="stake-down" aria-label="Baisser la mise">
-              −
-            </button>
-            <button type="button" class="key" id="stake-up" aria-label="Augmenter la mise">
-              +
-            </button>
-            <button type="button" class="spin-btn" id="spin">Lancer</button>
-            <button type="button" class="auto-btn" id="auto-spin" aria-pressed="false">Auto</button>
-          </div>
-          <p class="machine-msg" id="slot-result" role="status"></p>
-          <div class="paytable">
-            <p class="paytable-title">Table des gains</p>
-            <ul id="paytable"></ul>
-          </div>
-        </section>
-
-        <section class="slip" aria-labelledby="bets-title">
-          <header class="slip-head">
-            <h2 id="bets-title">Pari sur la qualité de l'eau</h2>
-          </header>
-          <p class="hint">
-            Pariez sur l'état de l'eau d'un spot. Le ticket est résolu après les 3 prochaines
-            déclarations sur ce spot : si au moins la moitié signalent une pollution (ou une eau
-            notée 1 ou 2), l'eau est « polluée ». Bon pronostic : 2 × la mise.
+    <main id="main" class="casino-page">
+      <section class="casino-hero" aria-labelledby="casino-title">
+        <div class="casino-hero-text">
+          <p class="casino-kicker">Surfrider · Nuit de l'Info 2026</p>
+          <h1 id="casino-title">Casino de la vague</h1>
+          <p class="casino-sub">
+            Les jetons se gagnent en déclarant vos sessions ou en jouant au labyrinthe.
           </p>
-          <form id="bet-form" novalidate>
-            <div class="field">
-              <label for="bet-spot">Spot</label
-              ><select id="bet-spot"></select>
+        </div>
+        <div class="casino-wallet">
+          <span class="casino-wallet-label">Mes jetons</span>
+          <output class="casino-wallet-value" id="hero-balance">…</output>
+          <span class="casino-wallet-delta" id="hero-delta" aria-hidden="true"></span>
+        </div>
+        <div class="casino-rank" id="casino-rank" aria-live="polite"></div>
+      </section>
+
+      <div id="alert"></div>
+
+      <nav class="game-tabs" role="tablist" aria-label="Jeux du casino">
+        <button
+          type="button"
+          class="game-tab"
+          role="tab"
+          id="tab-slot"
+          data-panel="slot"
+          aria-controls="panel-slot"
+          aria-selected="true"
+        >
+          <span class="game-tab-name">Machine à sous</span>
+          <span class="game-tab-meta">Jackpot ×100 · combos ×5</span>
+        </button>
+        <button
+          type="button"
+          class="game-tab"
+          role="tab"
+          id="tab-pachinko"
+          data-panel="pachinko"
+          aria-controls="panel-pachinko"
+          aria-selected="false"
+          tabindex="-1"
+        >
+          <span class="game-tab-name">Pachinko</span>
+          <span class="game-tab-meta">Jusqu'à ×33 · 100 billes</span>
+        </button>
+        <button
+          type="button"
+          class="game-tab"
+          role="tab"
+          id="tab-bets"
+          data-panel="bets"
+          aria-controls="panel-bets"
+          aria-selected="false"
+          tabindex="-1"
+        >
+          <span class="game-tab-name">Paris sur l'eau</span>
+          <span class="game-tab-meta">Bon pronostic ×2</span>
+        </button>
+      </nav>
+
+      <section
+        class="machine game-panel"
+        id="panel-slot"
+        role="tabpanel"
+        aria-labelledby="tab-slot"
+      >
+        <header class="machine-top">
+          <img src="assets/brandak/moon-white.webp" alt="" width="40" height="40" />
+          <h2 id="machine-title">Machine de la vague</h2>
+        </header>
+        <div class="game-layout">
+          <div class="game-stage">
+            <div class="combo-bar" id="combo-bar" aria-live="polite">
+              <div class="combo-steps" id="combo-steps">
+                <span class="combo-pill is-current" data-mult="1">×1</span>
+                <span class="combo-pill" data-mult="2">×2</span>
+                <span class="combo-pill" data-mult="3">×3</span>
+                <span class="combo-pill is-fever" data-mult="5">×5</span>
+              </div>
+              <p class="combo-hint" id="combo-hint">Enchaîne les gains pour booster ton multiplicateur</p>
             </div>
-            <fieldset class="tiles tiles-2">
-              <legend>L'eau sera…</legend>
-              <input type="radio" name="pred" id="pred-p" value="propre" checked /><label
-                for="pred-p"
-                ><i class="dot dot-ok"></i>Propre<small>rien à signaler</small></label
-              >
-              <input type="radio" name="pred" id="pred-x" value="polluee" /><label for="pred-x"
-                ><i class="dot dot-bad"></i>Polluée<small>pollution signalée</small></label
-              >
-            </fieldset>
-            <div class="slip-stake">
-              <span id="bet-stake-label">Mise</span>
-              <button
-                type="button"
-                class="key key-sm"
-                id="bet-down"
-                aria-label="Baisser la mise du pari"
-              >
+            <div class="reels" aria-hidden="true">
+              <div class="reel"><div class="strip"></div></div>
+              <div class="reel"><div class="strip"></div></div>
+              <div class="reel"><div class="strip"></div></div>
+              <div class="payline"></div>
+            </div>
+          </div>
+
+          <div class="game-side">
+            <div class="lcds">
+              <div class="lcd">
+                <span>Crédits</span><output id="lcd-credits" data-label="Crédits"></output>
+              </div>
+              <div class="lcd">
+                <span>Mise</span><output id="lcd-stake" data-label="Mise"></output>
+              </div>
+              <div class="lcd">
+                <span>Gain</span><output id="lcd-win" data-label="Dernier gain"></output>
+              </div>
+            </div>
+
+            <div class="stake-bar">
+              <label class="stake-field" for="stake-input">
+                <span class="stake-field-label">Mise</span>
+                <input type="number" class="stake-input" id="stake-input" min="1" step="1" value="5" inputmode="numeric" />
+                <span class="stake-field-unit">jetons</span>
+              </label>
+              <div class="stake-chips" role="group" aria-label="Raccourcis de mise">
+                <button type="button" class="stake-chip" id="stake-half" title="Diviser la mise par 2">÷2</button>
+                <button type="button" class="stake-chip" id="stake-double" title="Doubler la mise">×2</button>
+                <button type="button" class="stake-chip is-max" id="stake-max" title="Miser tout le solde">Max</button>
+              </div>
+            </div>
+
+            <div class="machine-controls">
+              <button type="button" class="key" id="stake-down" aria-label="Baisser la mise">
                 −
               </button>
-              <input
-                type="number"
-                class="bet-stake-input"
-                id="bet-stake"
-                min="1"
-                step="1"
-                value="10"
-                inputmode="numeric"
-                aria-labelledby="bet-stake-label"
-              />
-              <button
-                type="button"
-                class="key key-sm"
-                id="bet-up"
-                aria-label="Augmenter la mise du pari"
-              >
+              <button type="button" class="key" id="stake-up" aria-label="Augmenter la mise">
                 +
               </button>
-              <button type="button" class="key key-sm bet-max-btn" id="bet-max" title="Miser tout le solde">
-                Max
-              </button>
-              <span class="hint">gain si gagné : <strong id="bet-gain"></strong></span>
+              <button type="button" class="spin-btn" id="spin">Lancer</button>
+              <button type="button" class="auto-btn" id="auto-spin" aria-pressed="false">Auto</button>
             </div>
-            <button class="btn btn-block" type="submit">
-              Valider le pari
-              <svg class="ico ico-after" aria-hidden="true">
-                <use href="assets/brandak/icons.svg#i-arrowRight" />
-              </svg>
-            </button>
-          </form>
-          <h3>Mes tickets</h3>
-          <ul class="tickets" id="bets"></ul>
-        </section>
-      </div>
+            <p class="machine-msg" id="slot-result" role="status"></p>
+            <div class="paytable">
+              <p class="paytable-title">Table des gains</p>
+              <ul id="paytable"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
 
-      <section class="machine pachinko" aria-labelledby="pachinko-title">
+      <section
+        class="machine pachinko game-panel"
+        id="panel-pachinko"
+        role="tabpanel"
+        aria-labelledby="tab-pachinko"
+        hidden
+      >
         <header class="machine-top">
           <img src="assets/brandak/moon-white.webp" alt="" width="40" height="40" />
           <h2 id="pachinko-title">Pachinko des marées</h2>
         </header>
-        <div class="pachinko-layout">
-          <div class="pachinko-board">
+        <div class="game-layout">
+          <div class="pachinko-board game-stage">
             <canvas
               id="pachinko-canvas"
               role="img"
@@ -183,7 +170,7 @@
             <div class="pachinko-banner" id="pachinko-banner" aria-hidden="true"></div>
           </div>
 
-          <div class="pachinko-side">
+          <div class="pachinko-side game-side">
             <div class="lcds">
               <div class="lcd">
                 <span>Crédits</span><output id="pk-credits" data-label="Crédits"></output>
@@ -212,9 +199,9 @@
             <div class="pk-balls" role="group" aria-label="Nombre de billes par lancer">
               <span class="stake-field-label">Billes</span>
               <button type="button" class="pk-ball-btn" data-pk-balls="1" aria-pressed="true">1</button>
-              <button type="button" class="pk-ball-btn" data-pk-balls="3" aria-pressed="false">3</button>
-              <button type="button" class="pk-ball-btn" data-pk-balls="5" aria-pressed="false">5</button>
               <button type="button" class="pk-ball-btn" data-pk-balls="10" aria-pressed="false">10</button>
+              <button type="button" class="pk-ball-btn" data-pk-balls="50" aria-pressed="false">50</button>
+              <button type="button" class="pk-ball-btn" data-pk-balls="100" aria-pressed="false">100</button>
             </div>
 
             <div class="machine-controls">
@@ -232,10 +219,110 @@
         </div>
       </section>
 
-      <section>
-        <h2>Mouvements de jetons</h2>
-        <div id="history"></div>
+      <section
+        class="slip game-panel"
+        id="panel-bets"
+        role="tabpanel"
+        aria-labelledby="tab-bets"
+        hidden
+      >
+        <div class="bets-layout">
+          <div>
+            <header class="slip-head">
+              <h2 id="bets-title">Pari sur la qualité de l'eau</h2>
+            </header>
+            <p class="hint">
+              Pariez sur l'état de l'eau d'un spot. Le ticket est résolu après les 3 prochaines
+              déclarations sur ce spot : si au moins la moitié signalent une pollution (ou une eau
+              notée 1 ou 2), l'eau est « polluée ». Bon pronostic : 2 × la mise.
+            </p>
+            <form id="bet-form" novalidate>
+              <div class="field">
+                <label for="bet-spot">Spot</label
+                ><select id="bet-spot"></select>
+              </div>
+              <fieldset class="tiles tiles-2">
+                <legend>L'eau sera…</legend>
+                <input type="radio" name="pred" id="pred-p" value="propre" checked /><label
+                  for="pred-p"
+                  ><i class="dot dot-ok"></i>Propre<small>rien à signaler</small></label
+                >
+                <input type="radio" name="pred" id="pred-x" value="polluee" /><label for="pred-x"
+                  ><i class="dot dot-bad"></i>Polluée<small>pollution signalée</small></label
+                >
+              </fieldset>
+              <div class="slip-stake">
+                <span id="bet-stake-label">Mise</span>
+                <button
+                  type="button"
+                  class="key key-sm"
+                  id="bet-down"
+                  aria-label="Baisser la mise du pari"
+                >
+                  −
+                </button>
+                <input
+                  type="number"
+                  class="bet-stake-input"
+                  id="bet-stake"
+                  min="1"
+                  step="1"
+                  value="10"
+                  inputmode="numeric"
+                  aria-labelledby="bet-stake-label"
+                />
+                <button
+                  type="button"
+                  class="key key-sm"
+                  id="bet-up"
+                  aria-label="Augmenter la mise du pari"
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  class="key key-sm bet-max-btn"
+                  id="bet-max"
+                  title="Miser tout le solde"
+                >
+                  Max
+                </button>
+                <span class="hint">gain si gagné : <strong id="bet-gain"></strong></span>
+              </div>
+              <button class="btn btn-block" type="submit">
+                Valider le pari
+                <svg class="ico ico-after" aria-hidden="true">
+                  <use href="assets/brandak/icons.svg#i-arrowRight" />
+                </svg>
+              </button>
+            </form>
+          </div>
+          <div>
+            <h3>Mes tickets</h3>
+            <ul class="tickets" id="bets"></ul>
+          </div>
+        </div>
       </section>
+
+      <div class="casino-bottom">
+        <section class="card casino-history" aria-labelledby="history-title">
+          <h2 id="history-title">Mouvements de jetons</h2>
+          <div id="history"></div>
+        </section>
+        <a class="promo casino-promo" href="labyrinthe.html">
+          <span class="ico-disc gold"
+            ><svg class="ico" aria-hidden="true">
+              <use href="assets/brandak/icons.svg#i-explore" /></svg
+          ></span>
+          <span>
+            <strong>Plus de jetons ?</strong> Le labyrinthe des portes : chaque porte ouverte
+            rapporte des jetons pour le casino.
+          </span>
+          <svg class="ico" aria-hidden="true">
+            <use href="assets/brandak/icons.svg#i-arrowRight" />
+          </svg>
+        </a>
+      </div>
       <div class="win-overlay" id="win-overlay" aria-live="polite" aria-hidden="true"></div>
     </main>
   </body>

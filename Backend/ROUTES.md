@@ -129,7 +129,7 @@ La bille rebondit sur 12 rangées de clous (gauche ou droite à pile ou face, ti
 | Route | Corps | Réponse |
 |---|---|---|
 | `GET /api/pachinko` | | `{ rows, multipliers, rtp, minBet, maxBalls, disclaimer }` |
-| `POST /api/pachinko/drop` 🔒 | `{ "bet": 5, "balls": 3 }` (`balls` de 1 à 10, 1 par défaut) | `{ bet, balls, cost, drops: [{ path, slot, multiplier, win }], totalWin, balance, rankPointsEarned, rank }` |
+| `POST /api/pachinko/drop` 🔒 | `{ "bet": 5, "balls": 3 }` (`balls` de 1 à 100, 1 par défaut) | `{ bet, balls, cost, drops: [{ path, slot, multiplier, win }], totalWin, balance, rankPointsEarned, rank }` |
 
 `path` liste les 12 rebonds (0 = gauche, 1 = droite) pour que le front anime la bille ; `slot` = nombre de 1. Seules les cases ×2 et plus donnent des points Ranked.
 
