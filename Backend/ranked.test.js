@@ -14,15 +14,19 @@ const { rankForPoints, addRankPoints, slotRankPoints, SESSION_RANK_POINTS } = aw
 
 // 1. Seuils des 6 rangs : Cuivre -> Bronze -> Argent -> Gold -> Émeraude -> Champion
 assert.equal(rankForPoints(0).rank.id, 'cuivre');
-assert.equal(rankForPoints(149).rank.id, 'cuivre');
-assert.equal(rankForPoints(150).rank.id, 'bronze');
-assert.equal(rankForPoints(400).rank.id, 'argent');
-assert.equal(rankForPoints(900).rank.id, 'gold');
-assert.equal(rankForPoints(1800).rank.id, 'emeraude');
-assert.equal(rankForPoints(3500).rank.id, 'champion');
-assert.equal(rankForPoints(3500).nextRank, null);
-assert.equal(rankForPoints(3500).progressPct, 100);
+assert.equal(rankForPoints(999).rank.id, 'cuivre');
+assert.equal(rankForPoints(1000).rank.id, 'bronze');
+assert.equal(rankForPoints(3000).rank.id, 'argent');
+assert.equal(rankForPoints(7000).rank.id, 'gold');
+assert.equal(rankForPoints(15000).rank.id, 'emeraude');
+assert.equal(rankForPoints(30000).rank.id, 'champion');
+assert.equal(rankForPoints(30000).nextRank, null);
+assert.equal(rankForPoints(30000).progressPct, 100);
 assert.ok(slotRankPoints(50, 2) > slotRankPoints(50, 1));
+// Les gros gains rapportent plus, mais pas proportionnellement, et jamais plus de 40 points.
+assert.equal(slotRankPoints(100), 8);
+assert.ok(slotRankPoints(10_000) > slotRankPoints(100));
+assert.equal(slotRankPoints(10_000_000), 40);
 
 initDatabase();
 const server = createServer().listen(0);
@@ -49,7 +53,7 @@ try {
   assert.equal(me.data.rank.id, 'cuivre');
   assert.equal(me.data.ranks.length, 6);
 
-  // 3. Déclarer 3 sessions -> 3 x 50 = 150 pts -> promotion Bronze
+  // 3. Déclarer 3 sessions -> 3 x 50 = 150 pts, encore Cuivre ; 850 pts de plus -> promotion Bronze
   const db = getDatabase();
   const spotId = Number(
     db.prepare('INSERT INTO spots (name, city, latitude, longitude) VALUES (?, ?, ?, ?)').run('Test Spot', 'Biarritz', 43.48, -1.56).lastInsertRowid,
@@ -59,15 +63,15 @@ try {
     const sr = await call('POST', '/api/sessions', { spot_id: spotId, date: today, duration_min: 45, water_rating: 4 }, c1);
     assert.equal(sr.status, 201);
     assert.equal(sr.data.rank_points_earned, SESSION_RANK_POINTS);
-    if (i === 2) {
-      assert.equal(sr.data.rank.previousRank.id, 'cuivre');
-      assert.equal(sr.data.rank.rank.id, 'bronze');
-      assert.equal(sr.data.rank.promoted, true);
-    }
+    assert.equal(sr.data.rank.promoted, false);
   }
+  const promo = addRankPoints(db.prepare("SELECT id FROM users WHERE username = 'alice_rank'").get().id, 850, 'bonus', db);
+  assert.equal(promo.previousRank.id, 'cuivre');
+  assert.equal(promo.rank.id, 'bronze');
+  assert.equal(promo.promoted, true);
 
   // 4. Gain casino -> points Ranked + tri du classement
-  addRankPoints(db.prepare("SELECT id FROM users WHERE username = 'bob_rank'").get().id, 500, 'slot', db);
+  addRankPoints(db.prepare("SELECT id FROM users WHERE username = 'bob_rank'").get().id, 3500, 'slot', db);
   const aliceId = db.prepare("SELECT id FROM users WHERE username = 'alice_rank'").get().id;
   addRankPoints(aliceId, slotRankPoints(100, 3), 'slot', db);
 

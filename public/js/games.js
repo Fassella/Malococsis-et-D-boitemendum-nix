@@ -166,6 +166,8 @@ App.ready.then(async () => {
   App.refreshRank().then((r) => {
     if (r) renderCasinoRank(r);
   });
+  // Avant, seule la machine à sous rafraîchissait cette carte : après les autres jeux elle restait figée.
+  document.addEventListener('rank:change', (e) => renderCasinoRank(e.detail));
 
   /* ---------- Barre Combo & Table des gains ---------- */
   const machineEl = document.querySelector('.machine');
@@ -471,10 +473,12 @@ App.ready.then(async () => {
     lcd('lcd-credits', res.balance);
     currentBalance = res.balance;
     App.setTokens(res.balance);
+    document.dispatchEvent(
+      new CustomEvent('casino:played', { detail: { game: 'slot', bet, win: res.win, balance: res.balance } }),
+    );
     renderCombo(res.streak || 0, res.nextMultiplier || 1);
     if (res.rank) {
-      App.setRank(res.rank);
-      renderCasinoRank(res.rank);
+      App.setRank(res.rank); // met aussi à jour la carte de rang (événement rank:change)
     }
 
     const totalMult = res.totalMultiplier || (res.win > 0 ? Math.max(1, Math.round(res.win / bet)) : 0);

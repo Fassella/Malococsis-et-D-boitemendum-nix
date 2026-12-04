@@ -3,21 +3,23 @@ import { currentUser, fail } from './auth.js';
 
 export const RANKS = [
   { id: 'cuivre', label: 'Cuivre', minPoints: 0, color: '#b87333', bg: '#f8ede3', border: '#c9884a' },
-  { id: 'bronze', label: 'Bronze', minPoints: 150, color: '#9c5a25', bg: '#f4e6d8', border: '#b67237' },
-  { id: 'argent', label: 'Argent', minPoints: 400, color: '#5c6b82', bg: '#edf1f7', border: '#8e9db5' },
-  { id: 'gold', label: 'Gold', minPoints: 900, color: '#a37b00', bg: '#fdf6d8', border: '#eac531' },
-  { id: 'emeraude', label: 'Émeraude', minPoints: 1800, color: '#0f7a53', bg: '#e2f7ee', border: '#20b27b' },
-  { id: 'champion', label: 'Champion', minPoints: 3500, color: '#5b21b6', bg: '#f1e9fe', border: '#8b5cf6' },
+  { id: 'bronze', label: 'Bronze', minPoints: 1000, color: '#9c5a25', bg: '#f4e6d8', border: '#b67237' },
+  { id: 'argent', label: 'Argent', minPoints: 3000, color: '#5c6b82', bg: '#edf1f7', border: '#8e9db5' },
+  { id: 'gold', label: 'Gold', minPoints: 7000, color: '#a37b00', bg: '#fdf6d8', border: '#eac531' },
+  { id: 'emeraude', label: 'Émeraude', minPoints: 15000, color: '#0f7a53', bg: '#e2f7ee', border: '#20b27b' },
+  { id: 'champion', label: 'Champion', minPoints: 30000, color: '#5b21b6', bg: '#f1e9fe', border: '#8b5cf6' },
 ];
 
 export const SESSION_RANK_POINTS = 50;
 export const BET_WIN_RANK_POINTS = 30;
 
+// Points d'un gain au casino : racine carrée du gain, pour qu'une énorme mise ne fasse pas sauter
+// plusieurs rangs d'un coup (×100 sur la mise ne rapporte que ×10 en points). Plafond 40 par partie.
 export function slotRankPoints(win, streak = 1) {
   if (win <= 0) return 0;
-  const base = Math.max(3, Math.round(win * 0.15));
-  const streakBonus = streak >= 2 ? (streak - 1) * 4 : 0;
-  return Math.min(120, base + streakBonus);
+  const base = Math.max(1, Math.round(Math.sqrt(win) * 0.8));
+  const streakBonus = streak >= 2 ? (streak - 1) * 2 : 0;
+  return Math.min(40, base + streakBonus);
 }
 
 export function rankForPoints(points) {

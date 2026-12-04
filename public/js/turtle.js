@@ -6,7 +6,6 @@ App.ready.then(async () => {
   const track = $('turtle-track');
   if (!track || !App.requireAuth()) return;
   const Kit = window.CasinoKit;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stake = Kit.stakeBar('turtle');
   const goBtn = $('turtle-go');
   const cashBtn = $('turtle-cash');
@@ -53,20 +52,26 @@ App.ready.then(async () => {
   const hero = $('turtle-hero');
   const lanes = [...track.querySelectorAll('.turtle-lane')];
 
+  let shownLane = 0; // case où la tortue est dessinée, même après la fin de la partie
   function place(lane) {
-    // Position en pourcentage de la piste : la tortue reste au bon endroit si la piste change de largeur.
+    shownLane = lane;
     const cell = lane === 0 ? track.firstElementChild : lanes[lane - 1];
-    hero.style.left = `${cell.offsetLeft + cell.offsetWidth / 2}px`;
+    const x = cell.offsetLeft + cell.offsetWidth / 2;
+    hero.style.left = `${x}px`;
     lanes.forEach((el, i) => {
       el.classList.toggle('is-passed', i < lane);
       el.classList.toggle('is-current', i === lane - 1);
       el.classList.toggle('is-next', i === lane);
     });
-    // Sur téléphone, la piste défile pour garder la tortue visible.
-    const board = track.parentElement;
-    board.scrollTo({ left: Math.max(0, cell.offsetLeft - board.clientWidth / 3), behavior: reduced ? 'auto' : 'smooth' });
+    // Sur téléphone, la piste glisse pour suivre la tortue (caméra). Glissement et pas de la tortue ont
+    // la même durée et la même courbe (CSS) : à l'écran elle ne peut qu'avancer. Avant, un défilement
+    // plus rapide que son pas donnait l'impression qu'elle reculait.
+    const view = track.parentElement.clientWidth;
+    const shift = Math.max(0, Math.min(x - view * 0.35, track.scrollWidth - view));
+    track.style.transform = `translateX(${-shift}px)`;
   }
-  window.addEventListener('resize', () => place(round ? round.lane : 0));
+  // Sur téléphone, la barre d'adresse qui se replie déclenche resize : la tortue ne doit pas reculer.
+  window.addEventListener('resize', () => place(shownLane));
 
   /* ---------- Partie ---------- */
   let round = null; // { lane, bet, ... } tant qu'une traversée est en cours
@@ -119,6 +124,9 @@ App.ready.then(async () => {
           `${App.icon('sparkle')} ${res.lane === rules.lanes ? 'Au large ! ' : ''}Encaissé à ${Kit.mult(res.multiplier)} : ${res.win} jetons${Kit.rankNote(res)}.`,
           res.win > res.bet,
         );
+        if (res.win > res.bet) {
+          Kit.banner($('panel-turtle'), { mult: res.multiplier, tag: res.lane === rules.lanes ? 'Au large !' : 'Encaissé !', win: res.win });
+        }
         Kit.finish(res);
       }
     } catch (err) {
@@ -148,5 +156,5 @@ App.ready.then(async () => {
     syncButtons();
   });
   // L'onglet est peut-être caché au chargement : on replace la tortue quand il s'affiche.
-  $('tab-turtle').addEventListener('click', () => requestAnimationFrame(() => place(round ? round.lane : 0)));
+  $('tab-turtle').addEventListener('click', () => requestAnimationFrame(() => place(shownLane)));
 });
