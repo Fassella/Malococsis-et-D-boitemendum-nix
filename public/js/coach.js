@@ -157,6 +157,7 @@
     }
     bubble.querySelector('.coach-text').textContent = text;
     requestAnimationFrame(() => bubble.classList.add('is-visible'));
+    window.CasinoSfx?.coach();
   }
 
   document.addEventListener('casino:played', (e) => {

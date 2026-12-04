@@ -10,8 +10,8 @@ const GAME = 'clams';
 export const LEVELS = [
   { level: 1, clams: 5, bombs: 1, winChance: 4 / 5, multiplier: 1.2 },
   { level: 2, clams: 4, bombs: 1, winChance: 3 / 4, multiplier: 1.6 },
-  { level: 3, clams: 3, bombs: 2, winChance: 1 / 3, multiplier: 4.8 },
-  { level: 4, clams: 2, bombs: 1, winChance: 1 / 2, multiplier: 9.6 },
+  { level: 3, clams: 3, bombs: 1, winChance: 2 / 3, multiplier: 2.4 },
+  { level: 4, clams: 2, bombs: 1, winChance: 1 / 2, multiplier: 4.8 },
   { level: 5, clams: 1, bombs: 1, winChance: 1 / 2, multiplier: 20, coinFlip: true },
 ];
 

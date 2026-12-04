@@ -5,6 +5,7 @@ App.ready.then(async () => {
   if (!App.requireAuth()) return;
   const $ = (id) => document.getElementById(id);
   const { esc } = App;
+  const Sfx = window.CasinoSfx;
   const alertBox = $('alert');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -25,11 +26,15 @@ App.ready.then(async () => {
     }
   }
   tabs.forEach((tab, i) => {
-    tab.addEventListener('click', () => showGame(tab.dataset.panel));
+    tab.addEventListener('click', () => {
+      Sfx?.chip();
+      showGame(tab.dataset.panel);
+    });
     tab.addEventListener('keydown', (e) => {
       const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
       if (!step) return;
       e.preventDefault();
+      Sfx?.chip();
       showGame(tabs[(i + step + tabs.length) % tabs.length].dataset.panel, true);
     });
   });
@@ -237,16 +242,31 @@ App.ready.then(async () => {
     const inp = $('stake-input');
     if (inp && !fromInput) inp.value = String(currentStake);
   }
-  $('stake-down').addEventListener('click', () => setStake(stepDown(currentStake)));
-  $('stake-up').addEventListener('click', () => setStake(stepUp(currentStake)));
+  $('stake-down').addEventListener('click', () => {
+    Sfx?.chip();
+    setStake(stepDown(currentStake));
+  });
+  $('stake-up').addEventListener('click', () => {
+    Sfx?.chip();
+    setStake(stepUp(currentStake));
+  });
   if ($('stake-half')) {
-    $('stake-half').addEventListener('click', () => setStake(Math.max(minBet, Math.floor(currentStake / 2))));
+    $('stake-half').addEventListener('click', () => {
+      Sfx?.chip();
+      setStake(Math.max(minBet, Math.floor(currentStake / 2)));
+    });
   }
   if ($('stake-double')) {
-    $('stake-double').addEventListener('click', () => setStake(currentStake * 2));
+    $('stake-double').addEventListener('click', () => {
+      Sfx?.chip();
+      setStake(currentStake * 2);
+    });
   }
   if ($('stake-max')) {
-    $('stake-max').addEventListener('click', () => setStake(Math.max(minBet, currentBalance)));
+    $('stake-max').addEventListener('click', () => {
+      Sfx?.chip();
+      setStake(Math.max(minBet, currentBalance));
+    });
   }
   if ($('stake-input')) {
     $('stake-input').min = String(minBet);
@@ -450,6 +470,7 @@ App.ready.then(async () => {
       return;
     }
     lcd('lcd-credits', res.balance - res.win); // le gain s'ajoute à l'arrêt des rouleaux
+    Sfx?.lever();
     const nearMiss = !reduced && res.reels[0] === res.reels[1];
     const durations = strips.map((_, i) => {
       if (reduced) return 0;
@@ -458,6 +479,10 @@ App.ready.then(async () => {
     });
     if (reelEls[2]) reelEls[2].classList.toggle('is-tease', nearMiss);
 
+    const tickTimer = reduced ? null : setInterval(() => Sfx?.reelTick(), 90);
+    const stopTimers = durations.map((d, i) =>
+      setTimeout(() => Sfx?.reelStop(i, i === 2 && nearMiss), d),
+    );
     strips.forEach((strip, i) => {
       const target = Math.max(0, ORDER.indexOf(res.reels[i]));
       place(strip, shown[i] + ORDER.length, 0); // on repart du deuxième tour…
@@ -466,6 +491,8 @@ App.ready.then(async () => {
       shown[i] = target;
     });
     await new Promise((r) => setTimeout(r, Math.max(...durations) + 60));
+    if (tickTimer) clearInterval(tickTimer);
+    stopTimers.forEach((t) => clearTimeout(t));
     if (reelEls[2]) reelEls[2].classList.remove('is-tease');
     strips.forEach((strip, i) => place(strip, shown[i] + ORDER.length, 0));
 
@@ -501,7 +528,10 @@ App.ready.then(async () => {
 
     const promoted = Boolean(res.rank && res.rank.promoted);
     if (res.win > 0) {
+      Sfx?.win(totalMult);
       showWinOverlay(res);
+    } else {
+      Sfx?.lose();
     }
     if (promoted) {
       const delayRank = res.win > 0 ? (reduced ? 300 : 900) : 0;
@@ -566,10 +596,19 @@ App.ready.then(async () => {
     if (!fromInput) $('bet-stake').value = String(currentBet);
     $('bet-gain').textContent = currentBet * 2;
   }
-  $('bet-down').addEventListener('click', () => setBet(stepDown(currentBet)));
-  $('bet-up').addEventListener('click', () => setBet(stepUp(currentBet)));
+  $('bet-down').addEventListener('click', () => {
+    Sfx?.chip();
+    setBet(stepDown(currentBet));
+  });
+  $('bet-up').addEventListener('click', () => {
+    Sfx?.chip();
+    setBet(stepUp(currentBet));
+  });
   if ($('bet-max')) {
-    $('bet-max').addEventListener('click', () => setBet(Math.max(1, currentBalance)));
+    $('bet-max').addEventListener('click', () => {
+      Sfx?.chip();
+      setBet(Math.max(1, currentBalance));
+    });
   }
   $('bet-stake').addEventListener('input', (e) => {
     const n = Math.floor(Number(e.target.value));
@@ -631,6 +670,7 @@ App.ready.then(async () => {
         prediction: document.querySelector('[name=pred]:checked').value,
         amount,
       });
+      Sfx?.bet();
       App.showAlert(
         alertBox,
         'ok',

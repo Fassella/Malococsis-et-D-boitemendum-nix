@@ -7,6 +7,7 @@ App.ready.then(async () => {
   const canvas = $('wave-canvas');
   if (!canvas || !App.requireAuth()) return;
   const Kit = window.CasinoKit;
+  const Sfx = window.CasinoSfx;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stake = Kit.stakeBar('wave');
   const goBtn = $('wave-go');
@@ -159,6 +160,7 @@ App.ready.then(async () => {
     ctx.globalAlpha = 1;
 
     multEl.textContent = Kit.mult(m);
+    if (phase === 'riding') Sfx?.waveTick(m);
     const busy = phase === 'riding' || particles.length || (phase === 'crashed' && now - fallStart < 900);
     frame = busy ? requestAnimationFrame(draw) : null;
   }
@@ -260,6 +262,7 @@ App.ready.then(async () => {
 
   function crashed(res) {
     end('crashed', res.crashAtMs ?? msFor(res.crashPoint), res.crashPoint);
+    Sfx?.waveCrash();
     splash('#ffffff', 50);
     canvas.parentElement.classList.add('is-wipeout');
     setTimeout(() => canvas.parentElement.classList.remove('is-wipeout'), 600);
@@ -290,6 +293,8 @@ App.ready.then(async () => {
     goBtn.disabled = true;
     try {
       const res = await API.post('/api/crash/start', { bet: stake.get() });
+      Sfx?.bet();
+      Sfx?.waveStart();
       Kit.applyBalance(res);
       ride(res);
     } catch (err) {
@@ -306,6 +311,8 @@ App.ready.then(async () => {
       const res = await API.post('/api/crash/cashout');
       if (res.status === 'cashed') {
         end('cashed', msFor(res.multiplier), res.multiplier);
+        Sfx?.cashout();
+        if (res.multiplier >= 2) Sfx?.win(res.multiplier);
         splash('#EAC531', 40);
         Kit.say(
           result,

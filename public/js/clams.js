@@ -5,6 +5,7 @@ App.ready.then(async () => {
   const pyramid = $('clams-pyramid');
   if (!pyramid || !App.requireAuth()) return;
   const Kit = window.CasinoKit;
+  const Sfx = window.CasinoSfx;
   const stake = Kit.stakeBar('clams');
   const goBtn = $('clams-go');
   const cashBtn = $('clams-cash');
@@ -14,8 +15,8 @@ App.ready.then(async () => {
     levels: [
       { level: 1, clams: 5, bombs: 1, winChance: 4 / 5, multiplier: 1.2 },
       { level: 2, clams: 4, bombs: 1, winChance: 3 / 4, multiplier: 1.6 },
-      { level: 3, clams: 3, bombs: 2, winChance: 1 / 3, multiplier: 4.8 },
-      { level: 4, clams: 2, bombs: 1, winChance: 1 / 2, multiplier: 9.6 },
+      { level: 3, clams: 3, bombs: 1, winChance: 2 / 3, multiplier: 2.4 },
+      { level: 4, clams: 2, bombs: 1, winChance: 1 / 2, multiplier: 4.8 },
       { level: 5, clams: 1, bombs: 1, winChance: 1 / 2, multiplier: 20, coinFlip: true },
     ],
     round: null,
@@ -131,6 +132,7 @@ App.ready.then(async () => {
     syncButtons();
     try {
       const res = await API.post('/api/clams/start', { bet: stake.get() });
+      Sfx?.bet();
       Kit.applyBalance(res);
       round = res;
       lastHistory = res.history || [];
@@ -153,6 +155,7 @@ App.ready.then(async () => {
       lastHistory = res.history || lastHistory;
       if (res.status === 'playing') {
         round = res;
+        Sfx?.clamOpen(res.level);
         const msg =
           res.level === rules.levels.length - 1
             ? `${App.icon('sparkle')} Étage ${res.level} réussi (${Kit.mult(res.multiplier)}) ! Sommet doré à ${Kit.mult(res.nextMultiplier)} (1 chance sur 2) ou encaissez ${res.cashout} jetons.`
@@ -160,6 +163,7 @@ App.ready.then(async () => {
         Kit.say(result, msg);
       } else if (res.status === 'boom') {
         round = null;
+        Sfx?.boom();
         Kit.say(
           result,
           `Boum ! Une bombe était cachée à l'étage ${res.hitLevel}. Mise de ${res.bet} jetons perdue.`,
@@ -168,6 +172,8 @@ App.ready.then(async () => {
       } else {
         // Sommet x20 remporté !
         round = null;
+        Sfx?.clamOpen(5);
+        Sfx?.win(res.multiplier);
         Kit.say(
           result,
           `${App.icon('sparkle')} Sommet conquis à ${Kit.mult(res.multiplier)} : +${res.win} jetons${Kit.rankNote(res)} !`,
@@ -197,6 +203,8 @@ App.ready.then(async () => {
       const res = await API.post('/api/clams/cashout');
       lastHistory = res.history || lastHistory;
       round = null;
+      Sfx?.cashout();
+      if (res.win > res.bet) Sfx?.win(res.multiplier);
       Kit.say(
         result,
         `${App.icon('sparkle')} Encaissé à l'étage ${res.level} (${Kit.mult(res.multiplier)}) : ${res.win} jetons${Kit.rankNote(res)}.`,

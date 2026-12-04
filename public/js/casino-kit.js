@@ -28,9 +28,18 @@ window.CasinoKit = (() => {
       stake = clean(next);
       input.value = String(stake);
     };
-    $('stake-half').addEventListener('click', () => set(Math.floor(stake / 2)));
-    $('stake-double').addEventListener('click', () => set(stake * 2));
-    $('stake-max').addEventListener('click', () => set(balance));
+    $('stake-half').addEventListener('click', () => {
+      window.CasinoSfx?.chip();
+      set(Math.floor(stake / 2));
+    });
+    $('stake-double').addEventListener('click', () => {
+      window.CasinoSfx?.chip();
+      set(stake * 2);
+    });
+    $('stake-max').addEventListener('click', () => {
+      window.CasinoSfx?.chip();
+      set(balance);
+    });
     input.addEventListener('change', () => set(input.value));
     set(initial);
     return {

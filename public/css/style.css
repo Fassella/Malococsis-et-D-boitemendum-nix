@@ -3385,12 +3385,43 @@ body.konami-image > img {
   color: #fff;
   box-shadow: var(--shadow);
 }
+.casino-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.75rem;
+}
 .casino-kicker {
   margin: 0;
   color: var(--gold);
   font: 700 0.75rem var(--font-title);
   text-transform: uppercase;
   letter-spacing: 0.14em;
+}
+.casino-sound-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid rgba(234, 197, 49, 0.45);
+  border-radius: 999px;
+  background: rgba(13, 15, 21, 0.38);
+  color: var(--gold);
+  font: 700 0.74rem var(--font-title);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.casino-sound-btn:hover {
+  background: rgba(234, 197, 49, 0.18);
+  border-color: var(--gold);
+}
+.casino-sound-btn .ico {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.casino-sound-btn.is-muted {
+  border-color: rgba(201, 210, 234, 0.28);
+  color: #93a0c4;
 }
 .casino-hero h1 {
   margin: 0.15rem 0 0.35rem;

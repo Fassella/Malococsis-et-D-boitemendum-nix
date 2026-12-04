@@ -6,6 +6,7 @@ App.ready.then(async () => {
   const track = $('turtle-track');
   if (!track || !App.requireAuth()) return;
   const Kit = window.CasinoKit;
+  const Sfx = window.CasinoSfx;
   const stake = Kit.stakeBar('turtle');
   const goBtn = $('turtle-go');
   const cashBtn = $('turtle-cash');
@@ -96,9 +97,11 @@ App.ready.then(async () => {
     syncButtons();
     try {
       const res = await API.post(path, body);
+      if (path.endsWith('/start')) Sfx?.bet();
       Kit.applyBalance(res);
       if (res.status === 'playing') {
         round = res;
+        if (res.lane > 0) Sfx?.turtleStep(res.lane);
         place(res.lane);
         Kit.say(
           result,
@@ -108,6 +111,7 @@ App.ready.then(async () => {
         );
       } else if (res.status === 'hit') {
         round = null;
+        Sfx?.turtleHit();
         const lane = lanes[res.hitLane - 1];
         place(res.hitLane);
         lane.classList.add('is-crash');
@@ -117,6 +121,10 @@ App.ready.then(async () => {
       } else {
         // Encaissé (ou arrivé au large)
         round = null;
+        Sfx?.cashout();
+        if (res.win > res.bet) {
+          Sfx?.win(res.lane === rules.lanes ? Math.max(15, res.multiplier) : res.multiplier);
+        }
         place(res.lane);
         if (res.lane === rules.lanes) hero.classList.add('is-home');
         Kit.say(

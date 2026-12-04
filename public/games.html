@@ -7,24 +7,35 @@
     <link rel="icon" href="assets/brandak/moon.webp" type="image/webp" />
     <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/style.css?v=14" />
+    <link rel="stylesheet" href="css/style.css?v=15" />
     <script src="js/api.js" defer></script>
     <script src="js/common.js?v=10" defer></script>
-    <script src="js/games.js?v=15" defer></script>
-    <script src="js/pachinko.js?v=7" defer></script>
-    <script src="js/casino-kit.js?v=3" defer></script>
-    <script src="js/blackjack.js?v=2" defer></script>
-    <script src="js/wave.js?v=2" defer></script>
-    <script src="js/turtle.js?v=2" defer></script>
-    <script src="js/ducks.js?v=2" defer></script>
-    <script src="js/clams.js?v=1" defer></script>
-    <script src="js/coach.js?v=2" defer></script>
+    <script src="js/casino-sfx.js?v=1" defer></script>
+    <script src="js/games.js?v=16" defer></script>
+    <script src="js/pachinko.js?v=8" defer></script>
+    <script src="js/casino-kit.js?v=4" defer></script>
+    <script src="js/blackjack.js?v=3" defer></script>
+    <script src="js/wave.js?v=3" defer></script>
+    <script src="js/turtle.js?v=3" defer></script>
+    <script src="js/ducks.js?v=3" defer></script>
+    <script src="js/clams.js?v=2" defer></script>
+    <script src="js/coach.js?v=3" defer></script>
   </head>
   <body>
     <main id="main" class="casino-page">
       <section class="casino-hero" aria-labelledby="casino-title">
         <div class="casino-hero-text">
-          <p class="casino-kicker">Surfrider · Nuit de l'Info 2026</p>
+          <div class="casino-hero-top">
+            <p class="casino-kicker">Surfrider · Nuit de l'Info 2026</p>
+            <button
+              type="button"
+              class="casino-sound-btn"
+              id="casino-sound-toggle"
+              aria-pressed="true"
+            >
+              Son activé
+            </button>
+          </div>
           <h1 id="casino-title">Casino de la vague</h1>
           <p class="casino-sub">
             Les jetons se gagnent en déclarant vos sessions ou en jouant au labyrinthe.
@@ -537,7 +548,7 @@
               <p class="paytable-title">Règles</p>
               <p class="pk-rules">
                 Grimpez la pyramide de 5 palourdes jusqu'à la palourde dorée au sommet : chaque rangée
-                cache une ou deux bombes. Évitez-les pour multiplier vos jetons jusqu'à ×20 (1 chance
+                cache une seule bombe. Évitez-la pour multiplier vos jetons jusqu'à ×20 (1 chance
                 sur 2 au sommet), ou encaissez à tout moment.
               </p>
             </div>

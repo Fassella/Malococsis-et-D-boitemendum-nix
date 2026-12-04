@@ -6,6 +6,7 @@ App.ready.then(async () => {
   const canvas = $('pachinko-canvas');
   if (!canvas || !App.requireAuth()) return;
   const ctx = canvas.getContext('2d');
+  const Sfx = window.CasinoSfx;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- Règles du serveur ---------- */
@@ -220,6 +221,7 @@ App.ready.then(async () => {
         if (b.lastPeg !== key) {
           b.lastPeg = key;
           pegFlash.set(key, { row: pos.row, i: pos.rights + 1, at: now });
+          Sfx?.peg(pos.row);
         }
       }
       if (pos.landed) {
@@ -284,9 +286,18 @@ App.ready.then(async () => {
     lcd('pk-stake', stake * ballsPerDrop);
     if (!fromInput) $('pk-stake-input').value = String(stake);
   }
-  $('pk-half').addEventListener('click', () => setStake(Math.floor(stake / 2)));
-  $('pk-double').addEventListener('click', () => setStake(stake * 2));
-  $('pk-max').addEventListener('click', () => setStake(Math.floor((serverBalance - unlanded) / ballsPerDrop)));
+  $('pk-half').addEventListener('click', () => {
+    Sfx?.chip();
+    setStake(Math.floor(stake / 2));
+  });
+  $('pk-double').addEventListener('click', () => {
+    Sfx?.chip();
+    setStake(stake * 2);
+  });
+  $('pk-max').addEventListener('click', () => {
+    Sfx?.chip();
+    setStake(Math.floor((serverBalance - unlanded) / ballsPerDrop));
+  });
   $('pk-stake-input').addEventListener('input', (e) => {
     const n = Math.floor(Number(e.target.value));
     if (Number.isFinite(n) && n >= minBet) setStake(n, true);
@@ -295,6 +306,7 @@ App.ready.then(async () => {
 
   document.querySelectorAll('[data-pk-balls]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      Sfx?.chip();
       ballsPerDrop = Number(btn.dataset.pkBalls);
       document
         .querySelectorAll('[data-pk-balls]')
@@ -318,6 +330,7 @@ App.ready.then(async () => {
 
   function land(ball, now) {
     slotBounce.set(ball.slot, now);
+    Sfx?.pachinkoLand(ball.multiplier);
     unlanded -= ball.win;
     roundWin += ball.win;
     showCredits();
@@ -391,6 +404,7 @@ App.ready.then(async () => {
     const best = Math.max(...res.drops.map((d) => d.multiplier));
     const rank = res.rankPointsEarned ? ` · +${res.rankPointsEarned} pts Ranked` : '';
     if (net > 0) {
+      if (res.drops.length > 1) Sfx?.cashout();
       result.innerHTML = `${App.icon('sparkle')} ${res.totalWin} jetons gagnés (meilleure case ${multLabel(best)}), soit +${net} net${rank}.`;
     } else if (res.totalWin > 0) {
       result.textContent = `${res.totalWin} jetons récupérés sur ${res.cost} misés. Les bords valent jusqu'à ${multLabel(MULTS[0])} !`;
@@ -426,6 +440,7 @@ App.ready.then(async () => {
     }
 
     serverBalance = res.balance;
+    Sfx?.pachinkoDrop();
     roundWin = 0;
     lcd('pk-win', 0);
     unlanded = res.totalWin;

@@ -6,6 +6,7 @@ App.ready.then(async () => {
   const lanesEl = $('duck-lanes');
   if (!lanesEl || !App.requireAuth()) return;
   const Kit = window.CasinoKit;
+  const Sfx = window.CasinoSfx;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stake = Kit.stakeBar('ducks');
   const goBtn = $('ducks-go');
@@ -61,7 +62,13 @@ App.ready.then(async () => {
     pickBtns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.pick) === id)));
     duckEls.forEach((el) => el.classList.toggle('is-mine', Number(el.dataset.duck) === id));
   }
-  pickBtns.forEach((b) => b.addEventListener('click', () => !racing && pick(Number(b.dataset.pick))));
+  pickBtns.forEach((b) =>
+    b.addEventListener('click', () => {
+      if (racing) return;
+      Sfx?.chip();
+      pick(Number(b.dataset.pick));
+    }),
+  );
   pick(0);
 
   /* ---------- Course ---------- */
@@ -81,6 +88,9 @@ App.ready.then(async () => {
       }));
       const end = Math.max(...plans.map((p) => p.finish));
       const t0 = performance.now();
+      const quackTimers = reduced
+        ? []
+        : [0.25, 0.55, 0.82].map((r) => setTimeout(() => Sfx?.duckQuack(), RACE_MS * r));
       function frame(now) {
         const t = now - t0;
         for (const p of plans) {
@@ -91,7 +101,10 @@ App.ready.then(async () => {
           p.el.style.transform = `translate(${Math.max(0, progress) * width}px, ${bob}px)`;
         }
         if (t < end + 200) requestAnimationFrame(frame);
-        else resolve();
+        else {
+          quackTimers.forEach((tm) => clearTimeout(tm));
+          resolve();
+        }
       }
       requestAnimationFrame(frame);
     });
@@ -108,15 +121,19 @@ App.ready.then(async () => {
     });
     try {
       const res = await API.post('/api/duckrace/race', { bet: stake.get(), duck: picked });
+      Sfx?.bet();
+      Sfx?.duckStart();
       Kit.say(result, 'Les canards sont lâchés !');
       await runRace(res.order);
       duckEls[res.winner].classList.add('is-winner');
       const winner = ducks[res.winner].name;
       const mine = res.order.indexOf(res.duck) + 1;
       if (res.win) {
+        Sfx?.win(res.win / res.bet);
         Kit.say(result, `${App.icon('sparkle')} ${App.esc(winner)} gagne ! Vous remportez ${res.win} jetons${Kit.rankNote(res)}.`, true);
         Kit.banner(lanesEl.parentElement, { mult: res.win / res.bet, tag: `${App.esc(winner)} gagne !`, win: res.win });
       } else {
+        Sfx?.lose();
         Kit.say(result, `${App.esc(winner)} gagne. Votre canard finit ${mine}e : mise de ${res.bet} jetons perdue.`);
       }
       Kit.finish(res);

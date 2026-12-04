@@ -5,6 +5,7 @@ App.ready.then(async () => {
   const $ = (id) => document.getElementById(id);
   if (!$('bj-deal') || !App.requireAuth()) return;
   const Kit = window.CasinoKit;
+  const Sfx = window.CasinoSfx;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stake = Kit.stakeBar('bj');
   const result = $('bj-result');
@@ -105,9 +106,22 @@ App.ready.then(async () => {
     Object.values(buttons).forEach((b) => (b.disabled = true));
     try {
       const res = await API.post(path, body);
+      if (path.endsWith('/deal')) {
+        Sfx?.bet();
+        [0, 130, 260].forEach((d) => setTimeout(() => Sfx?.card(), d));
+      } else if (path.endsWith('/double')) {
+        Sfx?.bet();
+        Sfx?.card();
+      } else {
+        Sfx?.card();
+      }
       Kit.applyBalance(res);
       render(res);
       if (res.status === 'done') {
+        if (res.result === 'blackjack') Sfx?.win(5);
+        else if (res.win > res.staked) Sfx?.win(res.win / res.staked);
+        else if (res.result === 'push') Sfx?.chip();
+        else Sfx?.lose();
         Kit.say(result, MESSAGES[res.result](res), res.win > res.staked);
         if (res.win > res.staked) {
           const tag = { blackjack: 'Blackjack !', 'dealer-bust': 'La banque saute !' }[res.result] || 'Gagné !';

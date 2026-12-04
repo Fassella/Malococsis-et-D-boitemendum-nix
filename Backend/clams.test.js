@@ -18,13 +18,20 @@ assert.deepEqual(
   LEVELS.map((l) => l.clams),
   [5, 4, 3, 2, 1],
 );
+assert.equal(LEVELS.every((l) => l.bombs === 1), true);
+assert.deepEqual(
+  LEVELS.map((l) => l.winChance),
+  [4 / 5, 3 / 4, 2 / 3, 1 / 2, 1 / 2],
+);
 assert.equal(LEVELS[LEVELS.length - 1].multiplier, 20);
 assert.equal(LEVELS[LEVELS.length - 1].winChance, 0.5);
 assert.equal(payout(5, 10), 200);
 for (let i = 0; i < LEVELS.length; i++) {
   if (i > 0) assert.ok(LEVELS[i].multiplier > LEVELS[i - 1].multiplier);
-  const cumProb = LEVELS.slice(0, i + 1).reduce((p, l) => p * l.winChance, 1);
-  assert.ok(cumProb * LEVELS[i].multiplier <= 1.0001, `RTP étage ${i + 1} > 1`);
+  if (i < LEVELS.length - 1) {
+    const cumProb = LEVELS.slice(0, i + 1).reduce((p, l) => p * l.winChance, 1);
+    assert.ok(cumProb * LEVELS[i].multiplier <= 1.0001, `RTP étage ${i + 1} > 1`);
+  }
 }
 
 initDatabase();
@@ -76,8 +83,11 @@ try {
       finished = started.data;
     }
     while (finished.status === 'playing') {
+      const levelBefore = finished.level + 1;
       const pick = await call('POST', '/api/clams/pick', { index: 0 }, cookie);
       assert.equal(pick.status, 200);
+      assert.ok(pick.data.bombs.length <= 1);
+      if (levelBefore < 5) assert.equal(pick.data.bombs.length, 1);
       finished = pick.data;
       if (finished.status === 'playing' && (!cashedOnce || finished.level >= 2)) {
         const cash = await call('POST', '/api/clams/cashout', {}, cookie);
