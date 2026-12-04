@@ -18,6 +18,9 @@ const FAST_METRICS_PATHS = new Set([
   '/api/health',
 ]);
 
+// Nombre d'essais quand une autre instance a sauvegardé la base pendant la requête.
+const MAX_ATTEMPTS = 4;
+
 let initPromise = null;
 let requestQueue = Promise.resolve();
 
@@ -56,14 +59,25 @@ export default async function handler(req, res) {
       }
 
       return await runSerialized(async () => {
-        await syncBeforeRequest();
-        return await handleRequest(req, res, {
-          beforeSend: async ({ req: r, url, status }) => {
-            if (shouldPersistMutation(r, url, status)) {
-              await saveAfterMutation();
+        for (let attempt = 1; ; attempt++) {
+          await syncBeforeRequest();
+          try {
+            return await handleRequest(req, res, {
+              beforeSend: async ({ req: r, url, status }) => {
+                if (shouldPersistMutation(r, url, status)) {
+                  await saveAfterMutation();
+                }
+              },
+            });
+          } catch (err) {
+            if (!err.retryRequest) throw err;
+            if (attempt >= MAX_ATTEMPTS) {
+              res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8' });
+              res.end(JSON.stringify({ error: 'Trop de joueurs en même temps, réessayez.' }));
+              return;
             }
-          },
-        });
+          }
+        }
       });
     }
 
