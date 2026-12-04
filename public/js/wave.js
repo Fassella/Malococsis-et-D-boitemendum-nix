@@ -273,7 +273,13 @@ App.ready.then(async () => {
     try {
       const { round } = await API.get('/api/crash');
       if (phase !== 'riding' || sending) return;
-      if (!round) return end('idle', 0, 1);
+      if (!round) {
+        // La partie a déjà été fermée ailleurs (autre onglet) : on le dit au lieu de s'arrêter sans rien.
+        end('idle', 0, 1);
+        Kit.say(result, 'Cette vague est terminée : regardez vos mouvements de jetons.');
+        App.refreshTokens();
+        return;
+      }
       if (round.status === 'crashed') crashed(round);
     } catch (_) {
       /* réseau : on réessaie à la prochaine seconde */
@@ -307,6 +313,7 @@ App.ready.then(async () => {
           res.win > res.bet,
         );
         addRecent(res.crashPoint);
+        if (res.win > res.bet) Kit.banner(canvas.parentElement, { mult: res.multiplier, tag: 'Bien surfé !', win: res.win });
       } else {
         crashed(res);
       }
