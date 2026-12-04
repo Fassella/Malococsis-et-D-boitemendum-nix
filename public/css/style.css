@@ -3013,48 +3013,105 @@ body.konami-image > img {
 }
 
 /* ---------- Saisie libre des mises illimitées ---------- */
+/* Sélecteurs à deux classes : input[type='number'] (formulaires) gagnait sur .stake-input seul. */
 .stake-bar {
   display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--s-2);
+  margin-bottom: var(--s-3);
+}
+.stake-field {
+  flex: 1 1 14rem;
+  display: flex;
   align-items: center;
-  gap: 0.45rem;
-  margin-bottom: var(--s-2);
-}
-.stake-input {
-  flex: 1;
+  gap: 0.6rem;
   min-width: 0;
-  height: 40px;
-  padding: 0 0.7rem;
-  border-radius: 10px;
+  height: 48px;
+  padding: 0 0.9rem;
   border: 1.5px solid #3a4c7f;
+  border-radius: 12px;
   background: #0d1a3a;
-  color: var(--gold);
-  font: 700 1rem var(--font-mono);
-  text-align: right;
+  cursor: text;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
-.stake-input:focus {
-  outline: none;
+.stake-field:focus-within {
   border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(234, 197, 49, 0.25);
 }
-.stake-input:disabled {
+.stake-field-label,
+.stake-field-unit {
+  flex: none;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #93a0c4;
+}
+.stake-bar .stake-input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--gold);
+  font: 700 1.35rem var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.stake-bar .stake-input::-webkit-outer-spin-button,
+.stake-bar .stake-input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+.stake-bar .stake-input:focus {
+  outline: none;
+}
+.stake-bar .stake-input:disabled {
   opacity: 0.55;
 }
+.stake-chips {
+  flex: none;
+  display: flex;
+  gap: 0.4rem;
+}
 .stake-chip {
-  height: 40px;
-  padding: 0 0.7rem;
-  border-radius: 10px;
+  min-width: 3.25rem;
+  height: 48px;
+  padding: 0 0.85rem;
   border: 1.5px solid #3a4c7f;
+  border-radius: 12px;
   background: #1d3266;
   color: #fff;
-  font: 700 0.85rem var(--font-mono);
+  font: 700 0.95rem var(--font-title);
   cursor: pointer;
+  box-shadow: 0 3px 0 var(--ink-dark);
+  transition: background 0.15s;
 }
 .stake-chip:hover {
   background: #26407f;
 }
+.stake-chip:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink-dark);
+}
+.stake-chip:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
 .stake-chip.is-max {
+  border-color: var(--gold-dark);
   background: var(--gold);
   color: var(--navy);
-  border-color: var(--gold-dark);
+  box-shadow: 0 3px 0 var(--gold-dark);
 }
 .stake-chip.is-max:hover {
   filter: brightness(1.06);
@@ -3062,6 +3119,14 @@ body.konami-image > img {
 .stake-chip:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+@media (max-width: 480px) {
+  .stake-chips {
+    flex: 1 1 100%;
+  }
+  .stake-chip {
+    flex: 1;
+  }
 }
 .bet-stake-input {
   width: 5.5rem;
