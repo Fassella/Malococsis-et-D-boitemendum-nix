@@ -3999,3 +3999,71 @@ body.konami-image > img {
     animation: none;
   }
 }
+
+/* Garde-fou de jeu responsable (js/coach.js) : bulle discrète, rien n'est bloqué. */
+.coach-bubble {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 50;
+  width: min(20rem, calc(100vw - 2rem));
+  padding: 0.8rem 2.2rem 0.8rem 1rem;
+  border: 1.5px solid var(--gold);
+  border-radius: 14px;
+  background: rgba(13, 26, 58, 0.96);
+  color: #dbe2f3;
+  box-shadow: 0 16px 32px -14px rgba(0, 0, 0, 0.6);
+  font-size: 0.85rem;
+  opacity: 0;
+  transform: translateY(1rem);
+  pointer-events: none;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
+}
+.coach-bubble.is-visible {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.coach-title {
+  margin: 0 0 0.25rem;
+  color: var(--gold);
+  font: 800 0.72rem var(--font-title);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.coach-text {
+  margin: 0;
+}
+.coach-links {
+  margin: 0.45rem 0 0;
+  font-size: 0.78rem;
+}
+.coach-links a {
+  color: var(--gold);
+}
+.coach-close {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.45rem;
+  width: 1.8rem;
+  height: 1.8rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #93a0c4;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.coach-close:hover,
+.coach-close:focus-visible {
+  background: #1d3266;
+  color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach-bubble {
+    transition: none;
+  }
+}

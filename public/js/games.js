@@ -471,6 +471,9 @@ App.ready.then(async () => {
     lcd('lcd-credits', res.balance);
     currentBalance = res.balance;
     App.setTokens(res.balance);
+    document.dispatchEvent(
+      new CustomEvent('casino:played', { detail: { game: 'slot', bet, win: res.win, balance: res.balance } }),
+    );
     renderCombo(res.streak || 0, res.nextMultiplier || 1);
     if (res.rank) {
       App.setRank(res.rank);

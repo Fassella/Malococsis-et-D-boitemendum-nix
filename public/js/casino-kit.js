@@ -56,7 +56,9 @@ window.CasinoKit = (() => {
       App.setRank(res.rank);
       if (res.rank.promoted) App.showRankUp(res.rank.previousRank, res.rank.rank, res.rank.points);
     }
-    document.dispatchEvent(new CustomEvent('casino:played'));
+    // Détail lu par le garde-fou (js/coach.js) : mise totale, gain, solde après la partie.
+    const bet = res.staked ?? res.cost ?? res.bet;
+    document.dispatchEvent(new CustomEvent('casino:played', { detail: { bet, win: res.win, balance: res.balance } }));
   }
 
   /** Message de résultat sous les boutons (gagné en doré). */
