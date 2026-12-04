@@ -83,13 +83,25 @@ async function redisPipeline(commands) {
   return data.map((item) => item?.result ?? null);
 }
 
+const CAS_SCRIPT = `
+local cur = redis.call('GET', KEYS[2])
+if ARGV[2] ~= '' and cur and cur ~= ARGV[2] then return 0 end
+redis.call('SET', KEYS[1], ARGV[1])
+return redis.call('INCR', KEYS[2])
+`.trim();
+
 async function saveToRedis() {
   const gzBase64 = gzipSync(serializeDatabase()).toString('base64');
-  const [, ver] = await redisPipeline([
-    ['SET', REDIS_DATA_KEY, gzBase64],
-    ['INCR', REDIS_VER_KEY],
+  const [res] = await redisPipeline([
+    ['EVAL', CAS_SCRIPT, 2, REDIS_DATA_KEY, REDIS_VER_KEY, gzBase64, lastVersion ?? ''],
   ]);
-  lastVersion = String(ver);
+  if (Number(res) === 0) {
+    lastVersion = null;
+    const conflict = new Error('Upstash Redis concurrent write conflict');
+    conflict.retryRequest = true;
+    throw conflict;
+  }
+  lastVersion = String(res);
 }
 
 async function syncFromRedis() {
@@ -122,10 +134,7 @@ export async function saveAfterMutation() {
     try {
       await saveToRedis();
     } catch (err) {
-      if (isFatalRemoteError(err)) {
-        await ensureLocalFallback(err);
-        return;
-      }
+      if (err?.retryRequest) throw err;
       await ensureLocalFallback(err);
     }
     return;

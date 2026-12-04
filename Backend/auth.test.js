@@ -86,10 +86,13 @@ try {
   res = await call('POST', '/api/admin/users/rename', { oldUsername: 'vague42', newUsername: 'Azrodel' }, adminCookie);
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { id: 1, previousUsername: 'vague42', username: 'Azrodel' });
-  res = await call('GET', '/api/auth/me', undefined, cookie);
-  assert.equal(res.status, 200);
-  assert.equal((await res.json()).username, 'Azrodel');
-  assert.equal((await call('POST', '/api/auth/login', { username: 'Azrodel', password: 'motdepasse' })).status, 200);
+  // L'ancien cookie ne correspond plus au pseudo renommé et ne doit pas usurper le compte id=1
+  assert.equal((await call('GET', '/api/auth/me', undefined, cookie)).status, 401);
+  const azLogin = await call('POST', '/api/auth/login', { username: 'Azrodel', password: 'motdepasse' });
+  assert.equal(azLogin.status, 200);
+  const azMe = await call('GET', '/api/auth/me', undefined, cookieOf(azLogin));
+  assert.equal(azMe.status, 200);
+  assert.equal((await azMe.json()).username, 'Azrodel');
 } finally {
   server.close();
   closeDatabase();

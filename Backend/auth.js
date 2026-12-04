@@ -149,7 +149,7 @@ export function currentUser(req) {
 
   const db = getDatabase();
   let row = db.prepare('SELECT id, username, role FROM users WHERE id = ?').get(payload.uid) ?? null;
-  if (row && (row.username.toLowerCase() === payload.u.toLowerCase() || row.role === payload.r)) {
+  if (row && row.username.toLowerCase() === payload.u.toLowerCase()) {
     return row;
   }
 
