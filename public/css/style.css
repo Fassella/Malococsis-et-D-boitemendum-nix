@@ -1478,7 +1478,7 @@ body.konami-image > img {
 }
 @media (max-width: 860px) {
   .casino {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .promo {
@@ -3143,4 +3143,150 @@ body.konami-image > img {
   width: auto;
   padding: 0 0.65rem;
   font-size: 0.82rem;
+}
+
+/* ---------- Pachinko des marées (js/pachinko.js) ---------- */
+.pachinko {
+  margin-top: var(--s-4);
+}
+.pachinko-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--s-4);
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .pachinko-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.pachinko-board {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid #2f4275;
+  border-radius: 12px;
+  background: #0d1a3a;
+}
+.pachinko-board canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.pachinko-floats {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pk-float {
+  position: absolute;
+  transform: translate(-50%, 0);
+  font: 900 1rem var(--font-title);
+  color: #fff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+  animation: pk-float-up 1.4s ease-out forwards;
+}
+.pk-float.is-win {
+  font-size: 1.35rem;
+  color: #4ade80;
+}
+.pk-float.is-jackpot {
+  font-size: 2rem;
+  color: var(--gold);
+  text-shadow:
+    0 0 14px rgba(234, 197, 49, 0.9),
+    0 2px 6px rgba(0, 0, 0, 0.6);
+}
+.pk-float.is-small {
+  font-size: 0.85rem;
+  color: #c9d2ea;
+}
+@keyframes pk-float-up {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.7);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -90px) scale(1);
+  }
+}
+.pachinko-banner {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.pachinko-banner.is-visible {
+  opacity: 1;
+}
+.pk-balls {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: var(--s-3);
+}
+.pk-balls .stake-field-label {
+  margin-right: auto;
+}
+.pk-ball-btn {
+  min-width: 3rem;
+  height: 40px;
+  padding: 0 0.7rem;
+  border: 1.5px solid #3a4c7f;
+  border-radius: 99px;
+  background: #1d3266;
+  color: #fff;
+  font: 700 0.95rem var(--font-title);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.pk-ball-btn:hover {
+  background: #26407f;
+}
+.pk-ball-btn[aria-pressed='true'] {
+  border-color: var(--gold-dark);
+  background: var(--gold);
+  color: var(--navy);
+}
+.pk-ball-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.pk-recent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  min-height: 1.6rem;
+}
+.pk-chip {
+  padding: 0.1rem 0.5rem;
+  border-radius: 99px;
+  font: 800 0.78rem var(--font-title);
+  animation: pk-chip-in 0.3s ease-out;
+}
+@keyframes pk-chip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.pk-rules {
+  margin: 0.6rem 0 0;
+  color: #93a0c4;
+  font-size: 0.76rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pk-float,
+  .pk-chip {
+    animation-duration: 0.01s;
+  }
 }

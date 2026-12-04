@@ -1,0 +1,408 @@
+/* Pachinko des marées (GET /api/pachinko, POST /api/pachinko/drop).
+   Le serveur tire le chemin de chaque bille ; ce fichier ne fait que l'animer sur un canvas.
+   Jeu fictif : les jetons n'ont aucune valeur. */
+App.ready.then(async () => {
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('pachinko-canvas');
+  if (!canvas || !App.requireAuth()) return;
+  const ctx = canvas.getContext('2d');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- Règles du serveur ---------- */
+  let rules = {
+    rows: 12,
+    multipliers: [33, 11, 4, 2, 1.2, 0.5, 0.2, 0.5, 1.2, 2, 4, 11, 33],
+    rtp: 95.3,
+    minBet: 1,
+    maxBalls: 10,
+  };
+  try {
+    rules = { ...rules, ...(await API.get('/api/pachinko')) };
+  } catch (_) {
+    /* valeurs par défaut */
+  }
+  const ROWS = rules.rows;
+  const MULTS = rules.multipliers;
+
+  /* ---------- Géométrie du plateau (unités logiques, mises à l'échelle) ---------- */
+  const W = 560;
+  const H = 560;
+  const TOP = 46;
+  const SLOT_H = 46;
+  const DX = W / (ROWS + 2);
+  const DY = (H - TOP - SLOT_H - 34) / ROWS;
+  const CX = W / 2;
+  const PEG_R = 4.5;
+  const BALL_R = 8;
+  const ROW_MS = reduced ? 45 : 115;
+  const SLOT_Y = TOP + ROWS * DY + 22;
+
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  ctx.scale(dpr, dpr);
+
+  const pegX = (row, i) => CX + (i - (row + 2) / 2) * DX;
+  const ballX = (row, rights) => CX + (rights - row / 2) * DX;
+  const rowY = (row) => TOP + row * DY;
+  const slotX = (slot) => CX + (slot - ROWS / 2) * DX;
+
+  function slotColors(mult) {
+    if (mult >= 11) return { bg: '#EAC531', fg: '#152751', glow: 'rgba(234, 197, 49, 0.9)' };
+    if (mult >= 4) return { bg: '#ff9f43', fg: '#152751', glow: 'rgba(255, 159, 67, 0.85)' };
+    if (mult >= 2) return { bg: '#4ade80', fg: '#0d1a3a', glow: 'rgba(74, 222, 128, 0.8)' };
+    if (mult >= 1) return { bg: '#1F47AC', fg: '#ffffff', glow: 'rgba(31, 71, 172, 0.8)' };
+    return { bg: '#26345f', fg: '#93a0c4', glow: 'rgba(147, 160, 196, 0.5)' };
+  }
+  const multLabel = (m) => `×${String(m).replace('.', ',')}`;
+
+  /* ---------- État de l'animation ---------- */
+  const balls = []; // { path, slot, win, multiplier, start }
+  const pegFlash = new Map(); // "row:i" -> instant du dernier choc
+  const slotBounce = new Map(); // slot -> instant de l'arrivée
+  const particles = [];
+  let shakeUntil = 0;
+  let frame = null;
+
+  function ballPosition(ball, now) {
+    const t = (now - ball.start) / ROW_MS;
+    if (t < 0) return null;
+    if (t < 1) {
+      // Entrée : la bille tombe du haut jusqu'au premier clou.
+      return { x: CX, y: TOP - 34 + 34 * t * t, row: -1 };
+    }
+    const step = Math.min(ROWS, t - 1);
+    const row = Math.floor(step);
+    const rights = ball.path.slice(0, row).reduce((s, v) => s + v, 0);
+    if (row >= ROWS) return { x: slotX(ball.slot), y: SLOT_Y, row: ROWS, landed: true };
+    const k = step - row;
+    const fromX = ballX(row, rights);
+    const toX = ballX(row + 1, rights + ball.path[row]);
+    // Petit rebond : la bille remonte un peu après chaque clou avant de retomber.
+    const hop = Math.sin(Math.PI * k) * DY * 0.45;
+    return { x: fromX + (toX - fromX) * k, y: rowY(row) + DY * k * k - hop, row, rights };
+  }
+
+  function burst(x, y, color, count) {
+    if (reduced) return;
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = 1.5 + Math.random() * 4;
+      particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, life: 1, color });
+    }
+  }
+
+  function draw(now) {
+    ctx.save();
+    ctx.clearRect(0, 0, W, H);
+    if (now < shakeUntil) ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+
+    // Fond du plateau
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0d1a3a');
+    bg.addColorStop(1, '#152751');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Clous
+    for (let row = 0; row < ROWS; row++) {
+      for (let i = 0; i < row + 3; i++) {
+        const hit = pegFlash.get(`${row}:${i}`);
+        const glow = hit ? Math.max(0, 1 - (now - hit) / 260) : 0;
+        ctx.beginPath();
+        ctx.arc(pegX(row, i), rowY(row) + BALL_R + PEG_R, PEG_R + glow * 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = glow ? `rgba(234, 197, 49, ${0.45 + glow * 0.55})` : '#c9d2ea';
+        ctx.shadowColor = 'rgba(234, 197, 49, 0.9)';
+        ctx.shadowBlur = glow * 14;
+        ctx.fill();
+      }
+    }
+    ctx.shadowBlur = 0;
+
+    // Cases du bas
+    const slotW = DX - 4;
+    MULTS.forEach((mult, slot) => {
+      const c = slotColors(mult);
+      const hit = slotBounce.get(slot);
+      const k = hit ? Math.max(0, 1 - (now - hit) / 380) : 0;
+      const x = slotX(slot) - slotW / 2;
+      const y = SLOT_Y + 6 + Math.sin(k * Math.PI) * 8;
+      ctx.fillStyle = c.bg;
+      ctx.shadowColor = c.glow;
+      ctx.shadowBlur = 6 + k * 22;
+      ctx.beginPath();
+      ctx.roundRect(x, y, slotW, SLOT_H - 14, 6);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = c.fg;
+      ctx.font = '800 13px Manrope, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(multLabel(mult), slotX(slot), y + (SLOT_H - 14) / 2);
+    });
+
+    // Billes en chute
+    for (let i = balls.length - 1; i >= 0; i--) {
+      const ball = balls[i];
+      const pos = ballPosition(ball, now);
+      if (!pos) continue;
+      if (pos.row >= 0 && pos.row < ROWS) {
+        const key = `${pos.row}:${pos.rights + 1}`;
+        if (ball.lastPeg !== key) {
+          ball.lastPeg = key;
+          pegFlash.set(key, now);
+        }
+      }
+      if (pos.landed) {
+        balls.splice(i, 1);
+        land(ball, now);
+        continue;
+      }
+      const grad = ctx.createRadialGradient(pos.x - 3, pos.y - 3, 1, pos.x, pos.y, BALL_R);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.45, '#fff1b8');
+      grad.addColorStop(1, '#EAC531');
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, BALL_R, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.shadowColor = 'rgba(234, 197, 49, 0.9)';
+      ctx.shadowBlur = 16;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // Étincelles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.18;
+      p.life -= 0.018;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    const busy = balls.length || particles.length || now < shakeUntil || now - lastActivity < 600;
+    frame = busy ? requestAnimationFrame(draw) : null;
+  }
+  let lastActivity = 0;
+  function animate() {
+    lastActivity = performance.now();
+    if (!frame) frame = requestAnimationFrame(draw);
+  }
+
+  /* ---------- Afficheurs et mise ---------- */
+  const minBet = Math.max(1, Number(rules.minBet) || 1);
+  let serverBalance = 0;
+  let unlanded = 0; // gains des billes encore en chute, pas encore montrés
+  let ballsPerDrop = 1;
+  let stake = 5;
+
+  function lcd(id, value) {
+    const el = $(id);
+    el.innerHTML = App.seg7(value, 4);
+    el.setAttribute('aria-label', `${el.dataset.label} : ${value}`);
+  }
+  function showCredits() {
+    const shown = serverBalance - unlanded;
+    lcd('pk-credits', shown);
+    App.setTokens(shown);
+  }
+  function cleanStake(val) {
+    const n = Math.floor(Number(val));
+    return Number.isFinite(n) && n >= minBet ? n : minBet;
+  }
+  function setStake(next, fromInput = false) {
+    stake = cleanStake(next);
+    lcd('pk-stake', stake * ballsPerDrop);
+    if (!fromInput) $('pk-stake-input').value = String(stake);
+  }
+  $('pk-half').addEventListener('click', () => setStake(Math.floor(stake / 2)));
+  $('pk-double').addEventListener('click', () => setStake(stake * 2));
+  $('pk-max').addEventListener('click', () => setStake(Math.floor((serverBalance - unlanded) / ballsPerDrop)));
+  $('pk-stake-input').addEventListener('input', (e) => {
+    const n = Math.floor(Number(e.target.value));
+    if (Number.isFinite(n) && n >= minBet) setStake(n, true);
+  });
+  $('pk-stake-input').addEventListener('change', (e) => setStake(e.target.value));
+
+  document.querySelectorAll('[data-pk-balls]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ballsPerDrop = Number(btn.dataset.pkBalls);
+      document
+        .querySelectorAll('[data-pk-balls]')
+        .forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      setStake(stake);
+    });
+  });
+
+  // Les autres jeux de la page (machine à sous, paris) changent aussi le solde.
+  document.addEventListener('tokens:change', (e) => {
+    if (!unlanded) {
+      serverBalance = e.detail;
+      lcd('pk-credits', serverBalance);
+    }
+  });
+
+  /* ---------- Arrivée d'une bille ---------- */
+  const floats = $('pachinko-floats');
+  const recent = [];
+  let roundWin = 0;
+
+  function land(ball, now) {
+    slotBounce.set(ball.slot, now);
+    unlanded -= ball.win;
+    roundWin += ball.win;
+    showCredits();
+    lcd('pk-win', roundWin);
+
+    const c = slotColors(ball.multiplier);
+    const x = slotX(ball.slot);
+    if (ball.multiplier >= 2) burst(x, SLOT_Y, c.bg, ball.multiplier >= 11 ? 60 : 22);
+    if (ball.multiplier >= 11 && !reduced) shakeUntil = now + 450;
+
+    if (ball.win > 0) {
+      const el = document.createElement('span');
+      const tier = ball.multiplier >= 11 ? 'is-jackpot' : ball.multiplier >= 2 ? 'is-win' : 'is-small';
+      el.className = `pk-float ${tier}`;
+      el.style.left = `${Math.min(90, Math.max(10, (x / W) * 100))}%`; // reste lisible sur les cases du bord
+      el.style.top = `${((SLOT_Y - 10) / H) * 100}%`;
+      el.textContent = `+${ball.win}`;
+      floats.append(el);
+      setTimeout(() => el.remove(), 1400);
+    }
+    if (ball.multiplier >= 11) showBanner(ball);
+
+    recent.unshift(ball.multiplier);
+    recent.length = Math.min(recent.length, 14);
+    $('pk-recent').innerHTML = recent
+      .map((m) => {
+        const col = slotColors(m);
+        return `<span class="pk-chip" style="background:${col.bg};color:${col.fg}">${multLabel(m)}</span>`;
+      })
+      .join('');
+    animate();
+  }
+
+  let bannerTimer = null;
+  function showBanner(ball) {
+    const box = $('pachinko-banner');
+    clearTimeout(bannerTimer);
+    box.innerHTML = `
+      <div class="win-banner ${ball.multiplier >= 33 ? 'tier-50 is-jackpot' : 'tier-15'}">
+        <span class="win-mult-badge">${multLabel(ball.multiplier)}</span>
+        <span class="win-tag">${ball.multiplier >= 33 ? 'JACKPOT !' : 'Méga gain !'}</span>
+        <strong class="win-amount">+${ball.win} jetons</strong>
+      </div>`;
+    box.classList.add('is-visible');
+    bannerTimer = setTimeout(() => box.classList.remove('is-visible'), 1800);
+  }
+
+  /* ---------- Lâcher ---------- */
+  let requesting = false;
+  let auto = false;
+  let autoTimer = null;
+  const dropBtn = $('pk-drop');
+  const autoBtn = $('pk-auto');
+  const result = $('pachinko-result');
+
+  function syncControls() {
+    dropBtn.disabled = requesting || auto;
+    autoBtn.setAttribute('aria-pressed', String(auto));
+    autoBtn.textContent = auto ? 'Stop' : 'Auto';
+  }
+  function stopAuto() {
+    auto = false;
+    clearTimeout(autoTimer);
+    syncControls();
+  }
+
+  async function drop() {
+    if (requesting) return;
+    setStake($('pk-stake-input').value);
+    requesting = true;
+    syncControls();
+    let res;
+    try {
+      res = await API.post('/api/pachinko/drop', { bet: stake, balls: ballsPerDrop });
+    } catch (err) {
+      result.textContent = err.message;
+      result.classList.remove('win');
+      requesting = false;
+      stopAuto();
+      return;
+    }
+    requesting = false;
+    syncControls();
+
+    serverBalance = res.balance;
+    unlanded += res.totalWin;
+    roundWin = 0;
+    showCredits();
+    lcd('pk-win', 0);
+
+    const start = performance.now();
+    const gap = reduced ? 60 : 170;
+    res.drops.forEach((d, i) => balls.push({ ...d, start: start + i * gap }));
+    animate();
+
+    // Message une fois toutes les billes arrivées.
+    const lastLanding = (ROWS + 1) * ROW_MS + (res.drops.length - 1) * gap;
+    setTimeout(() => {
+      const net = res.totalWin - res.cost;
+      const best = Math.max(...res.drops.map((d) => d.multiplier));
+      const rank = res.rankPointsEarned ? ` · +${res.rankPointsEarned} pts Ranked` : '';
+      if (net > 0) {
+        result.innerHTML = `${App.icon('sparkle')} ${res.totalWin} jetons gagnés (meilleure case ${multLabel(best)}), soit +${net} net${rank}.`;
+      } else if (res.totalWin > 0) {
+        result.textContent = `${res.totalWin} jetons récupérés sur ${res.cost} misés. Les bords valent jusqu'à ${multLabel(MULTS[0])} !`;
+      } else {
+        result.textContent = `Rien cette fois. Les bords valent jusqu'à ${multLabel(MULTS[0])} !`;
+      }
+      result.classList.toggle('win', net > 0);
+      if (res.rank) {
+        App.setRank(res.rank);
+        if (res.rank.promoted) App.showRankUp(res.rank.previousRank, res.rank.rank, res.rank.points);
+      }
+      document.dispatchEvent(new CustomEvent('casino:played'));
+    }, lastLanding + 40);
+
+    if (auto) {
+      autoTimer = setTimeout(() => {
+        if (!auto) return;
+        if (serverBalance - unlanded < stake * ballsPerDrop && serverBalance < stake * ballsPerDrop) {
+          stopAuto();
+          result.textContent = 'Solde insuffisant pour relancer automatiquement.';
+          return;
+        }
+        drop();
+      }, reduced ? 400 : 700 + ballsPerDrop * 120);
+    }
+  }
+
+  dropBtn.addEventListener('click', drop);
+  autoBtn.addEventListener('click', () => {
+    if (auto) return stopAuto();
+    auto = true;
+    syncControls();
+    drop();
+  });
+  window.addEventListener('pagehide', stopAuto);
+
+  /* ---------- Démarrage ---------- */
+  $('pk-rules').textContent = `${ROWS} rangées de clous · RTP théorique ${String(rules.rtp).replace('.', ',')} % · Jeu fictif, jetons virtuels.`;
+  const t = await App.refreshTokens();
+  serverBalance = t ? t.balance : 0;
+  lcd('pk-credits', serverBalance);
+  lcd('pk-win', 0);
+  setStake(stake);
+  syncControls();
+  requestAnimationFrame(draw);
+});

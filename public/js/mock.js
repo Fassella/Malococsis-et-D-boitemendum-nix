@@ -30,6 +30,14 @@
     'yeux irrités',
   ];
   const DISCLAIMER = 'Jeu fictif : jetons virtuels, aucun argent réel.';
+  const PACHINKO = {
+    rows: 12,
+    multipliers: [33, 11, 4, 2, 1.2, 0.5, 0.2, 0.5, 1.2, 2, 4, 11, 33],
+    rtp: 95.3,
+    minBet: 1,
+    maxBalls: 10,
+    disclaimer: 'Jeu fictif : jetons virtuels, aucun argent réel.',
+  };
   const SLOT = {
     symbols: ['vague', 'planche', 'coquillage', 'soleil', 'dauphin', 'phoque'],
     paytable: { phoque: 50, dauphin: 20, planche: 10, vague: 5, coquillage: 5, soleil: 5 },
@@ -484,6 +492,31 @@
         db.tokens.push({ user_id: me.id, amount: -bet, reason: 'slot', created_at: now() });
         if (win) db.tokens.push({ user_id: me.id, amount: win, reason: 'slot', created_at: now() });
         out = { reels, bet, win, balance: balance(db, me.id), disclaimer: DISCLAIMER };
+        break;
+      }
+
+      // Pachinko : même contrat que Backend/pachinko.js (12 rangées, une case par rebond à droite).
+      case 'GET /api/pachinko':
+        out = PACHINKO;
+        break;
+      case 'POST /api/pachinko/drop': {
+        needAuth();
+        const bet = body.bet;
+        const balls = body.balls ?? 1;
+        if (!(Number.isInteger(bet) && bet >= 1)) fail(400, 'Mise invalide');
+        if (!(Number.isInteger(balls) && balls >= 1 && balls <= PACHINKO.maxBalls)) fail(400, 'Nombre de billes invalide');
+        const cost = bet * balls;
+        if (balance(db, me.id) < cost) fail(400, 'Solde insuffisant');
+        const drops = Array.from({ length: balls }, () => {
+          const path = Array.from({ length: PACHINKO.rows }, () => (Math.random() < 0.5 ? 0 : 1));
+          const slot = path.reduce((s, v) => s + v, 0);
+          const multiplier = PACHINKO.multipliers[slot];
+          return { path, slot, multiplier, win: Math.floor(bet * multiplier) };
+        });
+        const totalWin = drops.reduce((s, d) => s + d.win, 0);
+        db.tokens.push({ user_id: me.id, amount: -cost, reason: 'slot', created_at: now() });
+        if (totalWin) db.tokens.push({ user_id: me.id, amount: totalWin, reason: 'slot', created_at: now() });
+        out = { bet, balls, cost, drops, totalWin, balance: balance(db, me.id), rankPointsEarned: 0, disclaimer: DISCLAIMER };
         break;
       }
 

@@ -590,6 +590,13 @@ App.ready.then(async () => {
     btn.disabled = false;
   });
 
+  // Le pachinko (js/pachinko.js) change aussi le solde : on garde la machine à sous à jour.
+  document.addEventListener('tokens:change', (e) => {
+    currentBalance = e.detail;
+    if (!spinning) lcd('lcd-credits', e.detail);
+  });
+  document.addEventListener('casino:played', () => loadHistory());
+
   /* ---------- Mouvements ---------- */
   async function loadHistory() {
     const t = await App.refreshTokens();
