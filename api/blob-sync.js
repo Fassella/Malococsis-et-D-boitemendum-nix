@@ -1,4 +1,4 @@
-import { get, put } from '@vercel/blob';
+import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
 import { loadDatabaseFromBuffer, serializeDatabase } from '../Backend/db/database.js';
 import { initDatabase } from '../Backend/db/init.js';
 import { seed } from '../Backend/db/seed.js';
@@ -26,13 +26,24 @@ export function isInitialized() {
  */
 export async function saveAfterMutation() {
   const buf = serializeDatabase();
-  const blob = await put(BLOB_KEY, buf, {
-    access: 'private',
-    allowOverwrite: true,
-    addRandomSuffix: false,
-    contentType: 'application/x-sqlite3',
-  });
-  lastEtag = blob.etag || null;
+  try {
+    const blob = await put(BLOB_KEY, buf, {
+      access: 'private',
+      allowOverwrite: true,
+      addRandomSuffix: false,
+      contentType: 'application/x-sqlite3',
+      // Écriture conditionnelle : si une autre instance a sauvegardé depuis notre lecture,
+      // on refuse d'écraser ses changements (sinon ses gains de jetons étaient perdus).
+      ...(lastEtag ? { ifMatch: lastEtag } : {}),
+    });
+    lastEtag = blob.etag || null;
+  } catch (err) {
+    if (err instanceof BlobPreconditionFailedError) {
+      lastEtag = null; // le prochain sync recharge toute la base
+      err.retryRequest = true; // api/index.js rejoue la requête sur la base à jour
+    }
+    throw err;
+  }
 }
 
 /**

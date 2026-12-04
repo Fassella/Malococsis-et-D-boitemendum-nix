@@ -177,6 +177,8 @@ export async function handleRequest(req, res, options = {}) {
       }
       send(result.status ?? 200, result.body, result.headers, result.raw);
     } catch (err) {
+      // Conflit d'écriture sur Vercel : api/index.js recharge la base et rejoue la requête.
+      if (err.retryRequest) throw err;
       // Réponse toujours en JSON, jamais de stack trace envoyée au client.
       if (res.headersSent) return res.destroy();
       if (err.status) return send(err.status, { error: err.message });
