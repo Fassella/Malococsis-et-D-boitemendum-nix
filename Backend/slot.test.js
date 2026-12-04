@@ -9,7 +9,7 @@ process.env.SQLITE_DB_PATH = path.join(dir, 'test.sqlite');
 process.env.CAPTCHA_DISABLED = '1'; // le captcha a son propre test (captcha.test.js)
 
 const { initDatabase } = await import('./db/init.js');
-const { closeDatabase } = await import('./db/database.js');
+const { getDatabase, closeDatabase } = await import('./db/database.js');
 const { createServer } = await import('./server.js');
 const { payout, SYMBOLS, PAYTABLE } = await import('./slot.js');
 
@@ -66,6 +66,26 @@ try {
     assert.equal(r.status, 400);
     assert.equal((await call('GET', '/api/tokens', undefined, cookie)).data.balance, balance);
   }
+
+  // Crédit admin (POST /api/admin/tokens)
+  assert.equal((await call('POST', '/api/admin/tokens', { username: 'joueur', amount: 2000 })).status, 401);
+  assert.equal((await call('POST', '/api/admin/tokens', { username: 'joueur', amount: 2000 }, cookie)).status, 403);
+
+  await call('POST', '/api/auth/register', { username: 'boss', password: 'motdepasse' });
+  getDatabase().prepare("UPDATE users SET role = 'admin' WHERE username = 'boss'").run();
+  const adminCookie = (await call('POST', '/api/auth/login', { username: 'boss', password: 'motdepasse' })).cookie;
+
+  for (const bad of [{ username: '', amount: 2000 }, { username: 'joueur', amount: 0 }, { username: 'joueur', amount: -10 }, { username: 'joueur', amount: 1.5 }, { username: 'joueur', amount: 100001 }]) {
+    assert.equal((await call('POST', '/api/admin/tokens', bad, adminCookie)).status, 400, JSON.stringify(bad));
+  }
+  assert.equal((await call('POST', '/api/admin/tokens', { username: 'inconnu', amount: 2000 }, adminCookie)).status, 404);
+
+  r = await call('POST', '/api/admin/tokens', { username: 'joueur', amount: 2000 }, adminCookie);
+  assert.equal(r.status, 200);
+  assert.equal(r.data.username, 'joueur');
+  assert.equal(r.data.added, 2000);
+  assert.equal(r.data.balance, balance + 2000);
+  assert.equal((await call('GET', '/api/tokens', undefined, cookie)).data.balance, balance + 2000);
 } finally {
   server.close();
   closeDatabase();

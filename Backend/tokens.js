@@ -22,4 +22,20 @@ export const tokenRoutes = {
       .all(user.id);
     return { body: { balance: getBalance(user.id), history } };
   },
+
+  async 'POST /api/admin/tokens'({ req, body }) {
+    const user = currentUser(req) ?? fail(401, 'Non connecté');
+    if (user.role !== 'admin') fail(403, 'Réservé aux administrateurs Surfrider');
+    const username = typeof body.username === 'string' ? body.username.trim() : '';
+    const { amount } = body;
+    if (!username) fail(400, 'Pseudo requis');
+    if (!Number.isInteger(amount) || amount < 1 || amount > 100_000) {
+      fail(400, 'amount doit être un entier entre 1 et 100000');
+    }
+    const db = getDatabase();
+    const target = db.prepare('SELECT id, username FROM users WHERE lower(username) = lower(?)').get(username);
+    if (!target) fail(404, 'Utilisateur introuvable');
+    addTokens(target.id, amount, 'bonus', db);
+    return { body: { username: target.username, added: amount, balance: getBalance(target.id, db) } };
+  },
 };
