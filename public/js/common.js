@@ -90,11 +90,12 @@
   let authGuard = null;
   const LINKS = [
     { href: 'index.html', label: 'Accueil' },
-    { href: 'session-new.html', label: 'Déclarer une session', auth: true },
+    { href: 'spots.html', label: 'Plages' },
+    { href: 'session-new.html', label: 'Déclarer', auth: true },
     { href: 'sessions.html', label: 'Mes sessions', auth: true },
     { href: 'labyrinthe.html', label: 'Labyrinthe', auth: true },
     { href: 'games.html', label: 'Casino', auth: true },
-    { href: 'admin.html', label: 'Espace Surfrider', admin: true },
+    { href: 'admin.html', label: 'Surfrider', admin: true },
     { href: 'account.html', label: 'Mon compte', auth: true },
   ];
   const page = location.pathname.split('/').pop() || 'index.html';

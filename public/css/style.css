@@ -67,6 +67,7 @@
 }
 html {
   -webkit-text-size-adjust: 100%;
+  scrollbar-gutter: stable;
 }
 body {
   margin: 0;
@@ -223,17 +224,20 @@ main.prose {
 }
 .site-header .inner {
   max-width: var(--maxw);
+  min-height: 60px;
   margin: 0 auto;
   padding: 0.65rem var(--s-3);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--s-2) var(--s-3);
 }
 .brand {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
+  white-space: nowrap;
   gap: 0.65rem;
   color: var(--navy);
   text-decoration: none;
@@ -270,16 +274,17 @@ main.prose {
 }
 .nav {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.2rem 0.45rem;
+  gap: 0.15rem 0.35rem;
 }
 .nav a {
   color: var(--muted);
   text-decoration: none;
-  padding: 0.4rem 0.55rem;
-  font: 600 0.9rem var(--font-body);
+  white-space: nowrap;
+  padding: 0.4rem 0.45rem;
+  font: 600 0.86rem var(--font-body);
   border-bottom: 2px solid transparent;
   transition: color 0.12s, border-color 0.12s;
 }
@@ -303,6 +308,7 @@ main.prose {
   background: var(--blue);
 }
 .nav .btn-logout {
+  white-space: nowrap;
   color: var(--navy);
   background: #fff;
   border: 1px solid var(--border-strong);
@@ -316,6 +322,9 @@ main.prose {
 .token-badge {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 4.5rem;
+  white-space: nowrap;
   gap: 0.35rem;
   background: var(--gold-soft);
   border: 1.5px solid var(--gold);
@@ -345,13 +354,17 @@ main.prose {
     transform: scale(1.15);
   }
 }
-@media (max-width: 860px) {
+@media (max-width: 980px) {
+  .site-header .inner {
+    flex-wrap: wrap;
+  }
   .nav-toggle {
     display: block;
   }
   .nav {
     display: none;
     width: 100%;
+    flex-wrap: wrap;
     flex-direction: column;
     align-items: stretch;
     padding-top: var(--s-2);
@@ -2069,4 +2082,232 @@ body.konami-image > img {
   height: 20px;
   border-radius: 50%;
   background: #1b1b22;
+}
+
+/* État des plages (spots.html) */
+.spots-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
+  gap: var(--s-4);
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .spots-layout {
+    grid-template-columns: 1fr;
+  }
+}
+.spots-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.spot-map-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--s-2);
+  box-shadow: var(--shadow);
+}
+.spot-map-wrap .map-svg {
+  border-radius: 10px;
+}
+.spot-map-wrap circle {
+  cursor: pointer;
+  transition: r 0.12s;
+}
+.spots-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.spot-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding: 0.7rem 0.9rem;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  font: inherit;
+  color: var(--text);
+  transition:
+    border-color 0.12s,
+    background 0.12s;
+}
+.spot-item:hover {
+  border-color: var(--border-strong);
+  background: var(--bg);
+}
+.spot-item[aria-current='true'] {
+  border-color: var(--navy);
+  border-left: 4px solid var(--navy);
+  background: var(--ice);
+}
+.spot-item strong {
+  display: block;
+  color: var(--navy);
+  font-size: 0.96rem;
+}
+.spot-item small {
+  font: 500 0.76rem var(--font-mono);
+  color: var(--muted);
+}
+.spot-detail {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--navy);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: var(--s-4);
+}
+.spot-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--border);
+}
+.spot-head h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.55rem;
+}
+.spot-coords {
+  font: 500 0.78rem var(--font-mono);
+  color: var(--muted);
+}
+.spot-score-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
+}
+.spot-score-val {
+  font: 800 1.7rem/1 var(--font-title);
+  font-variant-numeric: tabular-nums;
+  color: var(--navy);
+}
+.quality-bar {
+  display: flex;
+  gap: 4px;
+}
+.quality-bar i {
+  display: block;
+  width: 22px;
+  height: 7px;
+  border-radius: 3px;
+  background: var(--border);
+}
+.quality-bar i.on-good {
+  background: var(--ok);
+}
+.quality-bar i.on-mid {
+  background: var(--gold);
+}
+.quality-bar i.on-bad {
+  background: var(--bad);
+}
+.wind-panel {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s-3);
+  align-items: center;
+  margin: var(--s-3) 0;
+  padding: var(--s-3);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+@media (max-width: 560px) {
+  .wind-panel {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+}
+.wind-compass {
+  width: 112px;
+  height: 112px;
+  flex: none;
+}
+.wind-meta-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+.wind-badge {
+  display: inline-block;
+  padding: 0.18rem 0.65rem;
+  border-radius: 99px;
+  font: 700 0.76rem var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.wind-calm {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.wind-mod {
+  background: var(--ice);
+  color: var(--navy);
+}
+.wind-strong {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.wind-gale {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.wind-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.5rem var(--s-3);
+  margin: 0;
+}
+.wind-metrics dt {
+  font: 600 0.7rem var(--font-mono);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.wind-metrics dd {
+  margin: 0;
+  font: 700 1.05rem var(--font-title);
+  color: var(--navy);
+}
+.ratings-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rating-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.rating-row:last-child {
+  border-bottom: 0;
+}
+.rating-left {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.rating-date {
+  font: 600 0.8rem var(--font-mono);
+  color: var(--muted);
 }

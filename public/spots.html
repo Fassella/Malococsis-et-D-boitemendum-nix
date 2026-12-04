@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>État des plages · Surfrider</title>
+    <link rel="icon" href="assets/brandak/moon.webp" type="image/webp" />
+    <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/style.css?v=3" />
+    <script src="js/api.js" defer></script>
+    <script src="js/common.js" defer></script>
+    <script src="js/spots.js" defer></script>
+  </head>
+  <body>
+    <main id="main">
+      <div class="page-head">
+        <h1>État des plages</h1>
+        <p class="fictif-line">
+          Note moyenne de la communauté, 5 derniers relevés d'eau, météo marine en direct et carte
+          d'orientation des vents.
+        </p>
+      </div>
+      <div id="alert"></div>
+
+      <div class="spots-layout">
+        <aside class="spots-sidebar" aria-label="Carte et liste des plages">
+          <div class="spot-map-wrap">
+            <div id="spots-map"><p class="hint">Chargement de la carte…</p></div>
+          </div>
+          <ul class="spots-list" id="spots-list" aria-label="Choisir une plage"></ul>
+        </aside>
+
+        <section class="spot-detail" id="spot-detail" aria-live="polite">
+          <p class="hint">Sélectionnez une plage pour voir ses conditions en direct.</p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

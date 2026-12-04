@@ -24,7 +24,6 @@ App.ready.then(async (user) => {
       `Bienvenue ${user.username} ! Déclarez votre première session pour gagner vos premiers jetons.`,
     );
   }
-  $('waterman').textContent = user.username;
 
   /* ---------- Date et heures -> durée ---------- */
   const pad = (n) => String(n).padStart(2, '0');

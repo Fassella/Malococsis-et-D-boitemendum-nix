@@ -345,17 +345,31 @@
         break;
       case 'GET /api/spots/:id': {
         const s = db.spots.find((x) => x.id === id) || fail(404, 'Spot introuvable');
+        const spotSessions = db.sessions.filter((x) => x.spot_id === s.id);
         const counts = {};
-        db.sessions
-          .filter((x) => x.spot_id === s.id)
-          .forEach((x) =>
-            x.pollutions.forEach((t) => {
-              counts[t] = (counts[t] || 0) + 1;
-            }),
-          );
+        spotSessions.forEach((x) =>
+          x.pollutions.forEach((t) => {
+            counts[t] = (counts[t] || 0) + 1;
+          }),
+        );
+        const recent_ratings = spotSessions
+          .filter((x) => x.water_rating != null)
+          .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id))
+          .slice(0, 5)
+          .map((x) => ({
+            date: x.date,
+            water_rating: x.water_rating,
+            duration_min: x.duration_min,
+            pollutions: x.pollutions.slice(),
+          }));
         out = {
           ...s,
-          pollutions: Object.entries(counts).map(([type, count]) => ({ type, count })),
+          sessions_count: spotSessions.length,
+          avg_water_rating: avgRating(spotSessions),
+          pollutions: Object.entries(counts)
+            .map(([type, count]) => ({ type, count }))
+            .sort((a, b) => b.count - a.count),
+          recent_ratings,
         };
         break;
       }
@@ -635,7 +649,7 @@
             longitude: Number(q.get('lon')) || null,
           },
           sea: { waveHeightM: 1.3, wavePeriodS: 10.5, swellHeightM: 1.2, waterTempC: 14.5 },
-          weather: { airTempC: 13, windSpeedKmh: 12, windGustsKmh: 20, weatherCode: 2 },
+          weather: { airTempC: 13, windSpeedKmh: 12, windDirectionDeg: 285, windGustsKmh: 20, weatherCode: 2 },
           fetchedAt: new Date().toISOString(),
           cached: false,
         };

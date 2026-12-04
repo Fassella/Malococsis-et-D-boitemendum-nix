@@ -23,6 +23,16 @@ export const spotRoutes = {
         FROM session_pollutions sp JOIN sessions se ON se.id = sp.session_id
         WHERE se.spot_id = ? GROUP BY sp.type ORDER BY count DESC`)
       .all(params.id);
+    spot.recent_ratings = db
+      .prepare(`
+        SELECT se.date, se.water_rating, se.duration_min,
+               (SELECT json_group_array(type) FROM session_pollutions WHERE session_id = se.id) AS pollutions
+        FROM sessions se
+        WHERE se.spot_id = ? AND se.water_rating IS NOT NULL
+        ORDER BY se.date DESC, se.id DESC
+        LIMIT 5`)
+      .all(params.id)
+      .map((r) => ({ ...r, pollutions: JSON.parse(r.pollutions) }));
     return { body: spot };
   },
 };
