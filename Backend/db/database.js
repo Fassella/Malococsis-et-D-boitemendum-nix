@@ -15,6 +15,28 @@ export const DB_PATH = process.env.SQLITE_DB_PATH
     : path.join(__dirname, '..', 'data', 'database.sqlite');
 
 let singleton = null;
+const statementCache = new WeakMap();
+
+/**
+ * Return a prepared statement compiled once per connection, instead of on every request.
+ *
+ * @param {import('better-sqlite3').Database} db Open connection.
+ * @param {string} sql SQL text, used as the cache key.
+ * @returns {import('better-sqlite3').Statement} Reusable statement.
+ */
+export function prepared(db, sql) {
+  let cache = statementCache.get(db);
+  if (!cache) {
+    cache = new Map();
+    statementCache.set(db, cache);
+  }
+  let stmt = cache.get(sql);
+  if (!stmt) {
+    stmt = db.prepare(sql);
+    cache.set(sql, stmt);
+  }
+  return stmt;
+}
 
 /**
  * Open a SQLite database connection with standard PRAGMA settings.
