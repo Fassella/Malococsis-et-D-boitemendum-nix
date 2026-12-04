@@ -1,30 +1,136 @@
 import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { loadDatabaseFromBuffer, serializeDatabase } from '../Backend/db/database.js';
 import { initDatabase } from '../Backend/db/init.js';
 import { seed } from '../Backend/db/seed.js';
 
 const BLOB_KEY = 'malococsis/database.sqlite';
+const REDIS_DATA_KEY = 'malococsis:db:gz';
+const REDIS_VER_KEY = 'malococsis:db:ver';
+
 let lastEtag = null;
+let lastVersion = null;
 let initialized = false;
+let remoteDisabled = false;
+
+function getRedisConfig() {
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '';
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '';
+  return url && token ? { url: url.replace(/\/+$/, ''), token } : null;
+}
+
+function isFatalRemoteError(err) {
+  const msg = String(err?.message || err || '');
+  const status = err?.status ?? err?.statusCode;
+  return (
+    status === 401 ||
+    status === 403 ||
+    status === 429 ||
+    /\b(401|403|429)\b|forbidden|suspended|quota|unauthorized|accessdenied/i.test(msg) ||
+    err?.name === 'BlobAccessError' ||
+    err?.name === 'BlobStoreSuspendedError'
+  );
+}
+
+async function ensureLocalFallback(err) {
+  if (!remoteDisabled) {
+    remoteDisabled = true;
+    console.warn('[storage] Remote sync disabled, falling back to local SQLite:', err?.message || err);
+  }
+  if (!initialized) {
+    initDatabase();
+    await seed();
+    initialized = true;
+  }
+}
 
 /**
- * Returns true when running on Vercel with Blob storage credentials available.
+ * Returns true when running on Vercel with an active remote storage backend (Redis or Blob).
  */
 export function isBlobSyncEnabled() {
-  return Boolean(process.env.VERCEL && process.env.BLOB_READ_WRITE_TOKEN);
+  return Boolean(process.env.VERCEL && !remoteDisabled && (getRedisConfig() || process.env.BLOB_READ_WRITE_TOKEN));
 }
 
 /**
  * Returns true once this instance has loaded or seeded its SQLite state.
  */
 export function isInitialized() {
-  return initialized || lastEtag !== null;
+  return initialized || lastEtag !== null || lastVersion !== null;
+}
+
+async function redisPipeline(commands) {
+  const cfg = getRedisConfig();
+  if (!cfg) throw new Error('Upstash Redis not configured');
+  const res = await fetch(`${cfg.url}/pipeline`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${cfg.token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(commands),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) {
+    const err = new Error(`Upstash Redis HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json();
+  if (!Array.isArray(data)) throw new Error('Invalid Upstash Redis pipeline response');
+  for (const item of data) {
+    if (item?.error) throw new Error(`Upstash Redis error: ${item.error}`);
+  }
+  return data.map((item) => item?.result ?? null);
+}
+
+async function saveToRedis() {
+  const gzBase64 = gzipSync(serializeDatabase()).toString('base64');
+  const [, ver] = await redisPipeline([
+    ['SET', REDIS_DATA_KEY, gzBase64],
+    ['INCR', REDIS_VER_KEY],
+  ]);
+  lastVersion = String(ver);
+}
+
+async function syncFromRedis() {
+  const [ver] = await redisPipeline([['GET', REDIS_VER_KEY]]);
+  if (ver !== null && initialized && String(ver) === lastVersion) {
+    return;
+  }
+  const [b64] = await redisPipeline([['GET', REDIS_DATA_KEY]]);
+  if (!b64) {
+    initDatabase();
+    await seed();
+    await saveToRedis();
+    initialized = true;
+    return;
+  }
+  const buf = gunzipSync(Buffer.from(b64, 'base64'));
+  loadDatabaseFromBuffer(buf);
+  initDatabase();
+  lastVersion = ver !== null ? String(ver) : '0';
+  initialized = true;
 }
 
 /**
- * Upload the current serialized SQLite database buffer to private Vercel Blob.
+ * Persist the serialized SQLite database buffer to Upstash Redis or private Vercel Blob.
  */
 export async function saveAfterMutation() {
+  if (remoteDisabled) return;
+
+  if (getRedisConfig()) {
+    try {
+      await saveToRedis();
+    } catch (err) {
+      if (isFatalRemoteError(err)) {
+        await ensureLocalFallback(err);
+        return;
+      }
+      await ensureLocalFallback(err);
+    }
+    return;
+  }
+
   const buf = serializeDatabase();
   try {
     const blob = await put(BLOB_KEY, buf, {
@@ -41,39 +147,58 @@ export async function saveAfterMutation() {
     if (err instanceof BlobPreconditionFailedError) {
       lastEtag = null; // le prochain sync recharge toute la base
       err.retryRequest = true; // api/index.js rejoue la requête sur la base à jour
+      throw err;
     }
-    throw err;
+    await ensureLocalFallback(err);
   }
 }
 
 /**
- * Synchronize the singleton SQLite database from Vercel Blob before handling a request.
+ * Synchronize the singleton SQLite database from Upstash Redis or Vercel Blob before handling a request.
  */
 export async function syncBeforeRequest() {
-  const res = await get(BLOB_KEY, {
-    access: 'private',
-    useCache: false,
-    ...(lastEtag ? { ifNoneMatch: lastEtag } : {}),
-  });
+  if (remoteDisabled) {
+    await ensureLocalFallback();
+    return;
+  }
 
-  if (res === null) {
+  if (getRedisConfig()) {
+    try {
+      await syncFromRedis();
+    } catch (err) {
+      await ensureLocalFallback(err);
+    }
+    return;
+  }
+
+  try {
+    const res = await get(BLOB_KEY, {
+      access: 'private',
+      useCache: false,
+      ...(lastEtag ? { ifNoneMatch: lastEtag } : {}),
+    });
+
+    if (res === null) {
+      initDatabase();
+      await seed();
+      await saveAfterMutation();
+      initialized = true;
+      return;
+    }
+
+    if (res.statusCode === 304) {
+      initialized = true;
+      return;
+    }
+
+    const buf = Buffer.from(await new Response(res.stream).arrayBuffer());
+    loadDatabaseFromBuffer(buf);
     initDatabase();
-    await seed();
-    await saveAfterMutation();
+    lastEtag = res.blob.etag;
     initialized = true;
-    return;
+  } catch (err) {
+    await ensureLocalFallback(err);
   }
-
-  if (res.statusCode === 304) {
-    initialized = true;
-    return;
-  }
-
-  const buf = Buffer.from(await new Response(res.stream).arrayBuffer());
-  loadDatabaseFromBuffer(buf);
-  initDatabase();
-  lastEtag = res.blob.etag;
-  initialized = true;
 }
 
 /**

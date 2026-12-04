@@ -4,7 +4,6 @@ import { seed } from '../Backend/db/seed.js';
 import { handleRequest } from '../Backend/server.js';
 import {
   isBlobSyncEnabled,
-  isInitialized,
   saveAfterMutation,
   shouldPersistMutation,
   syncBeforeRequest,
@@ -48,16 +47,12 @@ export default async function handler(req, res) {
   const isFastPath = FAST_METRICS_PATHS.has(pathname);
 
   try {
-    if (isBlobSyncEnabled()) {
-      if (isFastPath) {
-        if (!isInitialized()) {
-          await runSerialized(async () => {
-            if (!isInitialized()) await syncBeforeRequest();
-          });
-        }
-        return await handleRequest(req, res);
-      }
+    if (isFastPath) {
+      await ensureInitialized();
+      return await handleRequest(req, res);
+    }
 
+    if (isBlobSyncEnabled()) {
       return await runSerialized(async () => {
         for (let attempt = 1; ; attempt++) {
           await syncBeforeRequest();
