@@ -7,7 +7,7 @@
     <link rel="icon" href="assets/brandak/moon.webp" type="image/webp" />
     <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/style.css?v=13" />
+    <link rel="stylesheet" href="css/style.css?v=14" />
     <script src="js/api.js" defer></script>
     <script src="js/common.js?v=10" defer></script>
     <script src="js/games.js?v=15" defer></script>
@@ -17,6 +17,7 @@
     <script src="js/wave.js?v=2" defer></script>
     <script src="js/turtle.js?v=2" defer></script>
     <script src="js/ducks.js?v=2" defer></script>
+    <script src="js/clams.js?v=1" defer></script>
     <script src="js/coach.js?v=1" defer></script>
   </head>
   <body>
@@ -116,6 +117,19 @@
         >
           <span class="game-tab-name">Course de canards</span>
           <span class="game-tab-meta">Bon canard ×5,7</span>
+        </button>
+        <button
+          type="button"
+          class="game-tab"
+          role="tab"
+          id="tab-clams"
+          data-panel="clams"
+          aria-controls="panel-clams"
+          aria-selected="false"
+          tabindex="-1"
+        >
+          <span class="game-tab-name">Palourdes</span>
+          <span class="game-tab-meta">Pyramide 5→1 · ×20</span>
         </button>
         <button
           type="button"
@@ -472,6 +486,59 @@
               <p class="pk-rules" id="ducks-rules">
                 Six canards en plastique descendent la rivière jusqu'à l'océan. Si le vôtre arrive
                 premier, vous gagnez 5,7 fois la mise. Jeu fictif, jetons virtuels.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="machine game-panel"
+        id="panel-clams"
+        role="tabpanel"
+        aria-labelledby="tab-clams"
+        hidden
+      >
+        <header class="machine-top">
+          <img src="assets/brandak/moon-white.webp" alt="" width="40" height="40" />
+          <h2>La pyramide des palourdes</h2>
+        </header>
+        <div class="game-layout">
+          <div class="clams-stage game-stage">
+            <div class="clams-pyramid" id="clams-pyramid"></div>
+          </div>
+          <div class="game-side">
+            <div class="stake-bar">
+              <label class="stake-field" for="clams-stake-input">
+                <span class="stake-field-label">Mise</span>
+                <input
+                  type="number"
+                  class="stake-input"
+                  id="clams-stake-input"
+                  min="1"
+                  step="1"
+                  value="5"
+                  inputmode="numeric"
+                />
+                <span class="stake-field-unit">jetons</span>
+              </label>
+              <div class="stake-chips" role="group" aria-label="Raccourcis de mise">
+                <button type="button" class="stake-chip" id="clams-stake-half" title="Diviser la mise par 2">÷2</button>
+                <button type="button" class="stake-chip" id="clams-stake-double" title="Doubler la mise">×2</button>
+                <button type="button" class="stake-chip is-max" id="clams-stake-max" title="Miser tout le solde">Max</button>
+              </div>
+            </div>
+            <div class="machine-controls">
+              <button type="button" class="spin-btn" id="clams-go">Lancer</button>
+              <button type="button" class="auto-btn" id="clams-cash" disabled>Encaisser</button>
+            </div>
+            <p class="machine-msg" id="clams-result" role="status"></p>
+            <div class="paytable">
+              <p class="paytable-title">Règles</p>
+              <p class="pk-rules">
+                Grimpez la pyramide de 5 palourdes jusqu'à la palourde dorée au sommet : chaque rangée
+                cache une ou deux bombes. Évitez-les pour multiplier vos jetons jusqu'à ×20 (1 chance
+                sur 2 au sommet), ou encaissez à tout moment.
               </p>
             </div>
           </div>

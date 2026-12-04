@@ -20,6 +20,7 @@ import { blackjackRoutes } from './blackjack.js';
 import { crossingRoutes } from './crossing.js';
 import { crashRoutes } from './crash.js';
 import { duckRaceRoutes } from './duckrace.js';
+import { clamsRoutes } from './clams.js';
 import { getSurfConditions } from './services/surfConditions.js';
 import { swaggerRoutes } from './swagger.js';
 import { metricsRoutes, recordRequest } from './metrics.js';
@@ -37,6 +38,7 @@ const routes = {
   ...crossingRoutes,
   ...crashRoutes,
   ...duckRaceRoutes,
+  ...clamsRoutes,
   ...statsRoutes,
   ...betRoutes,
   ...rgpdRoutes,

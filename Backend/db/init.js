@@ -23,6 +23,24 @@ export function initDatabase(db = getDatabase()) {
   if (!userCols.includes('slot_streak')) {
     db.exec('ALTER TABLE users ADD COLUMN slot_streak INTEGER NOT NULL DEFAULT 0');
   }
+  const roundsTbl = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'casino_rounds'").get();
+  if (roundsTbl && !roundsTbl.sql.includes("'clams'")) {
+    db.exec(`
+      BEGIN;
+      CREATE TABLE casino_rounds_new (
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        game TEXT NOT NULL CHECK (game IN ('blackjack', 'crossing', 'crash', 'clams')),
+        state TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (user_id, game)
+      );
+      INSERT INTO casino_rounds_new (user_id, game, state, created_at)
+        SELECT user_id, game, state, created_at FROM casino_rounds;
+      DROP TABLE casino_rounds;
+      ALTER TABLE casino_rounds_new RENAME TO casino_rounds;
+      COMMIT;
+    `);
+  }
   return db;
 }
 
