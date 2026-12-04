@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { getDatabase } from './db/database.js';
 import { currentUser, fail } from './auth.js';
-import { getBalance, addTokens } from './tokens.js';
+import { getBalance, addTokens, checkPlayRate } from './tokens.js';
 import { addRankPoints, getRankPoints, rankForPoints, slotRankPoints } from './ranked.js';
 
 // Pachinko : la bille rebondit sur ROWS rangées de clous, gauche ou droite à pile ou face.
@@ -63,12 +63,12 @@ export const pachinkoRoutes = {
     if (!Number.isInteger(balls) || balls < 1 || balls > MAX_BALLS) {
       fail(400, `balls doit être un entier entre 1 et ${MAX_BALLS}`);
     }
+    checkPlayRate(user.id);
     const db = getDatabase();
     // Transaction : solde vérifié, mises débitées et gains crédités d'un bloc.
     return db.transaction(() => {
       const cost = bet * balls;
       if (getBalance(user.id, db) < cost) fail(400, 'Solde de jetons insuffisant');
-      addTokens(user.id, -cost, 'slot', db);
 
       const drops = Array.from({ length: balls }, () => {
         const path = drawPath();
@@ -76,7 +76,8 @@ export const pachinkoRoutes = {
         return { path, slot, multiplier: MULTIPLIERS[slot], win: payout(slot, bet) };
       });
       const totalWin = drops.reduce((sum, d) => sum + d.win, 0);
-      if (totalWin > 0) addTokens(user.id, totalWin, 'slot', db);
+      // Une seule ligne par lâcher (gain net) : la base, sauvegardée en entier à chaque lâcher, grossit moins vite.
+      if (totalWin !== cost) addTokens(user.id, totalWin - cost, 'slot', db);
 
       // Points Ranked seulement pour les vrais gains (×2 et plus), pas pour les remboursements partiels.
       const rankPointsEarned = drops

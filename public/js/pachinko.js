@@ -37,7 +37,7 @@ App.ready.then(async () => {
   const ROW_MS = reduced ? 45 : 115;
   const SLOT_Y = TOP + ROWS * DY + 22;
 
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = Math.min(1.5, window.devicePixelRatio || 1); // au-delà, le canvas pèse bien plus lourd pour un gain invisible
   canvas.width = W * dpr;
   canvas.height = H * dpr;
   ctx.scale(dpr, dpr);
@@ -55,12 +55,95 @@ App.ready.then(async () => {
     return { bg: '#26345f', fg: '#93a0c4', glow: 'rgba(147, 160, 196, 0.5)' };
   }
   const multLabel = (m) => `×${String(m).replace('.', ',')}`;
+  const SLOT_COLORS = MULTS.map(slotColors);
+
+  /* ---------- Images dessinées une seule fois, puis recopiées à chaque image ---------- */
+  // Dégradés et halos (shadowBlur) coûtent cher : on ne les calcule plus 60 fois par seconde.
+  function layer(w, h) {
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(w * dpr);
+    c.height = Math.ceil(h * dpr);
+    const g = c.getContext('2d');
+    g.scale(dpr, dpr);
+    return { c, g, w, h };
+  }
+
+  // Fond du plateau et clous éteints
+  const board = layer(W, H);
+  {
+    const g = board.g;
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0d1a3a');
+    bg.addColorStop(1, '#152751');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = '#c9d2ea';
+    for (let row = 0; row < ROWS; row++) {
+      for (let i = 0; i < row + 3; i++) {
+        g.beginPath();
+        g.arc(pegX(row, i), rowY(row) + BALL_R + PEG_R, PEG_R, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+  }
+
+  // Bille dorée avec son halo
+  const BALL_PAD = 18;
+  const ballSprite = layer(BALL_R * 2 + BALL_PAD * 2, BALL_R * 2 + BALL_PAD * 2);
+  {
+    const g = ballSprite.g;
+    const c = BALL_R + BALL_PAD;
+    const grad = g.createRadialGradient(c - 3, c - 3, 1, c, c, BALL_R);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.45, '#fff1b8');
+    grad.addColorStop(1, '#EAC531');
+    g.beginPath();
+    g.arc(c, c, BALL_R, 0, Math.PI * 2);
+    g.fillStyle = grad;
+    g.shadowColor = 'rgba(234, 197, 49, 0.9)';
+    g.shadowBlur = 16;
+    g.fill();
+  }
+
+  // Cases du bas avec leur multiplicateur
+  const SLOT_W = DX - 4;
+  const SLOT_PAD = 10;
+  const slotSprites = MULTS.map(() => layer(SLOT_W + SLOT_PAD * 2, SLOT_H - 14 + SLOT_PAD * 2));
+  function drawSlotSprites() {
+    MULTS.forEach((mult, slot) => {
+      const { g, w, h } = slotSprites[slot];
+      const col = SLOT_COLORS[slot];
+      g.clearRect(0, 0, w, h);
+      g.fillStyle = col.bg;
+      g.shadowColor = col.glow;
+      g.shadowBlur = 6;
+      g.beginPath();
+      g.roundRect(SLOT_PAD, SLOT_PAD, SLOT_W, SLOT_H - 14, 6);
+      g.fill();
+      g.shadowBlur = 0;
+      g.fillStyle = col.fg;
+      g.font = '800 13px Manrope, system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(multLabel(mult), w / 2, h / 2);
+    });
+  }
+  drawSlotSprites();
+  // La police Manrope peut arriver après : on redessine les étiquettes avec.
+  if (document.fonts) {
+    document.fonts.ready.then(() => {
+      drawSlotSprites();
+      animate();
+    });
+  }
 
   /* ---------- État de l'animation ---------- */
   const balls = []; // { path, slot, win, multiplier, start }
-  const pegFlash = new Map(); // "row:i" -> instant du dernier choc
+  const pegFlash = new Map(); // "row:i" -> { row, i, at } : clous allumés seulement
   const slotBounce = new Map(); // slot -> instant de l'arrivée
   const particles = [];
+  const MAX_PARTICLES = 250;
+  const MAX_FLOATS = 24;
   let shakeUntil = 0;
   let frame = null;
 
@@ -73,7 +156,8 @@ App.ready.then(async () => {
     }
     const step = Math.min(ROWS, t - 1);
     const row = Math.floor(step);
-    const rights = ball.path.slice(0, row).reduce((s, v) => s + v, 0);
+    let rights = 0;
+    for (let r = 0; r < row && r < ROWS; r++) rights += ball.path[r];
     if (row >= ROWS) return { x: slotX(ball.slot), y: SLOT_Y, row: ROWS, landed: true };
     const k = step - row;
     const fromX = ballX(row, rights);
@@ -85,7 +169,8 @@ App.ready.then(async () => {
 
   function burst(x, y, color, count) {
     if (reduced) return;
-    for (let i = 0; i < count; i++) {
+    const n = Math.min(count, MAX_PARTICLES - particles.length);
+    for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const v = 1.5 + Math.random() * 4;
       particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, life: 1, color });
@@ -96,79 +181,54 @@ App.ready.then(async () => {
     ctx.save();
     ctx.clearRect(0, 0, W, H);
     if (now < shakeUntil) ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+    ctx.drawImage(board.c, 0, 0, W, H);
 
-    // Fond du plateau
-    const bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#0d1a3a');
-    bg.addColorStop(1, '#152751');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-
-    // Clous
-    for (let row = 0; row < ROWS; row++) {
-      for (let i = 0; i < row + 3; i++) {
-        const hit = pegFlash.get(`${row}:${i}`);
-        const glow = hit ? Math.max(0, 1 - (now - hit) / 260) : 0;
-        ctx.beginPath();
-        ctx.arc(pegX(row, i), rowY(row) + BALL_R + PEG_R, PEG_R + glow * 2.5, 0, Math.PI * 2);
-        ctx.fillStyle = glow ? `rgba(234, 197, 49, ${0.45 + glow * 0.55})` : '#c9d2ea';
-        ctx.shadowColor = 'rgba(234, 197, 49, 0.9)';
-        ctx.shadowBlur = glow * 14;
-        ctx.fill();
+    // Clous allumés par le passage d'une bille (les autres sont déjà sur le fond)
+    ctx.shadowColor = 'rgba(234, 197, 49, 0.9)';
+    for (const [key, peg] of pegFlash) {
+      const glow = 1 - (now - peg.at) / 260;
+      if (glow <= 0) {
+        pegFlash.delete(key);
+        continue;
       }
+      ctx.beginPath();
+      ctx.arc(pegX(peg.row, peg.i), rowY(peg.row) + BALL_R + PEG_R, PEG_R + glow * 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(234, 197, 49, ${0.45 + glow * 0.55})`;
+      ctx.shadowBlur = glow * 14;
+      ctx.fill();
     }
-    ctx.shadowBlur = 0;
 
-    // Cases du bas
-    const slotW = DX - 4;
+    // Cases du bas : un halo plus fort seulement pendant le rebond
     MULTS.forEach((mult, slot) => {
-      const c = slotColors(mult);
       const hit = slotBounce.get(slot);
       const k = hit ? Math.max(0, 1 - (now - hit) / 380) : 0;
-      const x = slotX(slot) - slotW / 2;
+      const sprite = slotSprites[slot];
       const y = SLOT_Y + 6 + Math.sin(k * Math.PI) * 8;
-      ctx.fillStyle = c.bg;
-      ctx.shadowColor = c.glow;
-      ctx.shadowBlur = 6 + k * 22;
-      ctx.beginPath();
-      ctx.roundRect(x, y, slotW, SLOT_H - 14, 6);
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = c.fg;
-      ctx.font = '800 13px Manrope, system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(multLabel(mult), slotX(slot), y + (SLOT_H - 14) / 2);
+      ctx.shadowColor = SLOT_COLORS[slot].glow;
+      ctx.shadowBlur = k * 22;
+      ctx.drawImage(sprite.c, slotX(slot) - SLOT_W / 2 - SLOT_PAD, y - SLOT_PAD, sprite.w, sprite.h);
     });
+    ctx.shadowBlur = 0;
 
     // Billes en chute
     for (let i = balls.length - 1; i >= 0; i--) {
-      const ball = balls[i];
-      const pos = ballPosition(ball, now);
+      const b = balls[i];
+      const pos = ballPosition(b, now);
       if (!pos) continue;
       if (pos.row >= 0 && pos.row < ROWS) {
         const key = `${pos.row}:${pos.rights + 1}`;
-        if (ball.lastPeg !== key) {
-          ball.lastPeg = key;
-          pegFlash.set(key, now);
+        if (b.lastPeg !== key) {
+          b.lastPeg = key;
+          pegFlash.set(key, { row: pos.row, i: pos.rights + 1, at: now });
         }
       }
       if (pos.landed) {
         balls.splice(i, 1);
-        land(ball, now);
+        land(b, now);
         continue;
       }
-      const grad = ctx.createRadialGradient(pos.x - 3, pos.y - 3, 1, pos.x, pos.y, BALL_R);
-      grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.45, '#fff1b8');
-      grad.addColorStop(1, '#EAC531');
-      ctx.beginPath();
-      ctx.arc(pos.x, pos.y, BALL_R, 0, Math.PI * 2);
-      ctx.fillStyle = grad;
-      ctx.shadowColor = 'rgba(234, 197, 49, 0.9)';
-      ctx.shadowBlur = 16;
-      ctx.fill();
-      ctx.shadowBlur = 0;
+      const s = ballSprite;
+      ctx.drawImage(s.c, pos.x - s.w / 2, pos.y - s.h / 2, s.w, s.h);
     }
 
     // Étincelles
@@ -189,7 +249,7 @@ App.ready.then(async () => {
     ctx.globalAlpha = 1;
     ctx.restore();
 
-    const busy = balls.length || particles.length || now < shakeUntil || now - lastActivity < 600;
+    const busy = balls.length || particles.length || pegFlash.size || now < shakeUntil || now - lastActivity < 600;
     frame = busy ? requestAnimationFrame(draw) : null;
   }
   let lastActivity = 0;
@@ -263,7 +323,7 @@ App.ready.then(async () => {
     showCredits();
     lcd('pk-win', roundWin);
 
-    const c = slotColors(ball.multiplier);
+    const c = SLOT_COLORS[ball.slot];
     const x = slotX(ball.slot);
     if (ball.multiplier >= 2) burst(x, SLOT_Y, c.bg, ball.multiplier >= 11 ? 60 : 22);
     if (ball.multiplier >= 11 && !reduced) shakeUntil = now + 450;
@@ -275,6 +335,7 @@ App.ready.then(async () => {
       el.style.left = `${Math.min(90, Math.max(10, (x / W) * 100))}%`; // reste lisible sur les cases du bord
       el.style.top = `${((SLOT_Y - 10) / H) * 100}%`;
       el.textContent = `+${ball.win}`;
+      if (floats.childElementCount >= MAX_FLOATS) floats.firstElementChild.remove();
       floats.append(el);
       setTimeout(() => el.remove(), 1400);
     }
@@ -326,7 +387,18 @@ App.ready.then(async () => {
     syncControls();
   }
 
+  // Clics en rafale : au plus un lâcher envoyé toutes les 260 ms (le serveur limite à 4 par seconde),
+  // les clics en trop attendent leur tour, et au-delà de 1,5 s d'attente ils sont ignorés.
+  const SEND_GAP = 260;
+  let nextSendAt = 0;
+
   async function drop() {
+    const at = Math.max(performance.now(), nextSendAt);
+    if (at - performance.now() > 1500) return;
+    nextSendAt = at + SEND_GAP;
+    const wait = at - performance.now();
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+
     setStake($('pk-stake-input').value);
     const seq = ++sentSeq;
     let res;

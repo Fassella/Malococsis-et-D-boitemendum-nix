@@ -136,6 +136,14 @@ try {
   r = await call('POST', '/api/slot/spin', { bet: 500 }, cookie);
   assert.equal(r.status, 200);
   assert.equal(r.data.bet, 500);
+
+  // Spam : 30 parties d'affilée passent, la suivante est refusée (429), puis 4 par seconde.
+  const { checkPlayRate, PLAY_BURST } = await import('./tokens.js');
+  const t0 = 1_000_000;
+  for (let i = 0; i < PLAY_BURST; i++) checkPlayRate('spam', t0);
+  assert.throws(() => checkPlayRate('spam', t0), { status: 429 });
+  checkPlayRate('spam', t0 + 250);
+  assert.throws(() => checkPlayRate('spam', t0 + 250), { status: 429 });
 } finally {
   server.close();
   closeDatabase();

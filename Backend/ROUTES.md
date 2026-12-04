@@ -133,6 +133,8 @@ La bille rebondit sur 12 rangées de clous (gauche ou droite à pile ou face, ti
 
 `path` liste les 12 rebonds (0 = gauche, 1 = droite) pour que le front anime la bille ; `slot` = nombre de 1. Seules les cases ×2 et plus donnent des points Ranked.
 
+Anti-spam (machine à sous et pachinko ensemble) : 30 parties d'affilée, puis 4 par seconde et par joueur. Au-delà : `429 { error }`.
+
 ## Espace Surfrider (admin) 🔒
 
 Réservé aux comptes `admin` (403 sinon). Filtres facultatifs sur les deux routes : `?from=AAAA-MM-JJ&to=AAAA-MM-JJ&spot_id=N`.
