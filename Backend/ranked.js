@@ -15,9 +15,9 @@ export const BET_WIN_RANK_POINTS = 30;
 
 export function slotRankPoints(win, streak = 1) {
   if (win <= 0) return 0;
-  const base = Math.max(5, Math.round(win * 0.4));
-  const streakBonus = streak >= 2 ? (streak - 1) * 5 : 0;
-  return Math.min(250, base + streakBonus);
+  const base = Math.max(3, Math.round(win * 0.15));
+  const streakBonus = streak >= 2 ? (streak - 1) * 4 : 0;
+  return Math.min(120, base + streakBonus);
 }
 
 export function rankForPoints(points) {

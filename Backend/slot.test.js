@@ -11,16 +11,48 @@ process.env.CAPTCHA_DISABLED = '1'; // le captcha a son propre test (captcha.tes
 const { initDatabase } = await import('./db/init.js');
 const { getDatabase, closeDatabase } = await import('./db/database.js');
 const { createServer } = await import('./server.js');
-const { payout, SYMBOLS, PAYTABLE, comboMultiplierForStreak } = await import('./slot.js');
+const { payout, SYMBOLS, SYMBOL_WEIGHTS, PAYTABLE, COMBO_STEPS, comboMultiplierForStreak } = await import('./slot.js');
 
-// Table des gains & paires rares
-assert.equal(payout(['phoque', 'phoque', 'phoque'], 10), 500);
-assert.equal(payout(['vague', 'vague', 'vague'], 10), 50);
-assert.equal(payout(['vague', 'soleil', 'vague'], 10), 10);
-assert.equal(payout(['phoque', 'phoque', 'vague'], 10), 20);
+// Table des gains & règles de vrai casino (gauche -> droite)
+assert.equal(payout(['phoque', 'phoque', 'phoque'], 10), 1000);
+assert.equal(payout(['vague', 'vague', 'vague'], 10), 80);
+assert.equal(payout(['phoque', 'phoque', 'vague'], 10), 30);
 assert.equal(payout(['dauphin', 'vague', 'dauphin'], 10), 20);
+assert.equal(payout(['vague', 'vague', 'soleil'], 10), 10);
+assert.equal(payout(['vague', 'soleil', 'vague'], 10), 0);
+assert.equal(payout(['soleil', 'vague', 'vague'], 10), 0);
 assert.equal(payout(['vague', 'soleil', 'phoque'], 10), 0);
 assert.deepEqual(Object.keys(PAYTABLE).sort(), [...SYMBOLS].sort());
+
+// Vérification mathématique du RTP théorique (entre 90 % et 96 %)
+{
+  const totalW = SYMBOLS.reduce((s, k) => s + SYMBOL_WEIGHTS[k], 0);
+  const P = (k) => SYMBOL_WEIGHTS[k] / totalW;
+  let hitRate = 0;
+  let baseRtp = 0;
+  for (const a of SYMBOLS) {
+    for (const b of SYMBOLS) {
+      for (const c of SYMBOLS) {
+        const prob = P(a) * P(b) * P(c);
+        const m = payout([a, b, c], 1);
+        if (m > 0) {
+          hitRate += prob;
+          baseRtp += prob * m;
+        }
+      }
+    }
+  }
+  let eCombo = 0;
+  let pRem = 1;
+  for (let k = 0; k < COMBO_STEPS.length - 1; k++) {
+    const pk = (1 - hitRate) * Math.pow(hitRate, k);
+    eCombo += pk * COMBO_STEPS[k];
+    pRem -= pk;
+  }
+  eCombo += pRem * COMBO_STEPS[COMBO_STEPS.length - 1];
+  const rtp = baseRtp * eCombo;
+  assert.ok(rtp >= 0.90 && rtp <= 0.96, `RTP hors norme vrai casino : ${(rtp * 100).toFixed(2)}%`);
+}
 
 initDatabase();
 const server = createServer().listen(0);

@@ -47,8 +47,9 @@ App.ready.then(async () => {
     symbols: ['vague', 'planche', 'coquillage', 'soleil', 'dauphin', 'phoque'],
     paytable: {},
     pair: 1,
-    rarePair: 2,
-    rarePairSymbols: ['phoque', 'dauphin'],
+    pairPaytable: { phoque: 3, dauphin: 2 },
+    leftPair: 1,
+    rtp: 93.3,
     comboSteps: [1, 2, 3, 5],
     streak: 0,
     nextMultiplier: 1,
@@ -117,10 +118,16 @@ App.ready.then(async () => {
   }
   renderCombo(slot.streak || 0, slot.nextMultiplier || 1);
 
-  const rarePairHtml =
-    slot.rarePair && (slot.rarePairSymbols || []).length
-      ? `<li><span class="pt-syms">${slot.rarePairSymbols.map((s) => symbolHTML(s)).join('')}</span><span>2 × phoque ou dauphin</span><strong>× ${slot.rarePair}</strong></li>`
-      : '';
+  const pairEntries = Object.entries(slot.pairPaytable || { phoque: 3, dauphin: 2 }).sort(
+    (a, b) => b[1] - a[1],
+  );
+  const pairRows = pairEntries
+    .map(
+      ([id, mult]) =>
+        `<li><span class="pt-syms">${symbolHTML(id).repeat(2)}</span><span>2 × ${esc(label(id).toLowerCase())}</span><strong>× ${mult}</strong></li>`,
+    )
+    .join('');
+  const leftMult = slot.leftPair ?? slot.pair ?? 1;
   $('paytable').innerHTML =
     Object.entries(slot.paytable)
       .sort((a, b) => b[1] - a[1])
@@ -129,10 +136,14 @@ App.ready.then(async () => {
           `<li><span class="pt-syms">${symbolHTML(id).repeat(3)}</span><span>3 × ${esc(label(id).toLowerCase())}</span><strong>× ${mult}</strong></li>`,
       )
       .join('') +
-    rarePairHtml +
-    (slot.pair
-      ? `<li><span class="pt-syms"></span><span>2 autres symboles identiques</span><strong>× ${slot.pair}</strong></li>`
+    pairRows +
+    (leftMult
+      ? `<li><span class="pt-syms"></span><span>2 autres alignés à gauche (R1+R2)</span><strong>× ${leftMult}</strong></li>`
       : '');
+  $('paytable').insertAdjacentHTML(
+    'afterend',
+    `<p class="hint" style="margin:.45rem 0 0;color:#93a0c4;font-size:.76rem">RTP théorique : ${esc(String(slot.rtp || 93.3))} % · Paiement gauche → droite</p>`,
+  );
 
   /* ---------- Afficheurs ---------- */
   function lcd(id, value) {
@@ -232,7 +243,12 @@ App.ready.then(async () => {
               : 'Remboursé';
 
     const isTriple = reels[0] === reels[1] && reels[1] === reels[2];
-    const combo = isTriple ? `3 × ${label(reels[0])}` : '2 symboles identiques';
+    const pairSym = reels[0] === reels[1] ? reels[0] : reels[1] === reels[2] ? reels[1] : reels[0] === reels[2] ? reels[0] : null;
+    const combo = isTriple
+      ? `3 × ${label(reels[0])}`
+      : pairSym && (slot.pairPaytable || {})[pairSym]
+        ? `2 × ${label(pairSym)}`
+        : 'Paire alignée (R1+R2)';
     const comboNote = comboMult > 1 ? ` · Combo ×${comboMult}` : '';
     const ptsNote = res.rankPointsEarned ? ` · +${res.rankPointsEarned} pts Ranked` : '';
     const unit = win > 1 ? 'jetons' : 'jeton';
