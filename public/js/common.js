@@ -198,7 +198,12 @@
   }
 
   /* ---------- Jetons ---------- */
+  // Un solde reçu d'une partie pendant qu'on relisait /api/tokens est plus récent que cette lecture.
+  let tokensVersion = 0;
+  let lastTokens = null;
   function setTokens(n) {
+    tokensVersion++;
+    lastTokens = n;
     const el = document.getElementById('token-count');
     if (!el) return;
     el.textContent = n;
@@ -214,8 +219,10 @@
   async function refreshTokens() {
     const el = document.getElementById('token-count');
     if (!el) return null;
+    const version = tokensVersion;
     try {
       const t = await API.get('/api/tokens');
+      if (version !== tokensVersion) return { ...t, balance: lastTokens };
       el.textContent = t.balance;
       const key = balanceKey();
       if (key) sessionStorage.setItem(key, String(t.balance));

@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
-import { getDatabase } from './db/database.js';
+import { getDatabase, prepared } from './db/database.js';
 import { currentUser, fail } from './auth.js';
-import { getBalance, addTokens } from './tokens.js';
+import { getBalance, addTokens, checkPlayRate } from './tokens.js';
 import { addRankPoints, getRankPoints, rankForPoints, slotRankPoints } from './ranked.js';
 
 // Machine à sous : rouleaux pondérés et paiement gauche -> droite (norme casino, RTP ~93,3 %).
@@ -79,11 +79,12 @@ export const slotRoutes = {
     if (!Number.isSafeInteger(bet) || bet < MIN_BET || bet > MAX_SAFE_BET) {
       fail(400, `bet doit être un entier supérieur ou égal à ${MIN_BET}`);
     }
+    checkPlayRate(user.id);
     const db = getDatabase();
     // Transaction : vérifier le solde, débiter et créditer d'un bloc, pour qu'un double clic ne passe pas en négatif.
     return db.transaction(() => {
       if (getBalance(user.id, db) < bet) fail(400, 'Solde de jetons insuffisant');
-      const prevStreak = db.prepare('SELECT slot_streak FROM users WHERE id = ?').get(user.id)?.slot_streak ?? 0;
+      const prevStreak = prepared(db, 'SELECT slot_streak FROM users WHERE id = ?').get(user.id)?.slot_streak ?? 0;
       const reels = Array.from({ length: 3 }, drawSymbol);
       const baseWin = payout(reels, bet);
       const multiplier = baseWin > 0 ? comboMultiplierForStreak(prevStreak) : 1;
@@ -91,9 +92,11 @@ export const slotRoutes = {
       const totalMultiplier = win > 0 ? Math.round(win / bet) : 0;
       const newStreak = baseWin > 0 ? prevStreak + 1 : 0;
 
-      db.prepare('UPDATE users SET slot_streak = ? WHERE id = ?').run(newStreak, user.id);
-      addTokens(user.id, -bet, 'slot', db);
-      if (win > 0) addTokens(user.id, win, 'slot', db);
+      if (newStreak !== prevStreak) {
+        prepared(db, 'UPDATE users SET slot_streak = ? WHERE id = ?').run(newStreak, user.id);
+      }
+      // Une seule ligne par tour (gain net) : la base, sauvegardée en entier à chaque tour, grossit deux fois moins vite.
+      if (win !== bet) addTokens(user.id, win - bet, 'slot', db);
 
       const rankPointsEarned = slotRankPoints(win, newStreak);
       const rank =
