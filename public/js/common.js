@@ -204,6 +204,7 @@
     el.textContent = n;
     const key = balanceKey();
     if (key) sessionStorage.setItem(key, String(n));
+    document.dispatchEvent(new CustomEvent('tokens:change', { detail: n }));
     const badge = document.getElementById('token-badge');
     if (!badge) return;
     badge.classList.remove('bump');

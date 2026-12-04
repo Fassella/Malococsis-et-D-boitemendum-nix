@@ -15,6 +15,7 @@ import { rgpdRoutes } from './rgpd.js';
 import { captchaRoutes } from './captcha.js';
 import { mazeRoutes } from './maze.js';
 import { rankedRoutes } from './ranked.js';
+import { pachinkoRoutes } from './pachinko.js';
 import { getSurfConditions } from './services/surfConditions.js';
 import { swaggerRoutes } from './swagger.js';
 import { metricsRoutes, recordRequest } from './metrics.js';
@@ -27,6 +28,7 @@ const routes = {
   ...sessionRoutes,
   ...tokenRoutes,
   ...slotRoutes,
+  ...pachinkoRoutes,
   ...statsRoutes,
   ...betRoutes,
   ...rgpdRoutes,
