@@ -41,6 +41,7 @@ export const audienceRoutes = {
         `DELETE FROM audience_recent
          WHERE id NOT IN (SELECT id FROM audience_recent ORDER BY id DESC LIMIT ?)`,
       ).run(RECENT_LIMIT);
+      db.prepare("DELETE FROM audience_daily WHERE day < date('now', '-13 months')").run();
     })();
     return { status: 201, body: { ok: true, page, day } };
   },

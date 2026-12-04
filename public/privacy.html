@@ -15,105 +15,136 @@
     <main id="main" class="prose">
       <h1>Politique de confidentialité</h1>
       <p class="hint">
-        Dernière mise à jour : 4 décembre 2026 · Éditeur : équipe Malococsis ·
-        <a href="mentions-legales.html">Mentions légales</a> ·
+        Dernière mise à jour : 4 décembre 2026 · Conformité RGPD (art. 5, 6, 9, 13, 15–22, 25, 30) &amp;
+        loi Informatique et Libertés (art. 82) · <a href="mentions-legales.html">Mentions légales</a> ·
         <a href="audience.html">Statistiques d'audience</a>
       </p>
 
       <nav class="card" aria-label="Sommaire">
         <strong>Sommaire</strong>
         <ol>
-          <li><a href="#donnees">Données collectées et finalités</a></li>
+          <li><a href="#donnees">Responsable, données collectées et caractère obligatoire/facultatif</a></li>
           <li><a href="#soustraitants">Sous-traitants et transferts hors UE</a></li>
-          <li><a href="#droits">Vos droits RGPD</a></li>
-          <li><a href="#cookies">Cookies, traceurs, partage social et mesure d'audience</a></li>
-          <li><a href="#registre">Registre des traitements</a></li>
+          <li><a href="#droits">Vos droits RGPD et réclamation CNIL</a></li>
+          <li><a href="#cookies">Cookies, partage social, audience et télémétrie (art. 82 LIL / CNIL)</a></li>
+          <li><a href="#registre">Registre des traitements (art. 30 RGPD)</a></li>
         </ol>
       </nav>
 
-      <h2 id="donnees">1. Données collectées et finalités</h2>
+      <h2 id="donnees">1. Responsable, données collectées et caractère obligatoire/facultatif</h2>
       <p>
-        <strong>Responsable du traitement :</strong> Équipe Malococsis (Nuit de l'Info 2026),
-        contact : <a href="mailto:rgpd@malococsis.example">rgpd@malococsis.example</a>.
+        <strong>Responsable du traitement :</strong> Équipe Malococsis (Nuit de l'Info 2026). Ce
+        projet étudiant ne relève pas de l'obligation de désignation d'un DPO (art. 37 RGPD). Pour
+        toute question relative à vos données :
+        <a href="mailto:rgpd@malococsis.example">rgpd@malococsis.example</a> ou via les
+        <a
+          href="https://github.com/Fassella/Malococsis-et-D-boitemendum-nix/issues"
+          target="_blank"
+          rel="noopener noreferrer"
+          >issues du dépôt GitHub</a
+        >.
       </p>
       <p>
-        Nous appliquons le principe de <strong>minimisation des données</strong> : nous ne collectons
-        ni adresse e-mail, ni nom civil, ni numéro de téléphone, ni donnée bancaire.
+        Conformément aux articles 5 et 25 du RGPD (<strong>minimisation dès la conception</strong>),
+        nous ne collectons ni adresse e-mail, ni nom civil, ni numéro de téléphone, ni coordonnée
+        bancaire.
       </p>
       <ul>
         <li>
-          <strong>Compte utilisateur :</strong> pseudonyme (3 à 30 caractères), mot de passe haché
-          côté serveur (<code>crypto.scrypt</code> avec sel aléatoire) et rôle (<code>surfer</code> ou
-          <code>admin</code>).
+          <strong>Compte utilisateur (données obligatoires pour ouvrir un compte — art. 6.1.b RGPD) :</strong>
+          pseudonyme (3 à 30 caractères), mot de passe haché côté serveur (<code>crypto.scrypt</code>
+          avec sel aléatoire de 16 octets) et rôle (<code>surfer</code> ou <code>admin</code>). La
+          fourniture du pseudonyme et du mot de passe conditionne uniquement l'accès aux espaces
+          connectés.
         </li>
         <li>
-          <strong>Sessions de surf :</strong> spot, date, durée, note de ressenti de l'eau (1 à 5)
-          et pollutions constatées (plastique, hydrocarbures, eaux usées, algues, mousse, odeur,
-          autre).
+          <strong>Sessions de surf (données déclaratives — art. 6.1.a RGPD) :</strong> spot, date,
+          durée, et champs facultatifs (note d'eau de 1 à 5, types de pollution observés).
         </li>
         <li>
-          <strong>Symptômes (donnée de santé — art. 9.2.a RGPD) :</strong> strictement facultatifs,
-          transmis uniquement si vous remplissez le champ <em>et</em> cochez explicitement la case de
-          consentement dédiée sous le formulaire de déclaration.
+          <strong>Symptômes (donnée de santé facultative — art. 9.2.a RGPD) :</strong> transmis
+          uniquement si vous renseignez le champ <em>et</em> cochez explicitement la case de
+          consentement spécifique sous le formulaire. Leur absence n'empêche jamais l'envoi d'une
+          session.
         </li>
         <li>
-          <strong>Anti-robot à l'inscription :</strong> jeton de captcha à usage unique vérifié puis
-          supprimé côté serveur, sans lien avec l'identité.
+          <strong>Anti-robot à l'inscription (art. 6.1.f RGPD) :</strong> jeton de captcha à usage
+          unique vérifié en mémoire serveur puis supprimé.
         </li>
         <li>
-          <strong>Géolocalisation navigateur :</strong> utilisée uniquement sur consentement pour
-          calculer localement le spot le plus proche. Les coordonnées ne quittent jamais votre appareil.
+          <strong>Géolocalisation navigateur (facultative — art. 6.1.a RGPD) :</strong> utilisée
+          uniquement après consentement explicite pour calculer localement le spot le plus proche.
+          Les coordonnées GPS ne quittent jamais votre navigateur.
         </li>
         <li>
-          <strong>Jeux fictifs &amp; classements :</strong> historique de jetons virtuels, paris sur la
-          qualité de l'eau, manches de jeu en cours, points Ranked et scores du Labyrinthe des portes.
+          <strong>Jeux fictifs &amp; classements (art. 6.1.b RGPD) :</strong> historique de jetons
+          virtuels (aucun argent réel), paris sur la qualité de l'eau, manches de jeu en cours,
+          points Ranked et scores du Labyrinthe des portes.
         </li>
         <li>
-          <strong>Mesure d'audience interne anonyme :</strong> chemin de page normalisé
-          (ex. <code>/spots.html</code>) et compteurs agrégés quotidiens sans IP ni cookie (voir § 4).
+          <strong>Mesure d'audience interne et sobriété (art. 82 LIL / art. 6.1.f RGPD) :</strong>
+          chemin normalisé de la page visitée (ex. <code>/spots.html</code>) et métriques techniques
+          agrégées, sans cookie, sans IP et sans identifiant de compte (voir § 4).
+        </li>
+        <li>
+          <strong>Absence de décision automatisée produisant des effets juridiques (art. 22 RGPD) :</strong>
+          aucune décision automatisée ni profilage publicitaire n'est effectué côté serveur. Le module
+          parodique « Le coach de la vague » s'exécute exclusivement dans le navigateur
+          (<code>sessionStorage</code>) sans rien envoyer au serveur ni bloquer aucune action.
         </li>
       </ul>
 
       <h2 id="soustraitants">2. Destinataires, sous-traitants et transferts hors UE</h2>
-      <p>Aucune donnée n'est vendue, louée ou cédée à des régies publicitaires ou courtiers de données.</p>
+      <p>Aucune donnée n'est vendue, louée ou partagée avec des régies publicitaires ou courtiers de données.</p>
       <ul>
         <li>
-          <strong>Vercel Inc. (États-Unis — exécution sur région Paris <code>cdg1</code>) :</strong>
-          hébergement du front-end statique et de l'API Node.js.
+          <strong>Vercel Inc. (États-Unis — exécution région Paris <code>cdg1</code>) :</strong>
+          hébergement du front-end statique et des fonctions serverless Node.js.
         </li>
         <li>
-          <strong>Upstash Inc. (États-Unis / infra cloud) :</strong> persistance Redis REST de la base
+          <strong>Upstash Inc. (infra cloud via Vercel) :</strong> persistance Redis REST de la base
           SQLite compressée (données applicatives et statistiques agrégées d'audience).
         </li>
         <li>
-          <strong>Functional Software, Inc. — Sentry :</strong> télémétrie technique d'erreurs côté
-          serveur uniquement (<code>sendDefaultPii: false</code>, aucun SDK navigateur).
+          <strong>Functional Software, Inc. — Sentry (États-Unis) :</strong> remontée d'erreurs
+          techniques strictement côté serveur (<code>sendDefaultPii: false</code>, aucun script Sentry
+          dans le navigateur).
         </li>
         <li>
-          <strong>Open-Meteo :</strong> requêtes météo/houle effectuées côté serveur à partir des
-          coordonnées d'un spot public, sans identifiant utilisateur.
+          <strong>Open-Meteo (<code>open-meteo.com</code>) :</strong> prévisions houle et météo
+          interrogées côté serveur (<code>GET /api/conditions</code>) à partir des coordonnées d'un
+          spot public, sans transmission de donnée personnelle utilisateur.
         </li>
       </ul>
       <p>
-        Les transferts éventuels vers des prestataires américains sont encadrés par les
+        Tout transfert éventuel vers des sous-traitants situés aux États-Unis est encadré par les
         <strong>Clauses Contractuelles Types (CCT)</strong> de la Commission européenne.
       </p>
 
-      <h2 id="droits">3. Vos droits RGPD</h2>
-      <p>Depuis la page <a href="account.html">Mon compte</a> (ou par e-mail à <a href="mailto:rgpd@malococsis.example">rgpd@malococsis.example</a>), vous disposez immédiatement :</p>
+      <h2 id="droits">3. Vos droits RGPD et réclamation auprès de la CNIL</h2>
+      <p>
+        Conformément aux articles 15 à 21 et 7.3 du RGPD, vous disposez des droits suivants sur vos
+        données : <strong>accès (art. 15)</strong>, <strong>rectification (art. 16)</strong>,
+        <strong>effacement (art. 17)</strong>, <strong>limitation du traitement (art. 18)</strong>,
+        <strong>portabilité (art. 20)</strong>, <strong>opposition (art. 21)</strong> et
+        <strong>retrait du consentement à tout moment</strong>.
+      </p>
       <ul>
         <li>
-          <strong>Droit d'accès et à la portabilité :</strong> bouton « Télécharger mes données »
-          (<code>GET /api/me/export</code>) générant un fichier JSON complet de votre compte.
+          <strong>Accès &amp; portabilité immédiate :</strong> sur <a href="account.html">Mon compte</a>,
+          le bouton « Télécharger mes données » (<code>GET /api/me/export</code>) fournit l'intégralité
+          de votre dossier au format JSON structuré.
         </li>
         <li>
-          <strong>Droit à l'effacement :</strong> bouton « Supprimer mon compte »
-          (<code>DELETE /api/me</code>), supprimant en cascade toutes vos sessions, pollutions,
-          jetons, paris, points Ranked, scores de labyrinthe ainsi que vos préférences locales.
+          <strong>Effacement total immédiat :</strong> sur <a href="account.html">Mon compte</a>, le
+          bouton « Supprimer mon compte » (<code>DELETE /api/me</code>) efface en cascade toutes vos
+          tables serveur et nettoie vos clés locales navigateur.
         </li>
         <li>
-          <strong>Droit de retrait du consentement et droit d'opposition :</strong> modifiez vos choix
-          à tout moment depuis <a href="account.html">Mon compte</a> ou le bouton ci-dessous.
+          <strong>Retrait du consentement &amp; opposition :</strong> modifiables en un clic depuis
+          <a href="account.html">Mon compte</a> ou le bouton ci-dessous. Pour toute demande de
+          rectification ou de limitation : <a href="mailto:rgpd@malococsis.example">rgpd@malococsis.example</a>
+          ou <a href="https://github.com/Fassella/Malococsis-et-D-boitemendum-nix/issues" target="_blank" rel="noopener noreferrer">issues GitHub</a>.
         </li>
       </ul>
       <p>
@@ -122,44 +153,54 @@
         </button>
       </p>
       <p class="hint">
-        Vous pouvez également introduire une réclamation auprès de la CNIL (<a href="https://www.cnil.fr" target="_blank" rel="noopener noreferrer">cnil.fr</a>).
+        Vous pouvez également introduire une réclamation auprès de la <strong>CNIL</strong> :
+        <a href="https://www.cnil.fr" target="_blank" rel="noopener noreferrer">cnil.fr</a> —
+        3 Place de Fontenoy, TSA 80715, 75334 Paris Cedex 07.
       </p>
 
-      <h2 id="cookies">4. Cookies, partage social et mesure d'audience (CNIL)</h2>
+      <h2 id="cookies">4. Cookies, partage social, audience et télémétrie (art. 82 LIL / CNIL)</h2>
       <ul>
         <li>
-          <strong>Cookie de session <code>sid</code> (strictement nécessaire — hors consentement) :</strong>
-          cookie <code>HttpOnly; SameSite=Lax; Path=/</code> déposé uniquement lorsque vous vous
-          connectez ou créez un compte (durée max. 7 jours). Aucun autre cookie n'est déposé.
+          <strong>Cookie de session <code>sid</code> (strictement nécessaire — art. 82 LIL, hors consentement) :</strong>
+          cookie <code>HttpOnly; SameSite=Lax; Path=/</code> (avec <code>Secure</code> en HTTPS)
+          déposé uniquement à la connexion ou création de compte (durée maximale 7 jours). Aucun autre
+          cookie HTTP n'est déposé.
         </li>
         <li>
-          <strong>Aucun traceur soumis à consentement avant votre choix :</strong> au premier chargement,
-          seules les données strictement nécessaires fonctionnent. Aucun traceur tiers, aucun pixel
-          publicitaire, aucune police externe.
+          <strong>Aucun traceur soumis à consentement avant votre choix :</strong> au premier affichage
+          du site, aucune écriture soumise à consentement ni aucune requête vers un domaine tiers
+          n'est déclenchée. Les boutons « Tout accepter » et « Tout refuser » du bandeau ont le même
+          format et la même simplicité d'action (recommandation CNIL 2020-092).
         </li>
         <li>
-          <strong>Partage sur les réseaux sociaux (Bluesky, LinkedIn, X) :</strong> les boutons de
-          partage situés en pied de page sont de <strong>simples liens HTML statiques</strong>
-          (<code>rel="noopener noreferrer"</code>) sans aucun script ni SDK tiers. Aucune requête n'est
-          émise vers ces plateformes tant que vous ne cliquez pas volontairement sur un bouton.
+          <strong>Partage sur les réseaux sociaux (Bluesky, LinkedIn, X) :</strong> les boutons en
+          pied de page sont de <strong>simples liens HTML statiques</strong>
+          (<code>rel="noopener noreferrer"</code>) sans aucun script, iframe ni SDK tiers. Aucune
+          donnée n'est transmise aux réseaux sociaux tant que vous ne cliquez pas volontairement.
         </li>
         <li>
-          <strong>Mesure d'audience interne anonyme (exemptée CNIL — délibération n° 2020-091) :</strong>
-          un compteur maison côté serveur (<code>POST /api/audience/hit</code> avec
-          <code>credentials: 'omit'</code>) enregistre uniquement le chemin normalisé de la page visitée
-          et la date du jour, <strong>sans cookie, sans adresse IP, sans User-Agent, sans empreinte
-          navigateur et sans identifiant de compte</strong>. Les statistiques publiques sont
-          consultables en lecture seule sur <a href="audience.html">audience.html</a>
-          (<a href="/api/audience">API JSON</a>). Vous pouvez vous y opposer à tout moment via « Tout
-          refuser », « Personnaliser » ou votre page <a href="account.html">Mon compte</a>.
+          <strong>Mesure d'audience interne anonyme (exemptée CNIL — art. 82 LIL &amp; délib. n° 2020-091) :</strong>
+          <code>POST /api/audience/hit</code> (appelé avec <code>credentials: 'omit'</code>) enregistre
+          uniquement le chemin normalisé (ex. <code>/spots.html</code>) et la date du jour,
+          <strong>sans cookie, sans adresse IP, sans User-Agent et sans identifiant de compte</strong>.
+          Les agrégats quotidiens sont purgés automatiquement au-delà de <strong>13 mois</strong>.
+          Statistiques publiques en lecture seule sur <a href="audience.html">audience.html</a>
+          (<a href="/api/audience">API JSON</a>).
+        </li>
+        <li>
+          <strong>Télémétrie de sobriété &amp; performance (<code>POST /api/telemetry/front</code>) :</strong>
+          envoyée avec <code>credentials: 'omit'</code> sans aucune donnée personnelle ni cookie
+          (page, durée de chargement, FCP, poids Ko, erreurs JS), conservée uniquement en mémoire
+          vive serveur et immédiatement stoppée en cas d'opposition à la mesure d'audience
+          (<code>audience: false</code>).
         </li>
         <li>
           <strong>Stockages locaux navigateur (<code>localStorage</code> / <code>sessionStorage</code>) :</strong>
-          <code>surfwatch-consent</code> mémorise votre choix de confidentialité (indispensable pour ne
-          pas vous reposer la question) ; <code>surfwatch-draft</code> (brouillons) et la
-          géolocalisation ne sont activés qu'après votre consentement explicite ; les préférences
-          d'interface (<code>casino-sound-muted</code>, <code>casino-tab</code> sur clic,
-          <code>maze-mode</code>, <code>maze-sound-muted</code>) restent strictement locales.
+          <code>surfwatch-consent</code> conserve votre preuve de choix ; <code>surfwatch-draft</code>
+          (brouillons) et la géolocalisation restent bloqués tant que vous n'avez pas consenti ; les
+          préférences d'interface (<code>casino-sound-muted</code>, <code>casino-tab</code> sur clic,
+          <code>maze-mode</code>, <code>maze-sound-muted</code>) et le cache d'onglet
+          (<code>sessionStorage</code>) ne servent jamais au suivi inter-sites.
         </li>
       </ul>
 
@@ -177,67 +218,74 @@
           </thead>
           <tbody>
             <tr>
-              <td>Gestion des comptes</td>
-              <td>Authentification sécurisée</td>
+              <td>1. Gestion des comptes (<code>users</code>)</td>
+              <td>Authentification sécurisée et gestion de session (<code>sid</code>)</td>
               <td>Pseudonyme, hash scrypt, rôle</td>
-              <td>Consentement</td>
-              <td>Vie du compte (suppression immédiate sur demande) ou 3 ans d'inactivité</td>
+              <td>Exécution du service (art. 6.1.b)</td>
+              <td>Vie du compte (suppression immédiate via <code>DELETE /api/me</code>) ou 3 ans d'inactivité</td>
             </tr>
             <tr>
-              <td>Anti-robot (Captcha)</td>
+              <td>2. Anti-robot (Captcha)</td>
               <td>Prévention des inscriptions automatisées</td>
               <td>Défi éphémère en mémoire serveur</td>
-              <td>Intérêt légitime (sécurité)</td>
-              <td>Quelques minutes (non persisté)</td>
+              <td>Intérêt légitime — sécurité (art. 6.1.f)</td>
+              <td>Quelques minutes en RAM (non persisté)</td>
             </tr>
             <tr>
-              <td>Déclarations de sessions</td>
+              <td>3. Déclarations de sessions (<code>sessions</code>, <code>session_pollutions</code>)</td>
               <td>Suivi citoyen de la qualité de l'eau</td>
               <td>Spot, date, durée, note de l'eau, pollutions</td>
-              <td>Consentement</td>
-              <td>Vie du compte</td>
+              <td>Consentement (art. 6.1.a)</td>
+              <td>Vie du compte (suppression en cascade)</td>
             </tr>
             <tr>
-              <td>Symptômes de santé</td>
+              <td>4. Symptômes de santé (<code>sessions.symptoms</code>)</td>
               <td>Lien pollution / santé des usagers</td>
               <td>Symptômes déclarés (texte libre facultatif)</td>
               <td>Consentement explicite (art. 9.2.a)</td>
-              <td>Vie du compte</td>
+              <td>Vie du compte (suppression en cascade)</td>
             </tr>
             <tr>
-              <td>Géolocalisation navigateur</td>
+              <td>5. Géolocalisation navigateur</td>
               <td>Proposer la plage la plus proche</td>
               <td>Position ponctuelle dans le navigateur</td>
-              <td>Consentement</td>
+              <td>Consentement préalable (art. 6.1.a)</td>
               <td>Non conservée (jamais envoyée au serveur)</td>
             </tr>
             <tr>
-              <td>Brouillons locaux</td>
+              <td>6. Brouillons locaux (<code>surfwatch-draft</code>)</td>
               <td>Conserver un formulaire inachevé</td>
               <td>Champs de brouillon (<code>localStorage</code>)</td>
-              <td>Consentement</td>
+              <td>Consentement préalable (art. 6.1.a)</td>
               <td>Jusqu'à envoi, retrait ou suppression du compte</td>
             </tr>
             <tr>
-              <td>Jeux fictifs, paris &amp; Ranked</td>
+              <td>7. Jeux fictifs, paris &amp; Ranked</td>
               <td>Animation ludique sans argent réel</td>
-              <td>Jetons virtuels, paris, parties, scores labyrinthe, points Ranked</td>
-              <td>Consentement</td>
-              <td>Vie du compte</td>
+              <td>Jetons virtuels, paris, manches, scores labyrinthe, points Ranked</td>
+              <td>Exécution du service (art. 6.1.b)</td>
+              <td>Vie du compte (suppression en cascade)</td>
             </tr>
             <tr>
-              <td>Mesure d'audience interne &amp; sobriété</td>
-              <td>Statistiques de fréquentation et écoconception</td>
-              <td>Chemin de page normalisé, horodatage, métriques perfs (0 cookie, 0 IP)</td>
-              <td>Intérêt légitime (exemptée CNIL + droit d'opposition)</td>
-              <td>13 mois max. pour les agrégats / 30 derniers passages glissants</td>
+              <td>8. Mesure d'audience interne &amp; sobriété</td>
+              <td>Fréquentation et écoconception front-end</td>
+              <td>Chemin normalisé, horodatage, perfs Ko/ms (0 cookie, 0 IP)</td>
+              <td>Intérêt légitime — exemptée CNIL (art. 6.1.f / art. 82 LIL + opposition)</td>
+              <td>13 mois max. (purge automatique SQLite) / 30 derniers passages glissants</td>
             </tr>
             <tr>
-              <td>Statistiques environnementales agrégées</td>
+              <td>9. Statistiques environnementales agrégées</td>
               <td>Indicateurs publics de pollution par spot</td>
               <td>Agrégats sans pseudonyme</td>
-              <td>Intérêt légitime</td>
+              <td>Intérêt légitime — information citoyenne (art. 6.1.f)</td>
               <td>5 ans (données anonymisées)</td>
+            </tr>
+            <tr>
+              <td>10. Supervision technique serveur (Sentry)</td>
+              <td>Détection de pannes et erreurs HTTP/Node.js</td>
+              <td>Traces d'erreurs techniques sans PII (<code>sendDefaultPii: false</code>)</td>
+              <td>Intérêt légitime — fiabilité &amp; sécurité (art. 6.1.f)</td>
+              <td>30 à 90 jours (selon rétention Sentry)</td>
             </tr>
           </tbody>
         </table>
