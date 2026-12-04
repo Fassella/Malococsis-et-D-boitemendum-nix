@@ -1,6 +1,7 @@
 import { getDatabase } from './db/database.js';
 import { currentUser, fail } from './auth.js';
 import { addTokens, getBalance } from './tokens.js';
+import { addRankPoints, BET_WIN_RANK_POINTS } from './ranked.js';
 
 // Paris fictifs en jetons virtuels sur la qualité de l'eau d'un spot. Aucun argent réel.
 export const MIN_BET = 1;
@@ -30,7 +31,10 @@ function outcomeOf({ total, polluted }) {
 function settle(bet, outcome, db) {
   const won = bet.prediction === outcome;
   db.prepare("UPDATE bets SET status = ?, resolved_at = datetime('now') WHERE id = ?").run(won ? 'gagne' : 'perdu', bet.id);
-  if (won) addTokens(bet.user_id, bet.amount * BET_PAYOUT, 'bet', db);
+  if (won) {
+    addTokens(bet.user_id, bet.amount * BET_PAYOUT, 'bet', db);
+    addRankPoints(bet.user_id, BET_WIN_RANK_POINTS, 'bet', db);
+  }
 }
 
 /** Résout les paris en cours d'un spot qui ont assez de sessions. Appelé à chaque nouvelle session. */

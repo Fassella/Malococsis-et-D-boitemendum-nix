@@ -20,6 +20,7 @@ export const rgpdRoutes = {
       bets: all(`
         SELECT b.id, sp.name AS spot, b.prediction, b.amount, b.status, b.created_at, b.resolved_at
         FROM bets b JOIN spots sp ON sp.id = b.spot_id WHERE b.user_id = ? ORDER BY b.id`),
+      rank_points: all('SELECT points, source, created_at FROM rank_points WHERE user_id = ? ORDER BY id'),
       maze_scores: all('SELECT name, score, doors, time_ms, finished, tokens_earned, created_at FROM maze_scores WHERE user_id = ? ORDER BY id'),
     };
     return {

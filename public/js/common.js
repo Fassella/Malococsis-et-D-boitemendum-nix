@@ -40,6 +40,21 @@
     bet: 'Pari',
     bonus: 'Bonus',
   };
+  const RANKS = [
+    { id: 'cuivre', label: 'Cuivre', minPoints: 0, color: '#b87333', bg: '#f8ede3', border: '#c9884a' },
+    { id: 'bronze', label: 'Bronze', minPoints: 150, color: '#9c5a25', bg: '#f4e6d8', border: '#b67237' },
+    { id: 'argent', label: 'Argent', minPoints: 400, color: '#5c6b82', bg: '#edf1f7', border: '#8e9db5' },
+    { id: 'gold', label: 'Gold', minPoints: 900, color: '#a37b00', bg: '#fdf6d8', border: '#eac531' },
+    { id: 'emeraude', label: 'Émeraude', minPoints: 1800, color: '#0f7a53', bg: '#e2f7ee', border: '#20b27b' },
+    { id: 'champion', label: 'Champion', minPoints: 3500, color: '#5b21b6', bg: '#f1e9fe', border: '#8b5cf6' },
+  ];
+  function rankShield(rankId, size = 18) {
+    const r = RANKS.find((x) => x.id === rankId) || RANKS[0];
+    return `<svg class="rank-shield" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2L4 5.5v6.2c0 5.1 3.4 9.5 8 10.8 4.6-1.3 8-5.7 8-10.8V5.5L12 2z" fill="${r.bg}" stroke="${r.color}" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M12 6.5l1.6 3.3 3.6.5-2.6 2.5.6 3.6L12 14.7l-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="${r.color}"/>
+    </svg>`;
+  }
 
   // Icônes du pack Brandak (sprite assets/brandak/icons.svg)
   const icon = (name, cls) =>
@@ -102,15 +117,29 @@
   const current = (href) => (href === page ? ' aria-current="page"' : '');
 
   const balanceKey = () => (currentUser ? 'surfwatch-token-balance:' + currentUser.id : null);
+  const rankKey = () => (currentUser ? 'surfwatch-rank:' + currentUser.id : null);
   function clearCachedBalances() {
     for (const k of Object.keys(sessionStorage)) {
-      if (k.startsWith('surfwatch-token-balance:')) sessionStorage.removeItem(k);
+      if (k.startsWith('surfwatch-token-balance:') || k.startsWith('surfwatch-rank:')) {
+        sessionStorage.removeItem(k);
+      }
     }
   }
   function cachedBalance() {
     const key = balanceKey();
     const b = key && sessionStorage.getItem(key);
     return b && /^-?\d+$/.test(b) ? b : '…';
+  }
+  function cachedRank() {
+    const key = rankKey();
+    const raw = key && sessionStorage.getItem(key);
+    try {
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && parsed.id && parsed.label) return parsed;
+    } catch (_) {
+      /* ignore */
+    }
+    return RANKS[0];
   }
 
   function renderHeader() {
@@ -120,10 +149,12 @@
     )
       .map((l) => `<a href="${l.href}"${current(l.href)}>${l.label}</a>`)
       .join('');
+    const cr = cachedRank();
     const right = currentUser
-      ? `<a class="token-badge" id="token-badge" href="games.html" title="Mes jetons">${COIN}<span id="token-count">${cachedBalance()}</span><span class="sr-only"> jetons virtuels</span></a>
+      ? `<a class="rank-badge rank-${cr.id}" id="rank-badge" href="ranked.html" title="Mon rang Ranked">${rankShield(cr.id, 15)}<span id="rank-label">${esc(cr.label)}</span></a>
+         <a class="token-badge" id="token-badge" href="games.html" title="Mes jetons">${COIN}<span id="token-count">${cachedBalance()}</span><span class="sr-only"> jetons virtuels</span></a>
          <button type="button" class="btn btn-sm btn-ghost btn-logout" id="logout-btn">Déconnexion</button>`
-      : `<a href="login.html"${current('login.html')}>Connexion</a><a class="btn btn-sm btn-accent" href="register.html"${current('register.html')}>Créer un compte</a>`;
+      : `<a href="ranked.html"${current('ranked.html')}>Ranked</a><a href="login.html"${current('login.html')}>Connexion</a><a class="btn btn-sm btn-accent" href="register.html"${current('register.html')}>Créer un compte</a>`;
     const old = document.querySelector('.site-header');
     if (old) old.remove();
     const header = document.createElement('header');
@@ -190,6 +221,32 @@
       return t;
     } catch (_) {
       el.textContent = '?';
+      return null;
+    }
+  }
+
+  function setRank(rankInfo) {
+    const r = rankInfo && rankInfo.rank ? rankInfo.rank : rankInfo;
+    if (!r || !r.id) return;
+    const key = rankKey();
+    if (key) sessionStorage.setItem(key, JSON.stringify({ id: r.id, label: r.label }));
+    const badge = document.getElementById('rank-badge');
+    if (!badge) return;
+    badge.className = `rank-badge rank-${r.id}`;
+    badge.innerHTML = `${rankShield(r.id, 15)}<span id="rank-label">${esc(r.label)}</span>`;
+    if (rankInfo && rankInfo.promoted) {
+      badge.classList.remove('bump');
+      void badge.offsetWidth;
+      badge.classList.add('bump');
+    }
+  }
+  async function refreshRank() {
+    if (!currentUser) return null;
+    try {
+      const data = await API.get('/api/ranked/me');
+      setRank(data);
+      return data;
+    } catch (_) {
       return null;
     }
   }
@@ -392,7 +449,10 @@
           '<span class="demo-tag" title="Aucun serveur détecté : données factices gardées dans ce navigateur">Mode démo</span>',
         );
     if (JSON.stringify(user) !== before) renderHeader();
-    if (user) refreshTokens();
+    if (user) {
+      refreshTokens();
+      refreshRank();
+    }
     showConsent(false);
     return user;
   })();
@@ -403,7 +463,10 @@
     const before = JSON.stringify(currentUser);
     const user = await checkAuth();
     if (JSON.stringify(user) !== before) renderHeader();
-    if (user) refreshTokens();
+    if (user) {
+      refreshTokens();
+      refreshRank();
+    }
     if (authGuard) requireAuth(authGuard.role);
   });
 
@@ -476,6 +539,8 @@
     POLLUTION_LABELS,
     WATER_LABELS,
     REASON_LABELS,
+    RANKS,
+    rankShield,
     DRAFT_KEY,
     Seal,
     user: () => currentUser,
@@ -483,6 +548,8 @@
     requireAuth,
     refreshTokens,
     setTokens,
+    refreshRank,
+    setRank,
     getConsent,
     setConsent,
     fieldError,

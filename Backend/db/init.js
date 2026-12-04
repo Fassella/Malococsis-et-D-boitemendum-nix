@@ -19,6 +19,10 @@ export const SCHEMA_PATH = path.join(__dirname, 'schema.sql');
 export function initDatabase(db = getDatabase()) {
   const schemaSql = fs.readFileSync(SCHEMA_PATH, 'utf8');
   db.exec(schemaSql);
+  const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+  if (!userCols.includes('slot_streak')) {
+    db.exec('ALTER TABLE users ADD COLUMN slot_streak INTEGER NOT NULL DEFAULT 0');
+  }
   return db;
 }
 

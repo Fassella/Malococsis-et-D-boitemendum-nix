@@ -345,6 +345,8 @@ App.ready.then(async (user) => {
     localStorage.removeItem(App.DRAFT_KEY);
     form.classList.add('hidden');
     const earned = saved.tokens_earned || 0;
+    const rankPts = saved.rank_points_earned || 0;
+    if (saved.rank) App.setRank(saved.rank);
     App.refreshTokens().then((t) => {
       if (t) App.setTokens(t.balance);
     });
@@ -352,15 +354,21 @@ App.ready.then(async (user) => {
       `<div class="card" id="done-card" tabindex="-1"><div id="done-seal"></div>
       <div class="row mt"><a class="btn btn-soft" href="session-new.html">${App.icon('plus')} Une autre session</a>
       <a class="btn btn-ghost" href="sessions.html">Voir mes sessions</a>
+      <a class="btn btn-ghost" href="ranked.html">Voir mon rang</a>
       <a class="btn btn-accent btn-arrow" href="games.html">Jouer mes jetons <span class="ico-box">${App.icon('arrowRight')}</span></a></div></div>`;
     const dirty =
       pollutions.length || symptoms || (payload.water_rating != null && payload.water_rating <= 2);
+    const rankMsg = rankPts
+      ? ` +${rankPts} pts Ranked${saved.rank?.promoted ? ` (Promotion : ${saved.rank.rank.label} !)` : ''}.`
+      : '';
     App.Seal.render(
       $('done-seal'),
       dirty ? 'worried' : 'party',
       (dirty
         ? "Merci, c'est noté. Ta déclaration aide Surfrider à repérer les pollutions. Prends soin de toi !"
-        : 'Super session dans une eau propre !') + (earned ? ` +${earned} jetons pour toi.` : ''),
+        : 'Super session dans une eau propre !') +
+        (earned ? ` +${earned} jetons pour toi.` : '') +
+        rankMsg,
     );
     $('done-card').focus();
   });

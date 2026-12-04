@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
   username TEXT NOT NULL UNIQUE COLLATE NOCASE CHECK (length(username) BETWEEN 3 AND 30),
   password_hash TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'surfer' CHECK (role IN ('surfer', 'admin')),
+  slot_streak INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -76,3 +77,13 @@ CREATE TABLE IF NOT EXISTS maze_scores (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_maze_scores_user ON maze_scores(user_id);
+
+-- Points de classement (Ranked) : la somme donne le score du joueur.
+CREATE TABLE IF NOT EXISTS rank_points (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  points INTEGER NOT NULL CHECK (points > 0),
+  source TEXT NOT NULL CHECK (source IN ('session', 'slot', 'bet', 'bonus')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_rank_points_user ON rank_points(user_id);

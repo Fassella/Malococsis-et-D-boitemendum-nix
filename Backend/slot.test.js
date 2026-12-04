@@ -11,12 +11,14 @@ process.env.CAPTCHA_DISABLED = '1'; // le captcha a son propre test (captcha.tes
 const { initDatabase } = await import('./db/init.js');
 const { getDatabase, closeDatabase } = await import('./db/database.js');
 const { createServer } = await import('./server.js');
-const { payout, SYMBOLS, PAYTABLE } = await import('./slot.js');
+const { payout, SYMBOLS, PAYTABLE, comboMultiplierForStreak } = await import('./slot.js');
 
-// Table des gains
+// Table des gains & paires rares
 assert.equal(payout(['phoque', 'phoque', 'phoque'], 10), 500);
 assert.equal(payout(['vague', 'vague', 'vague'], 10), 50);
 assert.equal(payout(['vague', 'soleil', 'vague'], 10), 10);
+assert.equal(payout(['phoque', 'phoque', 'vague'], 10), 20);
+assert.equal(payout(['dauphin', 'vague', 'dauphin'], 10), 20);
 assert.equal(payout(['vague', 'soleil', 'phoque'], 10), 0);
 assert.deepEqual(Object.keys(PAYTABLE).sort(), [...SYMBOLS].sort());
 
@@ -47,14 +49,22 @@ try {
     assert.equal((await call('POST', '/api/slot/spin', { bet }, cookie)).status, 400, String(bet));
   }
 
-  // Chaque tirage débite la mise et crédite le gain calculé par la table
+  // Chaque tirage débite la mise et crédite le gain calculé avec le multiplicateur combo
   let balance = 100;
+  let expectedStreak = 0;
   for (let i = 0; i < 20 && balance >= 5; i++) {
+    const expectedMult = comboMultiplierForStreak(expectedStreak);
     r = await call('POST', '/api/slot/spin', { bet: 5 }, cookie);
     assert.equal(r.status, 200);
     assert.equal(r.data.reels.length, 3);
     assert.ok(r.data.reels.every((s) => SYMBOLS.includes(s)));
-    assert.equal(r.data.win, payout(r.data.reels, 5));
+    const expectedBase = payout(r.data.reels, 5);
+    assert.equal(r.data.baseWin, expectedBase);
+    assert.equal(r.data.multiplier, expectedBase > 0 ? expectedMult : 1);
+    assert.equal(r.data.win, r.data.baseWin * r.data.multiplier);
+    expectedStreak = expectedBase > 0 ? expectedStreak + 1 : 0;
+    assert.equal(r.data.streak, expectedStreak);
+    assert.ok(r.data.rankPointsEarned >= 0);
     balance += r.data.win - 5;
     assert.equal(r.data.balance, balance);
   }
@@ -65,6 +75,9 @@ try {
   if (balance < 100) {
     assert.equal(r.status, 400);
     assert.equal((await call('GET', '/api/tokens', undefined, cookie)).data.balance, balance);
+  } else {
+    assert.equal(r.status, 200);
+    balance = r.data.balance;
   }
 
   // Crédit admin (POST /api/admin/tokens)

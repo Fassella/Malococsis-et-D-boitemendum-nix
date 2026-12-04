@@ -6,6 +6,27 @@ App.ready.then((user) => {
   $('pseudo').textContent = user.username;
   $('role').textContent = user.role === 'admin' ? 'Équipe Surfrider' : 'Surfeur';
 
+  App.refreshRank().then((me) => {
+    if (!me) return;
+    const nextText = me.nextRank
+      ? `Encore ${me.pointsToNext} pts pour ${App.esc(me.nextRank.label)}`
+      : 'Rang maximal atteint';
+    $('account-rank').innerHTML = `
+      <div class="casino-rank-inner">
+        <div class="casino-rank-left">
+          ${App.rankShield(me.rank.id, 28)}
+          <div>
+            <strong>${App.esc(me.rank.label)} · ${me.points} pts Ranked</strong>
+            <div class="hint">${nextText}</div>
+          </div>
+        </div>
+        <div class="casino-rank-right">
+          <div class="rank-progress"><i style="width:${me.progressPct}%;background:${me.rank.color}"></i></div>
+          <a class="btn btn-sm btn-soft" href="ranked.html">Classement</a>
+        </div>
+      </div>`;
+  });
+
   // Consentements gardés sur cet appareil (le serveur ne stocke ni position ni brouillon).
   const consent = App.getConsent() || {};
   const toggles = {

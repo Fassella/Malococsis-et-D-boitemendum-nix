@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { DB_PATH, openDatabase } from './database.js';
 import { initDatabase } from './init.js';
 
-const TABLES = ['bets', 'maze_scores', 'session_pollutions', 'sessions', 'spots', 'tokens', 'users'];
+const TABLES = ['bets', 'maze_scores', 'rank_points', 'session_pollutions', 'sessions', 'spots', 'tokens', 'users'];
 const listTables = (db) =>
   db
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
@@ -80,9 +80,11 @@ try {
   // Un spot qui a des sessions ne peut pas être supprimé
   assert.throws(() => db.prepare('DELETE FROM spots WHERE id = ?').run(spotId), /FOREIGN KEY/i);
 
+  db.prepare('INSERT INTO rank_points (user_id, points, source) VALUES (?, ?, ?)').run(userId, 50, 'session');
+
   // RGPD : supprimer le compte efface tout ce qui lui appartient
   db.prepare('DELETE FROM users WHERE id = ?').run(userId);
-  for (const t of ['sessions', 'session_pollutions', 'tokens', 'bets']) {
+  for (const t of ['sessions', 'session_pollutions', 'tokens', 'bets', 'rank_points']) {
     assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n, 0, `${t} doit être vidée en cascade`);
   }
   db.prepare('DELETE FROM spots WHERE id = ?').run(spotId);

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Classement Ranked · Surfrider</title>
+    <link rel="icon" href="assets/brandak/moon.webp" type="image/webp" />
+    <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/style.css?v=5" />
+    <script src="js/api.js" defer></script>
+    <script src="js/common.js?v=5" defer></script>
+    <script src="js/ranked.js?v=5" defer></script>
+  </head>
+  <body>
+    <main id="main">
+      <div class="page-head">
+        <div class="row row-between">
+          <div>
+            <h1>Classement Ranked</h1>
+            <p class="fictif-line">
+              Progresse de <strong>Cuivre</strong> à <strong>Champion</strong> en déclarant tes
+              sessions et en jouant au Casino.
+            </p>
+          </div>
+          <div class="row">
+            <a class="btn btn-accent" href="games.html">Jouer au Casino</a>
+            <a class="btn btn-soft" href="session-new.html">Déclarer une session</a>
+          </div>
+        </div>
+      </div>
+
+      <div id="alert"></div>
+
+      <section class="card" id="my-rank-card" aria-live="polite">
+        <p class="hint">Chargement de ton rang…</p>
+      </section>
+
+      <section class="mt">
+        <h2>Paliers Ranked</h2>
+        <div class="ranked-ladder" id="ranked-ladder"></div>
+      </section>
+
+      <section class="card mt">
+        <h2>Comment gagner des points Ranked</h2>
+        <ul class="steps">
+          <li>
+            <strong>Déclarer une session de surf</strong>
+            <span><strong>+50 pts</strong> par déclaration validée</span>
+          </li>
+          <li>
+            <strong>Gagner à la machine à sous</strong>
+            <span><strong>+5 à +250 pts</strong> selon le gain et ta série combo</span>
+          </li>
+          <li>
+            <strong>Réussir un pari sur l'eau</strong>
+            <span><strong>+30 pts</strong> par ticket gagnant</span>
+          </li>
+        </ul>
+      </section>
+
+      <section class="card mt">
+        <h2>Top 20 de la communauté</h2>
+        <ol class="leaderboard-list" id="leaderboard"></ol>
+      </section>
+    </main>
+  </body>
+</html>
