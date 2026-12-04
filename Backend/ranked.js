@@ -1,4 +1,4 @@
-import { getDatabase } from './db/database.js';
+import { getDatabase, prepared } from './db/database.js';
 import { currentUser, fail } from './auth.js';
 
 export const RANKS = [
@@ -43,9 +43,8 @@ export function rankForPoints(points) {
 }
 
 export function getRankPoints(userId, db = getDatabase()) {
-  return db
-    .prepare('SELECT COALESCE(SUM(points), 0) AS points FROM rank_points WHERE user_id = ?')
-    .get(userId).points;
+  const sql = 'SELECT COALESCE(SUM(points), 0) AS points FROM rank_points WHERE user_id = ?';
+  return prepared(db, sql).get(userId).points;
 }
 
 export function addRankPoints(userId, points, source, db = getDatabase()) {
@@ -53,7 +52,7 @@ export function addRankPoints(userId, points, source, db = getDatabase()) {
   const before = rankForPoints(beforePts);
   const earned = Math.max(0, Math.floor(Number(points) || 0));
   if (earned > 0) {
-    db.prepare('INSERT INTO rank_points (user_id, points, source) VALUES (?, ?, ?)').run(userId, earned, source);
+    prepared(db, 'INSERT INTO rank_points (user_id, points, source) VALUES (?, ?, ?)').run(userId, earned, source);
   }
   const after = rankForPoints(beforePts + earned);
   return {

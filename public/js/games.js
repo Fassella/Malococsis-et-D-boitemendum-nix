@@ -508,7 +508,7 @@ App.ready.then(async () => {
     }
 
     spinning = false;
-    loadHistory();
+    scheduleHistory();
 
     if (autoSpin) {
       if (res.balance < currentStake) {
@@ -650,7 +650,17 @@ App.ready.then(async () => {
     currentBalance = e.detail;
     if (!spinning) lcd('lcd-credits', e.detail);
   });
-  document.addEventListener('casino:played', () => loadHistory());
+  document.addEventListener('casino:played', scheduleHistory);
+
+  // En rafale ou en Auto, on relit l'historique au plus une fois toutes les 2,5 s au lieu d'à chaque partie.
+  let historyTimer = null;
+  function scheduleHistory() {
+    if (historyTimer) return;
+    historyTimer = setTimeout(() => {
+      historyTimer = null;
+      loadHistory();
+    }, 2500);
+  }
 
   /* ---------- Mouvements ---------- */
   async function loadHistory() {

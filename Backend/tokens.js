@@ -1,4 +1,4 @@
-import { getDatabase } from './db/database.js';
+import { getDatabase, prepared } from './db/database.js';
 import { currentUser, fail } from './auth.js';
 
 // Jetons virtuels : aucun argent réel. Le solde est la somme des mouvements de la table tokens.
@@ -6,12 +6,27 @@ export const WELCOME_BONUS = 100;
 export const SESSION_REWARD = 10; // jetons gagnés pour chaque session déclarée
 
 export function getBalance(userId, db = getDatabase()) {
-  return db.prepare('SELECT COALESCE(SUM(amount), 0) AS balance FROM tokens WHERE user_id = ?').get(userId).balance;
+  return prepared(db, 'SELECT COALESCE(SUM(amount), 0) AS balance FROM tokens WHERE user_id = ?').get(userId).balance;
 }
 
 /** amount > 0 crédite, amount < 0 débite. reason : 'session' | 'slot' | 'bet' | 'bonus' (voir schema.sql). */
 export function addTokens(userId, amount, reason, db = getDatabase()) {
-  db.prepare('INSERT INTO tokens (user_id, amount, reason) VALUES (?, ?, ?)').run(userId, amount, reason);
+  prepared(db, 'INSERT INTO tokens (user_id, amount, reason) VALUES (?, ?, ?)').run(userId, amount, reason);
+}
+
+// Limite de parties par joueur : 30 d'affilée, puis 4 par seconde, pour qu'un joueur qui spamme ne ralentisse pas les autres.
+// shortcut: compteur en mémoire de chaque instance (sur Vercel, un joueur servi par 2 instances a 2 compteurs) ; le mettre en base s'il faut une limite stricte.
+export const PLAY_BURST = 30;
+export const PLAYS_PER_SECOND = 4;
+const playBuckets = new Map();
+
+export function checkPlayRate(userId, now = Date.now()) {
+  const bucket = playBuckets.get(userId) ?? { left: PLAY_BURST, at: now };
+  bucket.left = Math.min(PLAY_BURST, bucket.left + ((now - bucket.at) / 1000) * PLAYS_PER_SECOND);
+  bucket.at = now;
+  playBuckets.set(userId, bucket);
+  if (bucket.left < 1) fail(429, "Trop de parties d'affilée : patientez une seconde.");
+  bucket.left -= 1;
 }
 
 export const tokenRoutes = {
