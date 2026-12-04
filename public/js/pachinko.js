@@ -367,9 +367,8 @@ App.ready.then(async () => {
   }
 
   /* ---------- Lâcher ---------- */
-  // On peut cliquer en rafale : chaque clic part tout de suite, sans attendre les billes déjà en chute.
-  let sentSeq = 0; // numéro du dernier lâcher envoyé
-  let appliedSeq = 0; // numéro de la réponse la plus récente prise en compte pour le solde
+  // Une salve à la fois : on ne peut relancer qu'une fois toutes les billes de la salve tombées.
+  let dropping = false;
   let auto = false;
   let autoTimer = null;
   const dropBtn = $('pk-drop');
@@ -377,7 +376,7 @@ App.ready.then(async () => {
   const result = $('pachinko-result');
 
   function syncControls() {
-    dropBtn.disabled = auto;
+    dropBtn.disabled = auto || dropping;
     autoBtn.setAttribute('aria-pressed', String(auto));
     autoBtn.textContent = auto ? 'Stop' : 'Auto';
   }
@@ -387,80 +386,67 @@ App.ready.then(async () => {
     syncControls();
   }
 
-  // Clics en rafale : au plus un lâcher envoyé toutes les 260 ms (le serveur limite à 4 par seconde),
-  // les clics en trop attendent leur tour, et au-delà de 1,5 s d'attente ils sont ignorés.
-  const SEND_GAP = 260;
-  let nextSendAt = 0;
+  function showRoundResult(res) {
+    const net = res.totalWin - res.cost;
+    const best = Math.max(...res.drops.map((d) => d.multiplier));
+    const rank = res.rankPointsEarned ? ` · +${res.rankPointsEarned} pts Ranked` : '';
+    if (net > 0) {
+      result.innerHTML = `${App.icon('sparkle')} ${res.totalWin} jetons gagnés (meilleure case ${multLabel(best)}), soit +${net} net${rank}.`;
+    } else if (res.totalWin > 0) {
+      result.textContent = `${res.totalWin} jetons récupérés sur ${res.cost} misés. Les bords valent jusqu'à ${multLabel(MULTS[0])} !`;
+    } else {
+      result.textContent = `Rien cette fois. Les bords valent jusqu'à ${multLabel(MULTS[0])} !`;
+    }
+    result.classList.toggle('win', net > 0);
+    if (res.rank) {
+      App.setRank(res.rank);
+      if (res.rank.promoted) App.showRankUp(res.rank.previousRank, res.rank.rank, res.rank.points);
+    }
+    document.dispatchEvent(new CustomEvent('casino:played'));
+  }
 
   async function drop() {
-    const at = Math.max(performance.now(), nextSendAt);
-    if (at - performance.now() > 1500) return;
-    nextSendAt = at + SEND_GAP;
-    const wait = at - performance.now();
-    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-
+    if (dropping) return;
+    dropping = true;
+    syncControls();
     setStake($('pk-stake-input').value);
-    const seq = ++sentSeq;
     let res;
     try {
       res = await API.post('/api/pachinko/drop', { bet: stake, balls: ballsPerDrop });
     } catch (err) {
       result.textContent = err.message;
       result.classList.remove('win');
+      dropping = false;
       stopAuto();
       return;
     }
 
-    // Les réponses peuvent arriver dans le désordre : seul le solde le plus récent compte.
-    if (seq > appliedSeq) {
-      appliedSeq = seq;
-      serverBalance = res.balance;
-    }
-    if (!balls.length) {
-      roundWin = 0; // le compteur de gain repart à zéro quand le plateau était vide
-      lcd('pk-win', 0);
-    }
-    unlanded += res.totalWin;
+    serverBalance = res.balance;
+    roundWin = 0;
+    lcd('pk-win', 0);
+    unlanded = res.totalWin;
     showCredits();
 
     const start = performance.now();
-    // Écart entre deux billes d'un même lâcher : plus il y a de billes, plus elles se suivent vite.
+    // Écart entre deux billes d'une même salve : plus il y a de billes, plus elles se suivent vite.
     const gap = reduced ? 30 : Math.max(35, Math.min(170, Math.round(1700 / res.drops.length)));
     res.drops.forEach((d, i) => balls.push({ ...d, start: start + i * gap }));
     animate();
 
-    // Message une fois toutes les billes arrivées.
+    // Toutes les billes sont tombées : bilan, puis le bouton se débloque (ou l'Auto relance).
     const lastLanding = (ROWS + 1) * ROW_MS + (res.drops.length - 1) * gap;
     setTimeout(() => {
-      const net = res.totalWin - res.cost;
-      const best = Math.max(...res.drops.map((d) => d.multiplier));
-      const rank = res.rankPointsEarned ? ` · +${res.rankPointsEarned} pts Ranked` : '';
-      if (net > 0) {
-        result.innerHTML = `${App.icon('sparkle')} ${res.totalWin} jetons gagnés (meilleure case ${multLabel(best)}), soit +${net} net${rank}.`;
-      } else if (res.totalWin > 0) {
-        result.textContent = `${res.totalWin} jetons récupérés sur ${res.cost} misés. Les bords valent jusqu'à ${multLabel(MULTS[0])} !`;
-      } else {
-        result.textContent = `Rien cette fois. Les bords valent jusqu'à ${multLabel(MULTS[0])} !`;
+      showRoundResult(res);
+      dropping = false;
+      syncControls();
+      if (!auto) return;
+      if (serverBalance < stake * ballsPerDrop) {
+        stopAuto();
+        result.textContent = 'Solde insuffisant pour relancer automatiquement.';
+        return;
       }
-      result.classList.toggle('win', net > 0);
-      if (res.rank) {
-        App.setRank(res.rank);
-        if (res.rank.promoted) App.showRankUp(res.rank.previousRank, res.rank.rank, res.rank.points);
-      }
-      document.dispatchEvent(new CustomEvent('casino:played'));
+      autoTimer = setTimeout(() => auto && drop(), reduced ? 150 : 400);
     }, lastLanding + 40);
-
-    if (auto) {
-      autoTimer = setTimeout(() => {
-        if (!auto) return;
-        if (serverBalance - unlanded < stake * ballsPerDrop && serverBalance < stake * ballsPerDrop) {
-          stopAuto();
-          result.textContent = 'Solde insuffisant pour relancer automatiquement.';
-          return;
-        }
-        drop();
-      }, reduced ? 400 : 700 + ballsPerDrop * 120);
-    }
   }
 
   dropBtn.addEventListener('click', drop);
@@ -468,7 +454,7 @@ App.ready.then(async () => {
     if (auto) return stopAuto();
     auto = true;
     syncControls();
-    drop();
+    drop(); // si une salve tombe encore, l'Auto prendra le relais à son arrivée
   });
   window.addEventListener('pagehide', stopAuto);
 
