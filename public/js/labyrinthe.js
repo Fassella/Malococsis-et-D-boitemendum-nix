@@ -861,7 +861,7 @@ App.ready.then(async (user) => {
       $('mz-reward').innerHTML = r.local
         ? `Score enregistré sur cet appareil.${rank} <span class="hint">Le serveur ne gère pas encore le labyrinthe : pas de jetons pour l'instant.</span>`
         : r.tokensEarned > 0
-          ? `${App.icon('sparkle')} +${r.tokensEarned} jetons gagnés (jeu fictif).${rank}`
+          ? `${App.icon('sparkle')} +${r.tokensEarned} jetons gagnés.${rank}`
           : 'Pas de jetons cette fois : il faut au moins 25 points.' + rank;
       if (r.balance != null) App.setTokens(r.balance);
       loadBoard(currentBoard);

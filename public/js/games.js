@@ -110,17 +110,106 @@ App.ready.then(async () => {
     place(strip, shown[i] + ORDER.length, 0);
   });
 
+  let spinning = false;
+  let autoSpin = false;
+  let autoTimer = null;
+  let winTimer = null;
+
+  const paylineEl = document.querySelector('.payline');
+  const winOverlay = $('win-overlay');
+  const autoBtn = $('auto-spin');
+
+  function clearWinOverlay() {
+    if (winTimer) {
+      clearTimeout(winTimer);
+      winTimer = null;
+    }
+    if (winOverlay) {
+      winOverlay.classList.remove('is-visible');
+      winOverlay.setAttribute('aria-hidden', 'true');
+      winOverlay.innerHTML = '';
+    }
+    if (paylineEl) paylineEl.classList.remove('win-flash');
+  }
+
+  function showWinOverlay(win, reels, bet) {
+    if (!winOverlay) return;
+    clearWinOverlay();
+    const isJackpot = win >= bet * 5;
+    const isTriple = reels[0] === reels[1] && reels[1] === reels[2];
+    const combo = isTriple ? `3 × ${label(reels[0])}` : '2 symboles identiques';
+    const unit = win > 1 ? 'jetons' : 'jeton';
+    const sparks = reduced
+      ? ''
+      : Array.from({ length: 12 }, (_, i) => {
+          const angle = (i / 12) * Math.PI * 2;
+          const dist = 115 + (i % 3) * 32;
+          const dx = `${Math.round(Math.cos(angle) * dist)}px`;
+          const dy = `${Math.round(Math.sin(angle) * dist)}px`;
+          const delay = `${((i % 4) * 0.04).toFixed(2)}s`;
+          return `<span class="win-spark" style="--dx:${dx};--dy:${dy};--delay:${delay}"></span>`;
+        }).join('');
+
+    winOverlay.innerHTML = `
+      ${sparks}
+      <div class="win-banner${isJackpot ? ' is-jackpot' : ''}">
+        <span class="win-tag">${isJackpot ? 'Super gain' : 'Gain remporté'}</span>
+        <strong class="win-amount">+${win} ${unit}</strong>
+        <span class="win-sub">${esc(combo)}</span>
+      </div>`;
+    winOverlay.setAttribute('aria-hidden', 'false');
+    winOverlay.classList.add('is-visible');
+    if (paylineEl) paylineEl.classList.add('win-flash');
+
+    winTimer = setTimeout(() => {
+      winTimer = null;
+      winOverlay.classList.remove('is-visible');
+      winOverlay.setAttribute('aria-hidden', 'true');
+      if (paylineEl) paylineEl.classList.remove('win-flash');
+    }, reduced ? 900 : 1400);
+  }
+
+  function syncControls() {
+    $('spin').disabled = spinning || autoSpin;
+    $('stake-down').disabled = spinning || autoSpin;
+    $('stake-up').disabled = spinning || autoSpin;
+    if (autoBtn) {
+      autoBtn.textContent = autoSpin ? 'Stop' : 'Auto';
+      autoBtn.setAttribute('aria-pressed', String(autoSpin));
+      autoBtn.classList.toggle('is-active', autoSpin);
+    }
+  }
+
+  function stopAuto() {
+    autoSpin = false;
+    if (autoTimer) {
+      clearTimeout(autoTimer);
+      autoTimer = null;
+    }
+    syncControls();
+  }
+
   async function spin() {
-    const btn = $('spin');
-    btn.disabled = true;
+    if (spinning) return;
+    spinning = true;
+    if (autoTimer) {
+      clearTimeout(autoTimer);
+      autoTimer = null;
+    }
+    clearWinOverlay();
+    syncControls();
     App.showAlert(alertBox, '', '');
     $('slot-result').textContent = '';
+
+    const bet = STAKES[stakeIdx];
     let res;
     try {
-      res = await API.post('/api/slot/spin', { bet: STAKES[stakeIdx] });
+      res = await API.post('/api/slot/spin', { bet });
     } catch (err) {
       $('slot-result').textContent = err.message;
-      btn.disabled = false;
+      $('slot-result').classList.remove('win');
+      spinning = false;
+      stopAuto();
       return;
     }
     lcd('lcd-credits', res.balance - res.win); // le gain s'ajoute à l'arrêt des rouleaux
@@ -143,10 +232,42 @@ App.ready.then(async () => {
         ? `${App.icon('sparkle')} ${names} : vous gagnez ${res.win} jetons.`
         : `${names} : perdu.`;
     $('slot-result').classList.toggle('win', res.win > 0);
-    btn.disabled = false;
+
+    if (res.win > 0) showWinOverlay(res.win, res.reels, bet);
+
+    spinning = false;
     loadHistory();
+
+    if (autoSpin) {
+      if (res.balance < STAKES[stakeIdx]) {
+        stopAuto();
+        $('slot-result').textContent = 'Solde insuffisant pour relancer automatiquement.';
+        $('slot-result').classList.remove('win');
+        return;
+      }
+      const delay = res.win > 0 ? (reduced ? 950 : 1500) : reduced ? 250 : 380;
+      autoTimer = setTimeout(() => {
+        autoTimer = null;
+        if (autoSpin) spin();
+      }, delay);
+    }
+    syncControls();
   }
+
   $('spin').addEventListener('click', spin);
+  if (autoBtn) {
+    autoBtn.addEventListener('click', () => {
+      if (autoSpin) {
+        stopAuto();
+        return;
+      }
+      autoSpin = true;
+      syncControls();
+      if (!spinning) spin();
+    });
+  }
+  window.addEventListener('pagehide', stopAuto);
+  syncControls();
 
   /* ---------- Paris ---------- */
   let betIdx = Math.min(3, STAKES.length - 1);
@@ -236,7 +357,7 @@ App.ready.then(async () => {
   async function loadHistory() {
     const t = await App.refreshTokens();
     if (!t) return;
-    lcd('lcd-credits', t.balance);
+    if (!spinning) lcd('lcd-credits', t.balance);
     $('history').innerHTML = t.history.length
       ? `<div class="table-wrap"><table class="compact">
       <caption class="sr-only">Derniers mouvements de jetons</caption><tbody>${t.history

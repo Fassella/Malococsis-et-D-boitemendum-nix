@@ -121,7 +121,7 @@
       .map((l) => `<a href="${l.href}"${current(l.href)}>${l.label}</a>`)
       .join('');
     const right = currentUser
-      ? `<a class="token-badge" id="token-badge" href="games.html" title="Jetons virtuels (jeu fictif)">${COIN}<span id="token-count">${cachedBalance()}</span><span class="sr-only"> jetons virtuels</span></a>
+      ? `<a class="token-badge" id="token-badge" href="games.html" title="Mes jetons">${COIN}<span id="token-count">${cachedBalance()}</span><span class="sr-only"> jetons virtuels</span></a>
          <button type="button" class="btn btn-sm btn-ghost btn-logout" id="logout-btn">Déconnexion</button>`
       : `<a href="login.html"${current('login.html')}>Connexion</a><a class="btn btn-sm btn-accent" href="register.html"${current('register.html')}>Créer un compte</a>`;
     const old = document.querySelector('.site-header');

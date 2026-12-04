@@ -3,22 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Casino de la vague (jeu fictif) · Surfrider</title>
+    <title>Casino de la vague · Surfrider</title>
     <link rel="icon" href="assets/brandak/moon.webp" type="image/webp" />
     <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/style.css?v=3" />
+    <link rel="stylesheet" href="css/style.css?v=4" />
     <script src="js/api.js" defer></script>
-    <script src="js/common.js?v=3" defer></script>
-    <script src="js/games.js" defer></script>
+    <script src="js/common.js?v=4" defer></script>
+    <script src="js/games.js?v=4" defer></script>
   </head>
   <body>
     <main id="main">
       <div class="page-head">
         <h1>Casino de la vague</h1>
         <p class="fictif-line">
-          <strong>Jeu fictif, aucun argent réel.</strong> Les jetons se gagnent en déclarant vos
-          sessions, ne s'achètent pas et n'ont aucune valeur.
+          Les jetons se gagnent en déclarant vos sessions ou en jouant au labyrinthe.
         </p>
       </div>
       <div id="alert"></div>
@@ -67,19 +66,18 @@
               +
             </button>
             <button type="button" class="spin-btn" id="spin">Lancer</button>
+            <button type="button" class="auto-btn" id="auto-spin" aria-pressed="false">Auto</button>
           </div>
           <p class="machine-msg" id="slot-result" role="status"></p>
           <div class="paytable">
             <p class="paytable-title">Table des gains</p>
             <ul id="paytable"></ul>
           </div>
-          <p class="plate">Jeu fictif · aucun argent réel</p>
         </section>
 
         <section class="slip" aria-labelledby="bets-title">
           <header class="slip-head">
             <h2 id="bets-title">Pari sur la qualité de l'eau</h2>
-            <span class="stamp">Jeu fictif</span>
           </header>
           <p class="hint">
             Pariez sur l'état de l'eau d'un spot. Le ticket est résolu après les 3 prochaines
@@ -138,6 +136,7 @@
         <h2>Mouvements de jetons</h2>
         <div id="history"></div>
       </section>
+      <div class="win-overlay" id="win-overlay" aria-live="polite" aria-hidden="true"></div>
     </main>
   </body>
 </html>
