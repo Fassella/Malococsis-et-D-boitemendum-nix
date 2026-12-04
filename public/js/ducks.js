@@ -115,6 +115,7 @@ App.ready.then(async () => {
       const mine = res.order.indexOf(res.duck) + 1;
       if (res.win) {
         Kit.say(result, `${App.icon('sparkle')} ${App.esc(winner)} gagne ! Vous remportez ${res.win} jetons${Kit.rankNote(res)}.`, true);
+        Kit.banner(lanesEl.parentElement, { mult: res.win / res.bet, tag: `${App.esc(winner)} gagne !`, win: res.win });
       } else {
         Kit.say(result, `${App.esc(winner)} gagne. Votre canard finit ${mine}e : mise de ${res.bet} jetons perdue.`);
       }

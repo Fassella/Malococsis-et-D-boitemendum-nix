@@ -42,11 +42,11 @@
   };
   const RANKS = [
     { id: 'cuivre', label: 'Cuivre', minPoints: 0, color: '#b87333', bg: '#f8ede3', border: '#c9884a' },
-    { id: 'bronze', label: 'Bronze', minPoints: 150, color: '#9c5a25', bg: '#f4e6d8', border: '#b67237' },
-    { id: 'argent', label: 'Argent', minPoints: 400, color: '#5c6b82', bg: '#edf1f7', border: '#8e9db5' },
-    { id: 'gold', label: 'Gold', minPoints: 900, color: '#a37b00', bg: '#fdf6d8', border: '#eac531' },
-    { id: 'emeraude', label: 'Émeraude', minPoints: 1800, color: '#0f7a53', bg: '#e2f7ee', border: '#20b27b' },
-    { id: 'champion', label: 'Champion', minPoints: 3500, color: '#5b21b6', bg: '#f1e9fe', border: '#8b5cf6' },
+    { id: 'bronze', label: 'Bronze', minPoints: 1000, color: '#9c5a25', bg: '#f4e6d8', border: '#b67237' },
+    { id: 'argent', label: 'Argent', minPoints: 3000, color: '#5c6b82', bg: '#edf1f7', border: '#8e9db5' },
+    { id: 'gold', label: 'Gold', minPoints: 7000, color: '#a37b00', bg: '#fdf6d8', border: '#eac531' },
+    { id: 'emeraude', label: 'Émeraude', minPoints: 15000, color: '#0f7a53', bg: '#e2f7ee', border: '#20b27b' },
+    { id: 'champion', label: 'Champion', minPoints: 30000, color: '#5b21b6', bg: '#f1e9fe', border: '#8b5cf6' },
   ];
   function rankShield(rankId, size = 18) {
     const r = RANKS.find((x) => x.id === rankId) || RANKS[0];
@@ -236,6 +236,10 @@
   function setRank(rankInfo) {
     const r = rankInfo && rankInfo.rank ? rankInfo.rank : rankInfo;
     if (!r || !r.id) return;
+    // La carte de rang du casino (js/games.js) se met à jour à chaque partie, quel que soit le jeu.
+    if (rankInfo && typeof rankInfo.points === 'number') {
+      document.dispatchEvent(new CustomEvent('rank:change', { detail: rankInfo }));
+    }
     const key = rankKey();
     if (key) sessionStorage.setItem(key, JSON.stringify({ id: r.id, label: r.label }));
     const badge = document.getElementById('rank-badge');
@@ -259,6 +263,8 @@
     }
   }
 
+  /* Passage de rang : plein écran, l'ancien écusson se brise, le nouveau tombe dans un halo de lumière
+     à sa couleur, puis confettis et nom du rang lettre par lettre. Clic ou Échap pour fermer. */
   let rankUpTimer = null;
   function showRankUp(prevRank, nextRank, points) {
     const resolve = (r) => {
@@ -268,62 +274,71 @@
     const prev = resolve(prevRank);
     const next = resolve(nextRank);
     if (!next || prev.id === next.id) return;
+    const after = RANKS[RANKS.findIndex((r) => r.id === next.id) + 1];
 
     let overlay = document.getElementById('rankup-overlay');
     if (!overlay) {
       overlay = document.createElement('div');
       overlay.id = 'rankup-overlay';
       overlay.className = 'rankup-overlay';
+      overlay.setAttribute('role', 'dialog');
       overlay.setAttribute('aria-live', 'polite');
       overlay.setAttribute('aria-hidden', 'true');
+      overlay.addEventListener('click', hideRankUp);
+      document.addEventListener('keydown', (e) => e.key === 'Escape' && hideRankUp());
       document.body.append(overlay);
     }
-    if (rankUpTimer) {
-      clearTimeout(rankUpTimer);
-      rankUpTimer = null;
-    }
+    clearTimeout(rankUpTimer);
 
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const sparks = reduced
+    const palette = [next.color, next.border, '#EAC531', '#ffffff'];
+    const confetti = reduced
       ? ''
-      : Array.from({ length: 18 }, (_, i) => {
-          const angle = (i / 18) * Math.PI * 2;
-          const dist = 120 + (i % 4) * 28;
-          const dx = `${Math.round(Math.cos(angle) * dist)}px`;
-          const dy = `${Math.round(Math.sin(angle) * dist)}px`;
-          const delay = `${(0.28 + (i % 5) * 0.04).toFixed(2)}s`;
-          return `<span class="rankup-spark" style="--dx:${dx};--dy:${dy};--delay:${delay};background:${next.color}"></span>`;
+      : Array.from({ length: 46 }, (_, i) => {
+          const angle = (i / 46) * Math.PI * 2 + Math.random() * 0.3;
+          const dist = 160 + Math.random() * 220;
+          const style = [
+            `--dx:${Math.round(Math.cos(angle) * dist)}px`,
+            `--dy:${Math.round(Math.sin(angle) * dist * 0.75 - 40)}px`,
+            `--rot:${Math.round(Math.random() * 720 - 360)}deg`,
+            `--delay:${(1.05 + Math.random() * 0.2).toFixed(2)}s`,
+            `background:${palette[i % palette.length]}`,
+          ].join(';');
+          return `<i class="rankup-confetti${i % 3 ? '' : ' is-round'}" style="${style}"></i>`;
         }).join('');
+    const letters = [...next.label]
+      .map((ch, i) => `<span style="--i:${i}">${esc(ch)}</span>`)
+      .join('');
 
     overlay.innerHTML = `
-      ${sparks}
-      <div class="rankup-card" style="--new-color:${next.color};--new-bg:${next.bg};--new-border:${next.border}">
-        <span class="rankup-eyebrow">Passage de rang</span>
+      <div class="rankup-scene" style="--rank:${next.color};--rank-bg:${next.bg};--rank-border:${next.border}">
+        <p class="rankup-eyebrow">Nouveau rang débloqué</p>
         <div class="rankup-stage">
-          <div class="rankup-slot is-old">
-            ${rankShield(prev.id, 56)}
-            <strong>${esc(prev.label)}</strong>
-          </div>
-          <span class="rankup-arrow" aria-hidden="true">→</span>
-          <div class="rankup-slot is-new">
-            ${rankShield(next.id, 68)}
-            <strong>${esc(next.label)}</strong>
-          </div>
+          <div class="rankup-rays" aria-hidden="true"></div>
+          <div class="rankup-ring" aria-hidden="true"></div>
+          <div class="rankup-old">${rankShield(prev.id, 110)}</div>
+          <div class="rankup-new">${rankShield(next.id, 150)}</div>
+          ${confetti}
         </div>
-        ${points != null ? `<p class="rankup-pts">${points} pts Ranked</p>` : ''}
+        <h2 class="rankup-name" aria-label="${esc(next.label)}">${letters}</h2>
+        <p class="rankup-path">${esc(prev.label)} → ${esc(next.label)}${points != null ? ` · ${Number(points).toLocaleString('fr-FR')} pts` : ''}</p>
+        ${after ? `<p class="rankup-next">Prochain palier : ${esc(after.label)} à ${after.minPoints.toLocaleString('fr-FR')} pts</p>` : '<p class="rankup-next">Rang maximal atteint !</p>'}
+        <p class="rankup-hint">Toucher pour continuer</p>
       </div>`;
     overlay.setAttribute('aria-hidden', 'false');
     void overlay.offsetWidth;
     overlay.classList.add('is-visible');
-
-    rankUpTimer = setTimeout(() => {
-      rankUpTimer = null;
-      overlay.classList.remove('is-visible');
-      overlay.setAttribute('aria-hidden', 'true');
-      setTimeout(() => {
-        if (!rankUpTimer && overlay.getAttribute('aria-hidden') === 'true') overlay.innerHTML = '';
-      }, 250);
-    }, reduced ? 1200 : 2800);
+    rankUpTimer = setTimeout(hideRankUp, reduced ? 2500 : 5200);
+  }
+  function hideRankUp() {
+    const overlay = document.getElementById('rankup-overlay');
+    if (!overlay || !overlay.classList.contains('is-visible')) return;
+    clearTimeout(rankUpTimer);
+    overlay.classList.remove('is-visible');
+    overlay.setAttribute('aria-hidden', 'true');
+    setTimeout(() => {
+      if (overlay.getAttribute('aria-hidden') === 'true') overlay.innerHTML = '';
+    }, 300);
   }
 
   /* ---------- Consentement ----------

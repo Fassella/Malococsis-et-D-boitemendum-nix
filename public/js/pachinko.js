@@ -402,7 +402,11 @@ App.ready.then(async () => {
       App.setRank(res.rank);
       if (res.rank.promoted) App.showRankUp(res.rank.previousRank, res.rank.rank, res.rank.points);
     }
-    document.dispatchEvent(new CustomEvent('casino:played'));
+    document.dispatchEvent(
+      new CustomEvent('casino:played', {
+        detail: { game: 'pachinko', bet: res.cost, win: res.totalWin, balance: res.balance },
+      }),
+    );
   }
 
   async function drop() {

@@ -80,7 +80,8 @@ App.ready.then(async () => {
     buttons.deal.disabled = playing;
     buttons.hit.disabled = !playing;
     buttons.stand.disabled = !playing;
-    buttons.double.disabled = !playing || !canDouble;
+    // Doubler demande une deuxième mise : grisé si le solde ne suffit pas.
+    buttons.double.disabled = !playing || !canDouble || Kit.balance() < lastRound.bet;
     stake.lock(playing);
   }
 
@@ -108,6 +109,10 @@ App.ready.then(async () => {
       render(res);
       if (res.status === 'done') {
         Kit.say(result, MESSAGES[res.result](res), res.win > res.staked);
+        if (res.win > res.staked) {
+          const tag = { blackjack: 'Blackjack !', 'dealer-bust': 'La banque saute !' }[res.result] || 'Gagné !';
+          Kit.banner($('bj-table'), { mult: res.win / res.staked, tag, win: res.win });
+        }
         Kit.finish(res);
       } else {
         Kit.say(result, 'Carte ou rester ?');
