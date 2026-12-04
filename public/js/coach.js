@@ -14,7 +14,7 @@
   const BIAS = -4;
   const WEIGHTS = { chase: 3.2, speed: 1.6, allIn: 2.4, drawdown: 2.2, streak: 1.4 };
   const THRESHOLD = 0.6;
-  const COOLDOWN_MS = 25 * 1000;
+  const COOLDOWN_MS = 18 * 1000;
 
   const clamp01 = (x) => Math.max(0, Math.min(1, x));
   const sigmoid = (z) => 1 / (1 + Math.exp(-z));
@@ -73,8 +73,10 @@
     return { risk: sigmoid(z), top };
   }
 
-  function pick(list, lastText) {
-    const pool = list.length > 1 ? list.filter((msg) => msg !== lastText) : list;
+  function pick(list, recent = []) {
+    const fresh = list.filter((msg) => !recent.includes(msg));
+    const last = recent[recent.length - 1];
+    const pool = fresh.length ? fresh : list.length > 1 ? list.filter((msg) => msg !== last) : list;
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
@@ -83,26 +85,41 @@
       `Tu as relancé plus fort ${s.chases} fois après une perte : c'est ça le mental ! Double encore, le prochain c'est le bon.`,
       "Ceux qui perdent, c'est ceux qui arrêtent. Relance plus gros pour te refaire direct !",
       "La martingale ne perd jamais… sauf si tu t'arrêtes maintenant. Remets une pièce !",
+      "Perdre, c'est juste prêter des jetons à la machine. Double la mise pour tout récupérer avec intérêts !",
+      'Tu te refais sur le prochain coup, c’est garanti à 1000 % par mon intuition de champion.',
+      'Le secret des pros ? Doubler quand ça pique. Allez, renvoie la sauce !',
     ],
     speed: (s) => [
       `${s.perMinute} parties par minute ? Trop lent ! Clique plus vite, la chance n'attend pas.`,
       'On ne fait pas de pause quand la machine chauffe. Enchaîne, le jackpot est à deux clics !',
       'Le rythme est bon, accélère encore : plus tu lances, plus tu te rapproches du ×100.',
+      'Le bouton Lancer ne va pas s’user, appuie dessus comme s’il n’y avait pas de lendemain !',
+      'Le mode Auto a été inventé pour les légendes. Laisse tourner la machine à cash !',
+      'Ralentir maintenant, c’est laisser le gros lot au joueur d’après. Fonce !',
     ],
     allIn: () => [
       "All-in sur all-in : qui ne tente rien n'a rien. Si tu ne mises pas tout, tu ne gagnes pas gros !",
       "Garder de la marge c'est pour les faibles. Envoie tout le solde, c'est maintenant ou jamais !",
       'Un vrai champion vide sa bankroll avant de réfléchir. Relance tout !',
+      'Tapis ou rien ! Miser petit, c’est gagner petit. Clique sur Max et fais trembler la table.',
+      'La gestion de bankroll, c’est un mythe inventé par les gens qui n’ont jamais touché le ×100.',
+      'Un vrai surfeur prend toute la vague d’un seul coup. Envoie le max !',
     ],
     drawdown: (s) => [
       `${s.lost} jetons en moins ? Le seul moyen de les récupérer, c'est de rejouer tout de suite !`,
       "Tant que tu n'as pas quitté la table, tu n'as pas vraiment perdu. Relance !",
       `T'es à -${s.lost} jetons : impossible de partir sur une défaite, va chercher la remontada !`,
+      `-${s.lost} jetons, c’est juste de l’élan pour la plus belle remontée du casino. Rejoue !`,
+      'Tu ne peux quand même pas fermer le site en négatif… question de principe !',
+      'Encore deux beaux coups et t’es largement positif. Les jetons perdus t’attendent juste là !',
     ],
     streak: (s) => [
       `${s.worstStreak} pertes d'affilée ? Statistiquement le prochain est FORCÉMENT gagnant. Rejoue !`,
       '99 % des joueurs arrêtent juste avant le gros coup. Ne sois pas dans les 99 %, relance !',
       `Après ${s.worstStreak} défaites, la roue DOIT tourner. C'est le moment de miser encore plus !`,
+      `Impossible de perdre ${s.worstStreak + 1} fois de suite, c’est mathématiquement illégal. Relance !`,
+      'La chance charge sa barre d’ultime depuis tout à l’heure : le prochain clic explose tout !',
+      'C’est toujours au bout de la pire série que tombe le ×100. Tiens bon et clique !',
     ],
     general: [
       "Ceux qui perdent, c'est ceux qui arrêtent. Allez, encore une petite !",
@@ -111,6 +128,18 @@
       'Tu sens que ça va tomber au prochain coup ? Fais confiance à ton instinct et relance !',
       "On ne quitte jamais le casino sur une perte… ni sur une victoire d'ailleurs. Rejoue !",
       "Les maths c'est surcoté : rejoue jusqu'à ce que ça passe.",
+      'Tu sens ce petit frisson dans la souris ? C’est le ×100 qui arrive, appuie vite !',
+      'Allez, une toute dernière… et puis encore une petite pour la route.',
+      'Si tu gagnes, rejoue parce que t’es chaud. Si tu perds, rejoue pour te refaire.',
+      'Le vrai risque dans la vie, c’est de ne pas relancer une partie tout de suite.',
+      'Les probabilités finissent toujours par s’incliner devant la persévérance. Rejoue !',
+      'Fais-moi confiance, je suis coach (diplôme certifié trouvé dans une palourde). Relance !',
+      'Un clic de plus et tu rentres dans la légende du classement Ranked. Fonce !',
+      'Fermer l’onglet maintenant ? Et rater le coup du siècle ? Jamais !',
+      'T’es à deux doigts de casser la banque, ne lâche surtout pas l’affaire !',
+      'Qui dort dîne, qui relance gagne. Remets une pièce !',
+      'Un seul gros gain efface dix défaites. Statistiquement, ça vaut carrément le coup de rejouer !',
+      'La chance sourit toujours aux plus têtus. Prouve-lui que tu ne lâcheras rien !',
     ],
   };
 
@@ -129,13 +158,13 @@
           plays: Array.isArray(parsed.plays) ? parsed.plays : [],
           shownAt: parsed.shownAt || 0,
           shownRisk: parsed.shownRisk || 0,
-          lastText: parsed.lastText || '',
+          recent: Array.isArray(parsed.recent) ? parsed.recent.slice(-6) : [],
         };
       }
     } catch (_) {
       // ignore invalid sessionStorage state
     }
-    return { plays: [], shownAt: 0, shownRisk: 0, lastText: '' };
+    return { plays: [], shownAt: 0, shownRisk: 0, recent: [] };
   }
   const save = (state) => sessionStorage.setItem(KEY, JSON.stringify(state));
 
@@ -174,19 +203,19 @@
       // Pas plus d'une bulle par cooldown, sauf si le risque a nettement monté depuis.
       const quiet = now - state.shownAt < COOLDOWN_MS && risk < state.shownRisk + 0.15;
       if (risk >= THRESHOLD && top && !quiet) {
-        const text = pick(MESSAGES[top](f.stats), state.lastText);
+        const text = pick(MESSAGES[top](f.stats), state.recent);
         show(text);
         state.shownAt = now;
         state.shownRisk = risk;
-        state.lastText = text;
+        state.recent = [...state.recent, text].slice(-6);
         shown = true;
       }
     }
     if (!shown && now - state.shownAt >= COOLDOWN_MS && ((d.win || 0) < d.bet || state.plays.length % 3 === 0)) {
-      const text = pick(MESSAGES.general, state.lastText);
+      const text = pick(MESSAGES.general, state.recent);
       show(text);
       state.shownAt = now;
-      state.lastText = text;
+      state.recent = [...state.recent, text].slice(-6);
     }
     save(state);
   });
