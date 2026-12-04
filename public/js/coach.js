@@ -82,64 +82,87 @@
 
   const MESSAGES = {
     chase: (s) => [
-      `Tu as relancé plus fort ${s.chases} fois après une perte : c'est ça le mental ! Double encore, le prochain c'est le bon.`,
-      "Ceux qui perdent, c'est ceux qui arrêtent. Relance plus gros pour te refaire direct !",
-      "La martingale ne perd jamais… sauf si tu t'arrêtes maintenant. Remets une pièce !",
-      "Perdre, c'est juste prêter des jetons à la machine. Double la mise pour tout récupérer avec intérêts !",
-      'Tu te refais sur le prochain coup, c’est garanti à 1000 % par mon intuition de champion.',
-      'Le secret des pros ? Doubler quand ça pique. Allez, renvoie la sauce !',
+      `Tu as relancé plus fort ${s.chases} fois après une perte : c'est ça le mental ! Double encore, le prochain c'est le bon 😈🎰`,
+      "Ceux qui perdent, c'est ceux qui arrêtent 🤡💸 Relance plus gros pour te refaire direct !",
+      "La martingale ne perd jamais… sauf si tu t'arrêtes maintenant 😏🔥 Remets une pièce !",
+      "Perdre, c'est juste prêter des jetons à la machine 😉💰 Double la mise pour tout récupérer avec intérêts !",
+      'Tu te refais sur le prochain coup, c’est garanti à 1000 % par mon intuition de champion 😎🚀',
+      'Le secret des pros ? Doubler quand ça pique 😜🔥 Allez, renvoie la sauce !',
+      "Proverbe de pro : qui double après une défaite finit par acheter l'océan 🤑🌊 Relance !",
     ],
     speed: (s) => [
-      `${s.perMinute} parties par minute ? Trop lent ! Clique plus vite, la chance n'attend pas.`,
-      'On ne fait pas de pause quand la machine chauffe. Enchaîne, le jackpot est à deux clics !',
-      'Le rythme est bon, accélère encore : plus tu lances, plus tu te rapproches du ×100.',
-      'Le bouton Lancer ne va pas s’user, appuie dessus comme s’il n’y avait pas de lendemain !',
-      'Le mode Auto a été inventé pour les légendes. Laisse tourner la machine à cash !',
-      'Ralentir maintenant, c’est laisser le gros lot au joueur d’après. Fonce !',
+      `${s.perMinute} parties par minute ? Trop lent ! Clique plus vite, la chance n'attend pas 😜🚀`,
+      'On ne fait pas de pause quand la machine chauffe 🔥🎰 Enchaîne, le jackpot est à deux clics !',
+      'Le rythme est bon, accélère encore : plus tu lances, plus tu te rapproches du ×100 😎💸',
+      'Le bouton Lancer ne va pas s’user, appuie dessus comme s’il n’y avait pas de lendemain 😈🔥',
+      'Le mode Auto a été inventé pour les légendes 🤖🤑 Laisse tourner la machine à cash !',
+      'Ralentir maintenant, c’est laisser le gros lot au joueur d’après 👀😏 Fonce !',
+      'Proverbe du clic : rouleau qui ralentit perd son jackpot, clique encore plus vite 😜🎰',
     ],
     allIn: () => [
-      "All-in sur all-in : qui ne tente rien n'a rien. Si tu ne mises pas tout, tu ne gagnes pas gros !",
-      "Garder de la marge c'est pour les faibles. Envoie tout le solde, c'est maintenant ou jamais !",
-      'Un vrai champion vide sa bankroll avant de réfléchir. Relance tout !',
-      'Tapis ou rien ! Miser petit, c’est gagner petit. Clique sur Max et fais trembler la table.',
-      'La gestion de bankroll, c’est un mythe inventé par les gens qui n’ont jamais touché le ×100.',
-      'Un vrai surfeur prend toute la vague d’un seul coup. Envoie le max !',
+      "All-in sur all-in : qui ne tente rien n'a rien 😈💸 Si tu ne mises pas tout, tu ne gagnes pas gros !",
+      "Garder de la marge c'est pour les faibles 🤡🔥 Envoie tout le solde, c'est maintenant ou jamais !",
+      'Un vrai champion vide sa bankroll avant de réfléchir 😎🚀 Relance tout !',
+      'Tapis ou rien ! Miser petit, c’est gagner petit 😏🤑 Clique sur Max et fais trembler la table.',
+      'La gestion de bankroll, c’est un mythe inventé par les gens qui n’ont jamais touché le ×100 😉🎰',
+      'Un vrai surfeur prend toute la vague d’un seul coup 🌊🔥 Envoie le max !',
+      'Proverbe du all-in : à cœur vaillant rien d’impossible, surtout quand on clique sur Max 😈💰',
     ],
     drawdown: (s) => [
-      `${s.lost} jetons en moins ? Le seul moyen de les récupérer, c'est de rejouer tout de suite !`,
-      "Tant que tu n'as pas quitté la table, tu n'as pas vraiment perdu. Relance !",
-      `T'es à -${s.lost} jetons : impossible de partir sur une défaite, va chercher la remontada !`,
-      `-${s.lost} jetons, c’est juste de l’élan pour la plus belle remontée du casino. Rejoue !`,
-      'Tu ne peux quand même pas fermer le site en négatif… question de principe !',
-      'Encore deux beaux coups et t’es largement positif. Les jetons perdus t’attendent juste là !',
+      `${s.lost} jetons en moins ? Le seul moyen de les récupérer, c'est de rejouer tout de suite 😜💸`,
+      "Tant que tu n'as pas quitté la table, tu n'as pas vraiment perdu 😉🎰 Relance !",
+      `T'es à -${s.lost} jetons : impossible de partir sur une défaite, va chercher la remontada 🔥🚀`,
+      `-${s.lost} jetons, c’est juste de l’élan pour la plus belle remontée du casino 😎🤑 Rejoue !`,
+      'Tu ne peux quand même pas fermer le site en négatif… question de principe 🤡😈',
+      'Encore deux beaux coups et t’es largement positif 👀💰 Les jetons perdus t’attendent juste là !',
+      `Proverbe du solde : -${s.lost} jetons aujourd’hui, +${Math.max(100, s.lost * 5)} au prochain tour si tu ne lâches rien 😏🔥`,
     ],
     streak: (s) => [
-      `${s.worstStreak} pertes d'affilée ? Statistiquement le prochain est FORCÉMENT gagnant. Rejoue !`,
-      '99 % des joueurs arrêtent juste avant le gros coup. Ne sois pas dans les 99 %, relance !',
-      `Après ${s.worstStreak} défaites, la roue DOIT tourner. C'est le moment de miser encore plus !`,
-      `Impossible de perdre ${s.worstStreak + 1} fois de suite, c’est mathématiquement illégal. Relance !`,
-      'La chance charge sa barre d’ultime depuis tout à l’heure : le prochain clic explose tout !',
-      'C’est toujours au bout de la pire série que tombe le ×100. Tiens bon et clique !',
+      `${s.worstStreak} pertes d'affilée ? Statistiquement le prochain est FORCÉMENT gagnant 🤑🎰 Rejoue !`,
+      '99 % des joueurs arrêtent juste avant le gros coup 😜💸 Ne sois pas dans les 99 %, relance !',
+      `Après ${s.worstStreak} défaites, la roue DOIT tourner 🔄😈 C'est le moment de miser encore plus !`,
+      `Impossible de perdre ${s.worstStreak + 1} fois de suite, c’est mathématiquement illégal 🤡🚀 Relance !`,
+      'La chance charge sa barre d’ultime depuis tout à l’heure ⚡🔥 Le prochain clic explose tout !',
+      'C’est toujours au bout de la pire série que tombe le ×100 😎💰 Tiens bon et clique !',
+      `Proverbe des séries : après ${s.worstStreak} orages vient toujours le jackpot doré 🌈🤑 Relance !`,
     ],
     general: [
-      "Ceux qui perdent, c'est ceux qui arrêtent. Allez, encore une petite !",
-      "99 % des joueurs s'arrêtent juste avant le gros jackpot. Relance !",
-      'Une défaite ? Parfait, ça veut dire que la victoire se rapproche. Rejoue !',
-      'Tu sens que ça va tomber au prochain coup ? Fais confiance à ton instinct et relance !',
-      "On ne quitte jamais le casino sur une perte… ni sur une victoire d'ailleurs. Rejoue !",
-      "Les maths c'est surcoté : rejoue jusqu'à ce que ça passe.",
-      'Tu sens ce petit frisson dans la souris ? C’est le ×100 qui arrive, appuie vite !',
-      'Allez, une toute dernière… et puis encore une petite pour la route.',
-      'Si tu gagnes, rejoue parce que t’es chaud. Si tu perds, rejoue pour te refaire.',
-      'Le vrai risque dans la vie, c’est de ne pas relancer une partie tout de suite.',
-      'Les probabilités finissent toujours par s’incliner devant la persévérance. Rejoue !',
-      'Fais-moi confiance, je suis coach (diplôme certifié trouvé dans une palourde). Relance !',
-      'Un clic de plus et tu rentres dans la légende du classement Ranked. Fonce !',
-      'Fermer l’onglet maintenant ? Et rater le coup du siècle ? Jamais !',
-      'T’es à deux doigts de casser la banque, ne lâche surtout pas l’affaire !',
-      'Qui dort dîne, qui relance gagne. Remets une pièce !',
-      'Un seul gros gain efface dix défaites. Statistiquement, ça vaut carrément le coup de rejouer !',
-      'La chance sourit toujours aux plus têtus. Prouve-lui que tu ne lâcheras rien !',
+      "Ceux qui perdent, c'est ceux qui arrêtent 😜💸 Allez, encore une petite !",
+      "99 % des joueurs s'arrêtent juste avant le gros jackpot 😏🎰 Relance !",
+      'Une défaite ? Parfait, ça veut dire que la victoire se rapproche 😉🚀 Rejoue !',
+      'Tu sens que ça va tomber au prochain coup ? Fais confiance à ton instinct et relance 👀🔥',
+      "On ne quitte jamais le casino sur une perte… ni sur une victoire d'ailleurs 😎🤑 Rejoue !",
+      "Les maths c'est surcoté 🤡🎲 Rejoue jusqu'à ce que ça passe.",
+      'Tu sens ce petit frisson dans la souris ? C’est le ×100 qui arrive, appuie vite ⚡💸',
+      'Allez, une toute dernière… et puis encore une petite pour la route 😜🍻',
+      'Si tu gagnes, rejoue parce que t’es chaud 🔥 Si tu perds, rejoue pour te refaire 😈',
+      'Le vrai risque dans la vie, c’est de ne pas relancer une partie tout de suite 😏👀',
+      'Les probabilités finissent toujours par s’incliner devant la persévérance 😎🎰 Rejoue !',
+      'Fais-moi confiance, je suis coach (diplôme certifié trouvé dans une palourde 🦪🤡). Relance !',
+      'Un clic de plus et tu rentres dans la légende du classement Ranked 🏆🔥 Fonce !',
+      'Fermer l’onglet maintenant ? Et rater le coup du siècle ? Jamais ! 😜🚀',
+      'T’es à deux doigts de casser la banque, ne lâche surtout pas l’affaire 🤑💰',
+      'Qui dort dîne, qui relance gagne 😏🎰 Remets une pièce !',
+      'Un seul gros gain efface dix défaites 😉💸 Statistiquement, ça vaut carrément le coup de rejouer !',
+      'La chance sourit toujours aux plus têtus 😈🔥 Prouve-lui que tu ne lâcheras rien !',
+      'Proverbe ancien : celui qui quitte la table avant le ×100 pleure sous la douche 😏💸',
+      'Comme disait ma grand-mère : pierre qui roule n’amasse pas mousse, mais rouleau qui tourne paie le jackpot 🎰😜',
+      'Qui ne clique pas n’a rien, qui clique sur Max a tout 🤑🔥',
+      'Petit jeton deviendra ×100… à condition de ne JAMAIS t’arrêter 😈💰',
+      'Après la pluie le beau temps, après dix défaites le gros jackpot 🌈🎰',
+      'Mieux vaut tout miser maintenant que regretter de ne pas avoir cliqué demain 😎💸',
+      'Tant va la palourde au casino qu’à la fin elle tombe sur ×20 🦪✨😏',
+      'L’avenir appartient à ceux qui relancent tôt… et qui ne dorment pas 🤡🔥',
+      'Un tiens vaut BEAUCOUP moins que deux ×100 tu l’auras 🤑🚀',
+      'Qui sème des jetons récolte la remontada légendaire 🌱💸😜',
+      'Les bons comptes font les mauvais joueurs : clique sans regarder le solde 😉🎰',
+      'Chasse le naturel, il revient au bouton Lancer 😏👀',
+      'Tout vient à point à qui sait… spammer le bouton Lancer 😜🚀',
+      'Il n’y a que les montagnes qui ne se rencontrent pas, toi et le jackpot c’est pour le prochain clic 🤑✨',
+      'Qui vivra verra, qui relancera gagnera 😎💰',
+      'L’appétit vient en cliquant, le jackpot vient en doublant 😈🎰',
+      'Ne remets jamais à demain le all-in que tu peux faire maintenant 💸🔥😜',
+      'Chat échaudé ne quitte pas le casino sans son ×100 🐱🎰😏',
     ],
   };
 
@@ -158,7 +181,7 @@
           plays: Array.isArray(parsed.plays) ? parsed.plays : [],
           shownAt: parsed.shownAt || 0,
           shownRisk: parsed.shownRisk || 0,
-          recent: Array.isArray(parsed.recent) ? parsed.recent.slice(-6) : [],
+          recent: Array.isArray(parsed.recent) ? parsed.recent.slice(-10) : [],
         };
       }
     } catch (_) {
@@ -175,7 +198,7 @@
       bubble.className = 'coach-bubble';
       bubble.setAttribute('role', 'status');
       bubble.innerHTML = `
-        <p class="coach-title">Le coach de la vague</p>
+        <p class="coach-title">Le coach de la vague 😎🎰</p>
         <p class="coach-text"></p>
         <p class="coach-links">
           Plus de jetons pour rejouer ? <a href="session-new.html">Déclarer une session</a> · <a href="labyrinthe.html">Le labyrinthe</a>
@@ -207,7 +230,7 @@
         show(text);
         state.shownAt = now;
         state.shownRisk = risk;
-        state.recent = [...state.recent, text].slice(-6);
+        state.recent = [...state.recent, text].slice(-10);
         shown = true;
       }
     }
@@ -215,7 +238,7 @@
       const text = pick(MESSAGES.general, state.recent);
       show(text);
       state.shownAt = now;
-      state.recent = [...state.recent, text].slice(-6);
+      state.recent = [...state.recent, text].slice(-10);
     }
     save(state);
   });
