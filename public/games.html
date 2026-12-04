@@ -7,16 +7,16 @@
     <link rel="icon" href="assets/brandak/moon.webp" type="image/webp" />
     <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/style.css?v=11" />
+    <link rel="stylesheet" href="css/style.css?v=13" />
     <script src="js/api.js" defer></script>
-    <script src="js/common.js?v=9" defer></script>
-    <script src="js/games.js?v=14" defer></script>
+    <script src="js/common.js?v=10" defer></script>
+    <script src="js/games.js?v=15" defer></script>
     <script src="js/pachinko.js?v=7" defer></script>
-    <script src="js/casino-kit.js?v=2" defer></script>
-    <script src="js/blackjack.js?v=1" defer></script>
-    <script src="js/wave.js?v=1" defer></script>
-    <script src="js/turtle.js?v=1" defer></script>
-    <script src="js/ducks.js?v=1" defer></script>
+    <script src="js/casino-kit.js?v=3" defer></script>
+    <script src="js/blackjack.js?v=2" defer></script>
+    <script src="js/wave.js?v=2" defer></script>
+    <script src="js/turtle.js?v=2" defer></script>
+    <script src="js/ducks.js?v=2" defer></script>
     <script src="js/coach.js?v=1" defer></script>
   </head>
   <body>
@@ -289,7 +289,7 @@
           <h2>Blackjack du lagon</h2>
         </header>
         <div class="game-layout">
-          <div class="bj-table game-stage">
+          <div class="bj-table game-stage" id="bj-table">
             <div class="bj-hand">
               <p class="bj-label">Banque <output class="bj-total" id="bj-dealer-total"></output></p>
               <div class="bj-cards" id="bj-dealer" aria-label="Cartes de la banque"></div>
@@ -308,9 +308,9 @@
                 <span class="stake-field-unit">jetons</span>
               </label>
               <div class="stake-chips" role="group" aria-label="Raccourcis de mise">
-                <button type="button" class="stake-chip" id="bj-half" title="Diviser la mise par 2">÷2</button>
-                <button type="button" class="stake-chip" id="bj-double" title="Doubler la mise">×2</button>
-                <button type="button" class="stake-chip is-max" id="bj-max" title="Miser tout le solde">Max</button>
+                <button type="button" class="stake-chip" id="bj-stake-half" title="Diviser la mise par 2">÷2</button>
+                <button type="button" class="stake-chip" id="bj-stake-double" title="Doubler la mise">×2</button>
+                <button type="button" class="stake-chip is-max" id="bj-stake-max" title="Miser tout le solde">Max</button>
               </div>
             </div>
             <div class="machine-controls">
@@ -364,9 +364,9 @@
                 <span class="stake-field-unit">jetons</span>
               </label>
               <div class="stake-chips" role="group" aria-label="Raccourcis de mise">
-                <button type="button" class="stake-chip" id="wave-half" title="Diviser la mise par 2">÷2</button>
-                <button type="button" class="stake-chip" id="wave-double" title="Doubler la mise">×2</button>
-                <button type="button" class="stake-chip is-max" id="wave-max" title="Miser tout le solde">Max</button>
+                <button type="button" class="stake-chip" id="wave-stake-half" title="Diviser la mise par 2">÷2</button>
+                <button type="button" class="stake-chip" id="wave-stake-double" title="Doubler la mise">×2</button>
+                <button type="button" class="stake-chip is-max" id="wave-stake-max" title="Miser tout le solde">Max</button>
               </div>
             </div>
             <div class="machine-controls">
@@ -408,9 +408,9 @@
                 <span class="stake-field-unit">jetons</span>
               </label>
               <div class="stake-chips" role="group" aria-label="Raccourcis de mise">
-                <button type="button" class="stake-chip" id="turtle-half" title="Diviser la mise par 2">÷2</button>
-                <button type="button" class="stake-chip" id="turtle-double" title="Doubler la mise">×2</button>
-                <button type="button" class="stake-chip is-max" id="turtle-max" title="Miser tout le solde">Max</button>
+                <button type="button" class="stake-chip" id="turtle-stake-half" title="Diviser la mise par 2">÷2</button>
+                <button type="button" class="stake-chip" id="turtle-stake-double" title="Doubler la mise">×2</button>
+                <button type="button" class="stake-chip is-max" id="turtle-stake-max" title="Miser tout le solde">Max</button>
               </div>
             </div>
             <div class="machine-controls">
@@ -454,9 +454,9 @@
                 <span class="stake-field-unit">jetons</span>
               </label>
               <div class="stake-chips" role="group" aria-label="Raccourcis de mise">
-                <button type="button" class="stake-chip" id="ducks-half" title="Diviser la mise par 2">÷2</button>
-                <button type="button" class="stake-chip" id="ducks-double" title="Doubler la mise">×2</button>
-                <button type="button" class="stake-chip is-max" id="ducks-max" title="Miser tout le solde">Max</button>
+                <button type="button" class="stake-chip" id="ducks-stake-half" title="Diviser la mise par 2">÷2</button>
+                <button type="button" class="stake-chip" id="ducks-stake-double" title="Doubler la mise">×2</button>
+                <button type="button" class="stake-chip is-max" id="ducks-stake-max" title="Miser tout le solde">Max</button>
               </div>
             </div>
             <fieldset class="duck-picks">

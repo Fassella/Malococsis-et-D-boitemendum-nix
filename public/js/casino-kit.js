@@ -13,7 +13,7 @@ window.CasinoKit = (() => {
   });
 
   /**
-   * Relie une barre de mise (ids : <prefix>-stake-input, -half, -double, -max).
+   * Relie une barre de mise (ids : <prefix>-stake-input, -stake-half, -stake-double, -stake-max).
    * Renvoie { get, lock } : get() lit la mise propre, lock(true) grise la barre pendant une partie.
    */
   function stakeBar(prefix, initial = 5) {
@@ -28,9 +28,9 @@ window.CasinoKit = (() => {
       stake = clean(next);
       input.value = String(stake);
     };
-    $('half').addEventListener('click', () => set(Math.floor(stake / 2)));
-    $('double').addEventListener('click', () => set(stake * 2));
-    $('max').addEventListener('click', () => set(balance));
+    $('stake-half').addEventListener('click', () => set(Math.floor(stake / 2)));
+    $('stake-double').addEventListener('click', () => set(stake * 2));
+    $('stake-max').addEventListener('click', () => set(balance));
     input.addEventListener('change', () => set(input.value));
     set(initial);
     return {
@@ -39,7 +39,7 @@ window.CasinoKit = (() => {
         return stake;
       },
       lock(on) {
-        for (const el of [input, $('half'), $('double'), $('max')]) el.disabled = on;
+        for (const el of [input, $('stake-half'), $('stake-double'), $('stake-max')]) el.disabled = on;
       },
     };
   }
@@ -61,6 +61,32 @@ window.CasinoKit = (() => {
     document.dispatchEvent(new CustomEvent('casino:played', { detail: { bet, win: res.win, balance: res.balance } }));
   }
 
+  /**
+   * Popup de gain au milieu du plateau, comme au pachinko : multiplicateur, titre et jetons gagnés.
+   * Il disparaît seul après 2 s ou au clic.
+   */
+  const bannerTimers = new WeakMap();
+  function banner(stage, { mult: m, tag, win }) {
+    let box = stage.querySelector('.casino-banner');
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'casino-banner';
+      box.setAttribute('aria-hidden', 'true');
+      box.addEventListener('click', () => box.classList.remove('is-visible'));
+      stage.append(box);
+    }
+    const big = m >= 5;
+    box.innerHTML = `
+      <div class="win-banner ${big ? 'tier-50 is-jackpot' : 'tier-15'}">
+        ${m ? `<span class="win-mult-badge">${mult(m)}</span>` : ''}
+        <span class="win-tag">${tag}</span>
+        <strong class="win-amount">+${win} jetons</strong>
+      </div>`;
+    box.classList.add('is-visible');
+    clearTimeout(bannerTimers.get(box));
+    bannerTimers.set(box, setTimeout(() => box.classList.remove('is-visible'), 2000));
+  }
+
   /** Message de résultat sous les boutons (gagné en doré). */
   function say(el, html, win = false) {
     el.innerHTML = html;
@@ -70,5 +96,5 @@ window.CasinoKit = (() => {
   const mult = (m) => `×${Number(m).toFixed(2).replace('.', ',')}`;
   const rankNote = (res) => (res.rankPointsEarned ? ` · +${res.rankPointsEarned} pts Ranked` : '');
 
-  return { stakeBar, applyBalance, finish, say, mult, rankNote, balance: () => balance };
+  return { stakeBar, applyBalance, finish, banner, say, mult, rankNote, balance: () => balance };
 })();
